@@ -171,22 +171,26 @@ export function CatalogView() {
 
   return (
     <div className="pb-10">
-      <div className="grid grid-cols-2 gap-3 px-4 pt-4 sm:px-6 lg:grid-cols-4">
-        {statCards.map((s, i) => (
-          <div
-            key={s.kind}
-            className=" rounded-lg border border-line bg-surface-1 px-4 py-3"
-            style={{ animationDelay: `${i * 50}ms` }}
-          >
-            <div className="text-[13px] font-medium text-muted">{s.label}</div>
-            <div className="stat-num mt-0.5 text-3xl">
-              {s.value === undefined ? <span className="text-subtle">—</span> : <CountUp value={s.value} />}
-            </div>
+      <PageTitle
+        pre={heading[0]!}
+        accent={heading[1]!}
+        {...(source !== "catalog"
+          ? { sub: source === "community" ? t("catalog.communityHint") : t("catalog.backgroundHint") }
+          : {})}
+      />
+
+      {/* Обсяг каталогу — рядком, як на картці в бібліотечному каталозі. */}
+      <dl className="flex flex-wrap gap-x-6 gap-y-1 px-4 pb-4 text-[14px] sm:px-6">
+        {statCards.map((c) => (
+          <div key={c.kind} className="flex items-baseline gap-1.5">
+            <dt className="text-muted">{c.label}</dt>
+            <dd className="font-semibold tabular-nums">
+              {c.value === undefined ? "—" : <CountUp value={c.value} />}
+            </dd>
           </div>
         ))}
-      </div>
-
-      <div className="px-4 pt-5 sm:px-6">
+      </dl>
+      <div className="px-4 pb-4 sm:px-6">
         <Segmented
           value={source}
           onChange={setSource}
@@ -222,15 +226,6 @@ export function CatalogView() {
           ]}
         />
       </div>
-
-      <PageTitle
-        pre={heading[0]!}
-        accent={heading[1]!}
-        {...(source !== "catalog"
-          ? { sub: source === "community" ? t("catalog.communityHint") : t("catalog.backgroundHint") }
-          : {})}
-        className="pt-3 pb-3"
-      />
 
       <div className="flex flex-wrap items-center gap-2 px-4 pb-3 sm:px-6">
         <label className="relative basis-full sm:min-w-[240px] sm:flex-[2] sm:basis-auto">
@@ -302,7 +297,7 @@ export function CatalogView() {
             <button
               type="button"
               onClick={() => setGenre("")}
-              className="inline-flex h-7 items-center gap-1.5 rounded-full bg-accent-soft px-3 text-xs font-semibold text-accent"
+              className="inline-flex h-7 items-center gap-1.5 rounded-full bg-fg px-3 text-xs font-semibold text-bg"
             >
               {genreOptions.find((g) => g.slug === genre)?.name ?? genre} <X className="size-3.5" />
             </button>
@@ -311,7 +306,7 @@ export function CatalogView() {
             <button
               type="button"
               onClick={() => setParams({ decade: null })}
-              className="inline-flex h-7 items-center gap-1.5 rounded-full bg-accent-soft px-3 text-xs font-semibold text-accent"
+              className="inline-flex h-7 items-center gap-1.5 rounded-full bg-fg px-3 text-xs font-semibold text-bg"
             >
               {t("catalog.decadeShort", { decade: String(decade) })} <X className="size-3.5" />
             </button>

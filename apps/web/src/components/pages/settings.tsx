@@ -135,8 +135,8 @@ export function SettingsView() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-8 px-4 pt-4 pb-10 sm:px-6">
-      <h1 className="title-display text-3xl">{t("settings.title")}</h1>
+    <div className="max-w-3xl space-y-8 px-4 pt-8 sm:pt-10 pb-10 sm:px-6">
+      <h1 className="title-display text-[34px] sm:text-[52px]">{t("settings.title")}</h1>
 
       <Section title={t("nav.profile")}>
         <div className="flex items-center gap-5">
@@ -168,7 +168,7 @@ export function SettingsView() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={60}
-              className="h-11 w-full rounded-md bg-surface-2 px-3 outline-none focus:ring-2 focus:ring-accent"
+              className="h-11 w-full rounded-md bg-surface-2 px-3 outline-none focus:border-fg/60"
             />
           </label>
           <label className="block">
@@ -178,7 +178,7 @@ export function SettingsView() {
               onChange={(e) => setUsername(e.target.value.replace(/[^a-zA-Z0-9_.]/g, ""))}
               maxLength={30}
               placeholder="nowl.fan"
-              className="h-11 w-full rounded-md bg-surface-2 px-3 outline-none focus:ring-2 focus:ring-accent"
+              className="h-11 w-full rounded-md bg-surface-2 px-3 outline-none focus:border-fg/60"
             />
           </label>
         </div>
@@ -189,7 +189,7 @@ export function SettingsView() {
             onChange={(e) => setBio(e.target.value)}
             maxLength={300}
             rows={3}
-            className="w-full resize-none rounded-md bg-surface-2 p-3 text-sm outline-none focus:ring-2 focus:ring-accent"
+            className="w-full resize-none rounded-md bg-surface-2 p-3 text-sm outline-none focus:border-fg/60"
           />
         </label>
         <Button onClick={saveProfile} loading={saving}>
@@ -408,7 +408,7 @@ function DeleteAccountDialog({ open, onOpenChange }: { open: boolean; onOpenChan
         value={confirm}
         onChange={(e) => setConfirm(e.target.value)}
         placeholder="DELETE"
-        className="h-11 w-full rounded-md bg-surface-3 px-3 font-mono outline-none focus:ring-2 focus:ring-danger"
+        className="h-11 w-full rounded-md border border-line bg-surface-1 px-3 font-mono outline-none focus:ring-2 focus:ring-danger"
       />
       <div className="mt-5 flex justify-end gap-2">
         <Button variant="ghost" onClick={() => onOpenChange(false)}>

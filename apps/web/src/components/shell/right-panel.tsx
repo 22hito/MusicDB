@@ -85,10 +85,7 @@ function NowPlayingView() {
       )}
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <Link
-            href={`/track/${track.id}`}
-            className="block truncate text-2xl font-extrabold tracking-tight hover:underline"
-          >
+          <Link href={`/track/${track.id}`} className="block truncate text-2xl title-display hover:underline">
             {track.title}
           </Link>
           <ArtistLinks artists={track.artists} className="block text-[15px] text-muted" />
@@ -293,12 +290,7 @@ export function LyricsView({ large }: { large?: boolean }) {
   if (isLoading) return <div className="skeleton mt-6 h-40 rounded-lg" />;
   if (synced) {
     return (
-      <div
-        className={cn(
-          "space-y-3 py-6 font-extrabold tracking-tight",
-          large ? "text-3xl sm:text-4xl" : "text-xl",
-        )}
-      >
+      <div className={cn("space-y-3 py-6 title-display", large ? "text-3xl sm:text-4xl" : "text-xl")}>
         {synced.map((line, i) => (
           <button
             key={`${line.timeMs}-${i}`}

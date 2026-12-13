@@ -227,20 +227,24 @@ function Ratings({ trackId, myRating }: { trackId: string; myRating: number | nu
   return (
     <section>
       <h2 className="title-display mb-4 text-[24px]">{t("track.reviews")}</h2>
-      <div className="flex flex-wrap items-end gap-8 rounded-lg bg-surface-2 p-5">
+      <div className="flex flex-wrap items-end gap-8 border-y border-line py-5">
         <div>
-          <div className="text-5xl font-black tracking-tight">{summary?.average ?? "—"}</div>
-          <div className="mt-1 text-sm text-muted">{summary?.count ?? 0} ★</div>
+          <div className="stat-num text-[56px] leading-none">{summary?.average ?? "—"}</div>
+          <div className="mt-1.5 text-sm text-muted">{summary?.count ?? 0} ★</div>
         </div>
-        <div className="flex h-16 flex-1 items-end gap-1" aria-hidden>
-          {(summary?.histogram ?? Array(10).fill(0)).map((n, i) => (
-            <div
-              key={i}
-              className="flex-1 rounded-t-sm bg-accent/70"
-              style={{ height: `${Math.max(4, (n / max) * 100)}%` }}
-            />
-          ))}
-        </div>
+        {summary?.count ? (
+          <div className="flex h-14 max-w-xs flex-1 items-end gap-1" aria-hidden>
+            {summary.histogram.map((n, i) => (
+              <div
+                key={i}
+                className="flex-1 bg-fg/60"
+                style={{ height: `${Math.max(3, (n / max) * 100)}%` }}
+              />
+            ))}
+          </div>
+        ) : (
+          <p className="flex-1 text-sm text-muted">{t("track.rate")}</p>
+        )}
         {me ? (
           <Button variant="outline" onClick={() => setEditing(!editing)}>
             <Star className="size-4" /> {myRating != null ? `${myRating}` : t("track.rate")}
@@ -252,7 +256,7 @@ function Ratings({ trackId, myRating }: { trackId: string; myRating: number | nu
         )}
       </div>
       {editing ? (
-        <div className="mt-4 space-y-3 rounded-lg bg-surface-2 p-5">
+        <div className="mt-4 space-y-3 rounded-md border border-line p-5">
           <div className="flex items-center gap-4">
             <input
               type="range"
@@ -262,7 +266,7 @@ function Ratings({ trackId, myRating }: { trackId: string; myRating: number | nu
               onChange={(e) => setScore(Number(e.target.value))}
               className="flex-1 accent-[var(--n-accent)]"
             />
-            <span className="w-12 text-right text-2xl font-black tabular-nums">{score}</span>
+            <span className="w-12 text-right text-2xl font-bold tabular-nums">{score}</span>
           </div>
           <textarea
             value={review}
@@ -270,7 +274,7 @@ function Ratings({ trackId, myRating }: { trackId: string; myRating: number | nu
             placeholder={t("track.reviews")}
             rows={3}
             maxLength={5000}
-            className="w-full resize-none rounded-md bg-surface-3 p-3 text-sm outline-none focus:ring-2 focus:ring-accent"
+            className="w-full resize-none rounded-md border border-line bg-surface-1 p-3 text-sm outline-none focus:border-fg/60"
           />
           <div className="flex justify-end">
             <Button variant="accent" onClick={submit} loading={busy}>
@@ -279,9 +283,9 @@ function Ratings({ trackId, myRating }: { trackId: string; myRating: number | nu
           </div>
         </div>
       ) : null}
-      <ul className="mt-4 space-y-3">
+      <ul className="mt-2">
         {items.map((r) => (
-          <li key={r.user.id} className="flex gap-3 rounded-lg p-3 hover:bg-surface-1">
+          <li key={r.user.id} className="flex gap-3 border-b border-line/60 py-4">
             <Avatar src={r.user.image} name={r.user.name} size={36} />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 text-sm">
@@ -290,12 +294,8 @@ function Ratings({ trackId, myRating }: { trackId: string; myRating: number | nu
                 </Link>
                 <span
                   className={cn(
-                    "rounded-full px-2 py-0.5 text-xs font-bold",
-                    r.score >= 70
-                      ? "bg-success/20 text-success"
-                      : r.score >= 40
-                        ? "bg-warning/20 text-warning"
-                        : "bg-danger/20 text-danger",
+                    "font-display text-[15px] font-bold tabular-nums",
+                    r.score >= 70 ? "text-success" : r.score >= 40 ? "text-warning" : "text-danger",
                   )}
                 >
                   {r.score}

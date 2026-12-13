@@ -30,9 +30,9 @@ export function UploadView() {
     );
   }
   return (
-    <div className="mx-auto max-w-3xl space-y-8 px-4 pt-4 pb-10 sm:px-6">
+    <div className="max-w-3xl space-y-8 px-4 pt-8 sm:pt-10 pb-10 sm:px-6">
       <div>
-        <h1 className="title-display text-3xl">
+        <h1 className="title-display text-[34px] sm:text-[52px]">
           {mode === "community" ? t("upload.title") : t("upload.catalogRequest")}
         </h1>
         <p className="mt-1 text-muted">{t("upload.subtitle")}</p>
@@ -181,7 +181,7 @@ function SubmissionForm({ mode }: { mode: Mode }) {
     }
   };
 
-  const input = "h-11 w-full rounded-md bg-surface-2 px-3 outline-none focus:ring-2 focus:ring-accent";
+  const input = "h-11 w-full rounded-md bg-surface-2 px-3 outline-none focus:border-fg/60";
   return (
     <div className="space-y-5">
       {mode === "community" ? (
@@ -309,7 +309,7 @@ function SubmissionForm({ mode }: { mode: Mode }) {
             value={form.lyrics}
             onChange={(e) => setForm({ ...form, lyrics: e.target.value })}
             rows={5}
-            className="w-full resize-y rounded-md bg-surface-2 p-3 text-sm outline-none focus:ring-2 focus:ring-accent"
+            className="w-full resize-y rounded-md bg-surface-2 p-3 text-sm outline-none focus:border-fg/60"
           />
         </label>
       </div>

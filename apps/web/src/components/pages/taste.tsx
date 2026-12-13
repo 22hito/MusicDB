@@ -57,7 +57,7 @@ export function TasteView() {
                   <Link
                     key={a.id}
                     href={`/artist/${a.slug}`}
-                    className="inline-flex items-center gap-2 rounded-full border border-line bg-surface-1/70 py-1 pr-3 pl-1 text-sm hover:border-accent"
+                    className="inline-flex items-center gap-2 rounded-full border border-line bg-surface-1/70 py-1 pr-3 pl-1 text-sm hover:border-fg/60"
                   >
                     <Avatar src={a.imageUrl} name={a.name} size={26} />
                     {a.name}
@@ -71,7 +71,7 @@ export function TasteView() {
                   <Link
                     key={g.id}
                     href={`/genre/${g.slug}`}
-                    className="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent transition-colors hover:bg-accent hover:text-on-accent"
+                    className="rounded-full border border-line-strong px-2.5 py-1 text-xs font-medium text-fg-2 transition-colors hover:border-fg/60 hover:text-fg"
                   >
                     {g.name}
                   </Link>

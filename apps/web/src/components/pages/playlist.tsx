@@ -257,7 +257,7 @@ function FindSongs({
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder={t("search.placeholder")}
-          className="h-10 w-full rounded-md bg-surface-3 pr-3 pl-10 text-sm outline-none focus:ring-2 focus:ring-fg/40"
+          className="h-10 w-full rounded-md border border-line bg-surface-1 pr-3 pl-10 text-sm outline-none focus:ring-2 focus:ring-fg/40"
         />
       </div>
       <div className="mt-4 space-y-1">
@@ -334,7 +334,7 @@ function EditPlaylistDialog({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             maxLength={100}
-            className="h-11 w-full rounded-md bg-surface-3 px-3 outline-none focus:ring-2 focus:ring-accent"
+            className="h-11 w-full rounded-md border border-line bg-surface-1 px-3 outline-none focus:border-fg/60"
           />
         </label>
         <label className="block">
@@ -344,7 +344,7 @@ function EditPlaylistDialog({
             onChange={(e) => setDescription(e.target.value)}
             maxLength={300}
             rows={4}
-            className="w-full resize-none rounded-md bg-surface-3 p-3 text-sm outline-none focus:ring-2 focus:ring-accent"
+            className="w-full resize-none rounded-md border border-line bg-surface-1 p-3 text-sm outline-none focus:border-fg/60"
           />
         </label>
         <div className="flex justify-end">

@@ -185,7 +185,7 @@ function TopCard({ top }: { top: TopResult }) {
             className="size-24"
           />
           <div>
-            <div className="text-3xl font-extrabold tracking-tight">{top.item.name}</div>
+            <div className="text-3xl title-display">{top.item.name}</div>
             <span className="mt-1 inline-block rounded-full bg-bg/60 px-3 py-1 text-xs font-bold">
               {t("library.artist")}
             </span>
@@ -204,7 +204,7 @@ function TopCard({ top }: { top: TopResult }) {
         <Link href={`/track/${top.item.id}`} className={shell}>
           <Cover src={top.item.release?.coverUrl} alt="" size={96} seed={top.item.id} className="size-24" />
           <div className="min-w-0">
-            <div className="truncate text-3xl font-extrabold tracking-tight">{top.item.title}</div>
+            <div className="truncate text-3xl title-display">{top.item.title}</div>
             <div className="mt-1 flex items-center gap-2 text-sm text-muted">
               <ArtistLinks artists={top.item.artists} />
               <span className="rounded-full bg-bg/60 px-3 py-1 text-xs font-bold text-fg">
@@ -227,7 +227,7 @@ function TopCard({ top }: { top: TopResult }) {
         <Link href={`/album/${top.item.id}`} className={shell}>
           <Cover src={top.item.coverUrl} alt="" size={96} seed={top.item.id} className="size-24" />
           <div>
-            <div className="text-3xl font-extrabold tracking-tight">{top.item.title}</div>
+            <div className="text-3xl title-display">{top.item.title}</div>
             <div className="mt-1 text-sm text-muted">{top.item.artists.map((a) => a.name).join(", ")}</div>
           </div>
         </Link>
@@ -243,14 +243,14 @@ function TopCard({ top }: { top: TopResult }) {
             seed={top.item.id}
             className="size-24"
           />
-          <div className="text-3xl font-extrabold tracking-tight">{top.item.title}</div>
+          <div className="text-3xl title-display">{top.item.title}</div>
         </Link>
       );
     case "user":
       return (
         <Link href={`/user/${top.item.username ?? top.item.id}`} className={shell}>
           <Avatar src={top.item.image} name={top.item.name} size={96} />
-          <div className="text-3xl font-extrabold tracking-tight">{top.item.name}</div>
+          <div className="text-3xl title-display">{top.item.name}</div>
         </Link>
       );
     case "genre":
@@ -263,7 +263,7 @@ function BrowseAll() {
   const { data } = useEndpoint(endpoints.genres.list, undefined, { staleTime: 10 * 60_000 });
   return (
     <div className="px-4 pt-2 sm:px-6">
-      <h1 className="mb-4 title-display text-2xl">{t("search.browseAll")}</h1>
+      <h1 className="title-display mb-4 text-[30px] sm:text-[40px]">{t("search.browseAll")}</h1>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
         {(data?.items ?? []).slice(0, 60).map((g) => (
           <GenreCard key={g.id} genre={g} />

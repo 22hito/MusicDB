@@ -86,7 +86,7 @@ export function MobileNav() {
   ];
   return (
     <nav
-      className="safe-bottom grid border-t border-line/60 bg-bg/85 pt-1.5"
+      className="safe-bottom grid border-t border-line bg-surface-1 pt-1.5"
       style={{ gridTemplateColumns: `repeat(${items.length}, 1fr)` }}
     >
       {items.map((item) => (
@@ -98,14 +98,15 @@ export function MobileNav() {
             item.active ? "text-fg" : "text-muted",
           )}
         >
-          {/* Активний розділ — капсула під іконкою, як у системних навігаціях телефонів. */}
+          {/* Активний розділ — бурштинова іконка й риска над нею. */}
           <span
             className={cn(
-              "flex h-8 w-14 items-center justify-center rounded-full transition-colors",
-              item.active && "bg-accent/15 text-accent",
+              "relative flex h-8 w-14 items-center justify-center transition-colors",
+              item.active && "text-accent",
             )}
           >
-            <item.icon className="size-[22px]" strokeWidth={item.active ? 2.4 : 1.8} />
+            {item.active ? <span className="absolute -top-1.5 h-[2px] w-6 bg-accent" aria-hidden /> : null}
+            <item.icon className="size-[22px]" strokeWidth={item.active ? 2.2 : 1.8} />
           </span>
           {item.label}
           {item.badge ? (
@@ -130,15 +131,15 @@ export function MiniPlayer() {
   if (!track) return null;
   const playing = status === "playing" || status === "loading";
   return (
-    <div className="px-2 pb-1.5">
-      {/* Капсула з платівкою, як док на комп'ютері; тонка шкала прогресу — по верхньому краю. */}
+    <div>
+      {/* Міні-плеєр — смуга над навігацією в кольорі обкладинки; тонка шкала прогресу — по верхньому краю. */}
       <div
         role="button"
         tabIndex={0}
         onClick={() => setFull(true)}
         onKeyDown={(e) => e.key === "Enter" && setFull(true)}
-        className="relative flex h-[60px] items-center gap-3 overflow-hidden rounded-[20px] border border-line/80 py-2 pr-1.5 pl-2 shadow-[0_14px_40px_-18px_rgba(0,0,0,0.9)]"
-        style={{ background: `color-mix(in srgb, ${color} 22%, var(--n-elevated))` }}
+        className="relative flex h-[60px] items-center gap-3 overflow-hidden border-t border-line py-2 pr-2 pl-2.5"
+        style={{ background: `color-mix(in srgb, ${color} 24%, var(--n-surface-1))` }}
       >
         <span className="absolute inset-x-0 top-0 h-[2px] bg-white/10">
           <span className="block h-full bg-accent" style={{ width: `${progress * 100}%` }} />
@@ -161,7 +162,7 @@ export function MiniPlayer() {
             e.stopPropagation();
             playerStore.getState().togglePlay();
           }}
-          className="accent-grad flex size-10 shrink-0 items-center justify-center rounded-full"
+          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-fg text-bg"
         >
           {playing ? (
             <Pause className="size-[18px]" fill="currentColor" strokeWidth={0} />
@@ -291,9 +292,7 @@ export function FullPlayer() {
         >
           <div
             className="pointer-events-none absolute inset-0 transition-[background] duration-700"
-            style={{
-              background: `radial-gradient(70% 60% at 18% 8%, color-mix(in srgb, ${color} 42%, transparent), transparent 70%), radial-gradient(55% 55% at 92% 100%, color-mix(in srgb, ${color} 20%, transparent), transparent 70%)`,
-            }}
+            style={{ backgroundColor: `color-mix(in srgb, ${color} 28%, var(--n-bg))` }}
             aria-hidden
           />
 
@@ -302,13 +301,13 @@ export function FullPlayer() {
               type="button"
               onClick={() => setFull(false)}
               title="Esc"
-              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface-1/60 pr-4 pl-2.5 text-[13px] font-semibold transition-colors hover:border-line-strong hover:bg-surface-2"
+              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-md border border-line-strong pr-4 pl-2.5 text-[13px] font-semibold transition-colors hover:bg-surface-2"
             >
               <ChevronDown className="size-5" />
               {t("player.collapse")}
             </button>
             <div className="min-w-0 flex-1 md:w-72 md:flex-none">
-              <div className="text-[10.5px] font-bold text-subtle">{t("player.playingFrom")}</div>
+              <div className="text-[12px] text-muted">{t("player.playingFrom")}</div>
               <div className="truncate text-[13px] font-semibold">{context?.name ?? t("player.queue")}</div>
             </div>
             <div className="hidden flex-1 justify-center md:flex">{switcher}</div>

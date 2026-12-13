@@ -5,7 +5,7 @@
  */
 import { endpoints, type Genre, type Playlist, type Track } from "@musicdb/contracts/client";
 import { useEndpoint, useLibrary, useMe } from "@musicdb/sdk/react";
-import { Crown, Swords, Tags } from "lucide-react";
+import { Crown, Swords } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -164,12 +164,9 @@ export function BattleView() {
         </section>
       ) : null}
 
-      <section className="mx-4 flex flex-wrap items-center gap-4 rounded-lg border border-line bg-surface-1 p-4 sm:mx-6">
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
-          <Tags className="size-6" />
-        </span>
+      <section className="mx-4 flex flex-wrap items-center gap-4 border-y border-line py-5 sm:mx-6">
         <div className="min-w-[200px] flex-1">
-          <strong className="block font-display text-lg">{t("battle.genreHeading")}</strong>
+          <strong className="title-display block text-[22px]">{t("battle.genreHeading")}</strong>
           <span className="text-sm text-muted">{t("battle.genreHint")}</span>
         </div>
         {battleGenres.length ? (

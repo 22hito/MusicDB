@@ -14,6 +14,7 @@ import { Button, IconButton } from "@/components/ui/button";
 import { confirm } from "@/components/ui/confirm";
 import { Avatar } from "@/components/ui/cover";
 import { Dialog } from "@/components/ui/dialog";
+import { Segmented } from "@/components/ui/heading";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 import { useAuthGate } from "@/lib/use-auth-gate";
@@ -27,38 +28,26 @@ export function CommunityView() {
   const [creating, setCreating] = useState(false);
   const gate = useAuthGate();
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-4 pt-4 pb-10 sm:px-6">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="title-display text-3xl">{t("community.title")}</h1>
+    <div className="max-w-5xl space-y-6 px-4 pt-8 sm:pt-10 pb-10 sm:px-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <h1 className="title-display text-[34px] sm:text-[52px]">{t("community.title")}</h1>
         {tab === "threads" ? (
           <Button variant="accent" size="sm" onClick={gate(() => setCreating(true))}>
             <Plus className="size-4" /> {t("community.newThread")}
           </Button>
         ) : null}
       </div>
-      <div className="no-scrollbar flex gap-2 overflow-x-auto">
-        {(
+      <Segmented
+        value={tab}
+        onChange={setTab}
+        options={(
           [
             ["threads", t("community.threads")],
             ["tracks", t("community.tracks")],
             ...(me ? [["people", t("community.people")] as const] : []),
           ] as [Tab, string][]
-        ).map(([k, label]) => (
-          <button
-            key={k}
-            type="button"
-            onClick={() => setTab(k)}
-            className={cn(
-              "h-8 shrink-0 rounded-full px-3 text-sm font-semibold",
-              tab === k
-                ? "border border-fg bg-fg text-bg"
-                : "border border-line-strong text-fg-2 hover:text-fg",
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+        ).map(([value, label]) => ({ value, label }))}
+      />
       {tab === "threads" ? <ThreadList /> : tab === "tracks" ? <CommunityTracks /> : <SimilarPeople />}
       <NewThreadDialog open={creating} onOpenChange={setCreating} />
     </div>
@@ -202,7 +191,7 @@ function NewThreadDialog({ open, onOpenChange }: { open: boolean; onOpenChange: 
           onChange={(e) => setTitle(e.target.value)}
           placeholder={t("community.titleLabel")}
           maxLength={200}
-          className="h-11 w-full rounded-md bg-surface-3 px-3 font-semibold outline-none focus:ring-2 focus:ring-accent"
+          className="h-11 w-full rounded-md border border-line bg-surface-1 px-3 font-semibold outline-none focus:border-fg/60"
         />
         <textarea
           value={body}
@@ -210,7 +199,7 @@ function NewThreadDialog({ open, onOpenChange }: { open: boolean; onOpenChange: 
           placeholder={t("community.bodyLabel")}
           rows={6}
           maxLength={10_000}
-          className="w-full resize-none rounded-md bg-surface-3 p-3 text-sm outline-none focus:ring-2 focus:ring-accent"
+          className="w-full resize-none rounded-md border border-line bg-surface-1 p-3 text-sm outline-none focus:border-fg/60"
         />
         <div className="flex justify-end">
           <Button
@@ -261,7 +250,7 @@ export function ThreadView({ id }: { id: string }) {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 px-4 pt-4 pb-10 sm:px-6">
+    <div className="max-w-3xl space-y-6 px-4 pt-8 sm:pt-10 pb-10 sm:px-6">
       <Link href="/community" className="text-sm font-bold text-muted hover:text-fg">
         ← {t("community.title")}
       </Link>
@@ -286,7 +275,7 @@ export function ThreadView({ id }: { id: string }) {
             </Button>
           ) : null}
         </div>
-        <h1 className="title-display text-2xl">{data.title}</h1>
+        <h1 className="title-display text-[30px] sm:text-[40px]">{data.title}</h1>
         <p className="mt-3 text-[15px] leading-relaxed whitespace-pre-line text-fg/90">{data.body}</p>
         {me && (data.author?.id === me.id || data.viewer?.canModerate) ? (
           <div className="mt-4 flex justify-end">
@@ -389,7 +378,7 @@ export function ThreadView({ id }: { id: string }) {
               rows={2}
               maxLength={10_000}
               placeholder={t("community.reply")}
-              className="min-h-11 flex-1 resize-none rounded-md bg-surface-3 p-3 text-sm outline-none focus:ring-2 focus:ring-accent"
+              className="min-h-11 flex-1 resize-none rounded-md border border-line bg-surface-1 p-3 text-sm outline-none focus:border-fg/60"
             />
             <Button variant="accent" onClick={send} loading={busy} disabled={!body.trim()}>
               {t("common.send")}

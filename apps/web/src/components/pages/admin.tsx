@@ -51,8 +51,8 @@ export function AdminView() {
     ["audit", t("admin.audit"), <Activity key="a" className="size-4" />],
   ];
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 pt-4 pb-10 sm:px-6">
-      <h1 className="title-display text-3xl">{t("admin.title")}</h1>
+    <div className="max-w-6xl space-y-6 px-4 pt-8 sm:pt-10 pb-10 sm:px-6">
+      <h1 className="title-display text-[34px] sm:text-[52px]">{t("admin.title")}</h1>
       <div className="no-scrollbar flex gap-2 overflow-x-auto">
         {tabs.map(([k, label, icon]) => (
           <button
@@ -100,7 +100,7 @@ function Overview() {
       {cards.map(([label, value]) => (
         <div key={label} className="rounded-lg bg-surface-2 p-5">
           <div className="text-xs font-semibold tracking-wide text-muted">{label}</div>
-          <div className="mt-1 text-3xl font-black tabular-nums">{value.toLocaleString()}</div>
+          <div className="mt-1 text-3xl font-bold tabular-nums">{value.toLocaleString()}</div>
         </div>
       ))}
     </div>
@@ -181,7 +181,7 @@ function SubmissionsQueue() {
                   value={notes[s.id] ?? ""}
                   onChange={(e) => setNotes({ ...notes, [s.id]: e.target.value })}
                   placeholder={t("admin.note")}
-                  className="h-9 min-w-48 flex-1 rounded-md bg-surface-3 px-3 text-sm outline-none focus:ring-2 focus:ring-accent"
+                  className="h-9 min-w-48 flex-1 rounded-md border border-line bg-surface-1 px-3 text-sm outline-none focus:border-fg/60"
                 />
                 <Button size="sm" variant="accent" onClick={() => review(s, "approve")}>
                   {t("admin.approve")}
@@ -357,7 +357,7 @@ function UsersAdmin() {
         value={q}
         onChange={(e) => setQ(e.target.value)}
         placeholder={t("common.search")}
-        className="h-10 w-full max-w-sm rounded-md bg-surface-2 px-3 outline-none focus:ring-2 focus:ring-accent"
+        className="h-10 w-full max-w-sm rounded-md bg-surface-2 px-3 outline-none focus:border-fg/60"
       />
       <ul className="divide-y divide-line rounded-lg bg-surface-2">
         {items.map((u) => (

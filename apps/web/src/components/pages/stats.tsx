@@ -70,52 +70,47 @@ export function StatsView() {
         }
       />
 
-      <div className="grid grid-cols-2 gap-3 px-4 sm:px-6 lg:grid-cols-5">
-        {tiles.map((tile, i) => (
-          <div
-            key={tile.label}
-            className=" rounded-lg border border-line bg-surface-1 px-4 py-3"
-            style={{ animationDelay: `${i * 50}ms` }}
-          >
-            <div className="text-[13px] font-medium text-muted">{tile.label}</div>
-            <div className="stat-num mt-1 text-3xl sm:text-4xl">
+      {/* Підсумки періоду — рядком чисел, як у підвалі газетної таблиці, без карток. */}
+      <dl className="flex flex-wrap gap-x-10 gap-y-5 border-y border-line px-4 py-6 sm:mx-6 sm:px-0">
+        {tiles.map((tile) => (
+          <div key={tile.label}>
+            <dd className="stat-num text-[40px] leading-none sm:text-[48px]">
               {tile.value === undefined ? (
                 <span className="text-subtle">—</span>
               ) : (
                 <CountUp value={tile.value} />
               )}
-            </div>
+            </dd>
+            <dt className="mt-1.5 text-[13px] text-muted">{tile.label}</dt>
           </div>
         ))}
-        <div
-          className="col-span-2 rounded-lg border border-accent/40 bg-accent-soft px-4 py-3 lg:col-span-1"
-          style={{ animationDelay: "200ms" }}
-        >
-          <div className="flex items-center gap-1.5 text-[13px] font-medium text-accent">
-            <Flame className="size-4" /> {t("stats.streak")}
-          </div>
-          <div className="stat-num mt-1 text-3xl sm:text-4xl">
+        <div>
+          <dd className="stat-num flex items-center gap-2 text-[40px] leading-none sm:text-[48px]">
             {stats ? <CountUp value={stats.streakDays} /> : "—"}
-          </div>
+            <Flame className="size-6 text-accent" />
+          </dd>
+          <dt className="mt-1.5 text-[13px] text-muted">{t("stats.streak")}</dt>
         </div>
-      </div>
+      </dl>
 
       {isLoading ? <div className="skeleton mx-4 mt-6 h-64 rounded-lg sm:mx-6" /> : null}
       {empty ? <p className="px-6 py-14 text-center text-muted">{t("stats.empty")}</p> : null}
 
       {stats && !empty ? (
-        <div className="mt-6 grid gap-6 px-4 sm:px-6 xl:grid-cols-2">
-          <section className="rounded-lg border border-line bg-surface-2/40 p-4">
-            <h2 className="title-display mb-3 text-xl">{t("stats.topArtists")}</h2>
+        <div className="mt-8 grid gap-x-12 gap-y-10 px-4 sm:px-6 xl:grid-cols-2">
+          <section>
+            <h2 className="title-display mb-3 text-[24px]">{t("stats.topArtists")}</h2>
             <ol className="space-y-1.5">
               {stats.topArtists.map(({ artist, plays }, i) => (
                 <li key={artist.id}>
                   <Link
                     href={`/artist/${artist.slug}`}
-                    className="group relative flex items-center gap-3 overflow-hidden rounded-lg px-2 py-1.5"
+                    className="group relative flex items-center gap-3 overflow-hidden px-1 py-2"
                   >
-                    <Bar share={plays / stats.topArtists[0]!.plays} delay={i} />
-                    <span className="relative w-5 text-right font-display text-sm text-muted">{i + 1}</span>
+                    <Bar share={plays / stats.topArtists[0]!.plays} />
+                    <span className="relative w-6 text-right font-display text-[17px] font-bold text-fg-2">
+                      {i + 1}
+                    </span>
                     <span className="relative">
                       <Avatar src={artist.imageUrl} name={artist.name} size={36} />
                     </span>
@@ -131,16 +126,18 @@ export function StatsView() {
             </ol>
           </section>
 
-          <section className="rounded-lg border border-line bg-surface-2/40 p-4">
-            <h2 className="title-display mb-3 text-xl">{t("stats.topTracks")}</h2>
+          <section>
+            <h2 className="title-display mb-3 text-[24px]">{t("stats.topTracks")}</h2>
             <ol className="space-y-1.5">
               {stats.topTracks.map(({ track, plays }, i) => (
                 <li
                   key={track.id}
-                  className="group relative flex items-center gap-3 overflow-hidden rounded-lg px-2 py-1.5"
+                  className="group relative flex items-center gap-3 overflow-hidden px-1 py-2"
                 >
-                  <Bar share={plays / stats.topTracks[0]!.plays} delay={i} />
-                  <span className="relative w-5 text-right font-display text-sm text-muted">{i + 1}</span>
+                  <Bar share={plays / stats.topTracks[0]!.plays} />
+                  <span className="relative w-6 text-right font-display text-[17px] font-bold text-fg-2">
+                    {i + 1}
+                  </span>
                   <button
                     type="button"
                     className="relative shrink-0"
@@ -175,23 +172,23 @@ export function StatsView() {
             </ol>
           </section>
 
-          <section className="rounded-lg border border-line bg-surface-2/40 p-4">
-            <h2 className="title-display mb-1 text-xl">{t("stats.byHour")}</h2>
+          <section>
+            <h2 className="title-display mb-1 text-[24px]">{t("stats.byHour")}</h2>
             <HourChart byHour={stats.byHour} />
           </section>
 
-          <section className="rounded-lg border border-line bg-surface-2/40 p-4">
-            <h2 className="title-display mb-3 text-xl">{t("stats.byWeekday")}</h2>
+          <section>
+            <h2 className="title-display mb-3 text-[24px]">{t("stats.byWeekday")}</h2>
             <WeekdayChart byWeekday={stats.byWeekday} locale={locale} />
             {stats.topGenres.length ? (
               <>
-                <h2 className="title-display mt-5 mb-3 text-xl">{t("stats.topGenres")}</h2>
+                <h2 className="title-display mt-6 mb-3 text-[24px]">{t("stats.topGenres")}</h2>
                 <div className="flex flex-wrap gap-2">
                   {stats.topGenres.map(({ genre, plays }) => (
                     <Link
                       key={genre.id}
                       href={`/genre/${genre.slug}`}
-                      className="rounded-full border border-line px-3 py-1 text-sm transition-colors hover:border-accent hover:text-accent"
+                      className="rounded-full border border-line-strong px-3 py-1 text-sm transition-colors hover:border-fg/60"
                       style={{
                         fontSize: `${12 + (plays / stats.topGenres[0]!.plays) * 5}px`,
                       }}
@@ -205,7 +202,7 @@ export function StatsView() {
           </section>
 
           <section className="rounded-lg border border-line bg-surface-2/40 p-4 xl:col-span-2">
-            <h2 className="title-display mb-3 text-xl">{t("stats.activity")}</h2>
+            <h2 className="title-display mb-3 text-[24px]">{t("stats.activity")}</h2>
             <Heatmap daily={stats.daily} locale={locale} />
           </section>
         </div>
@@ -215,11 +212,11 @@ export function StatsView() {
 }
 
 /** Смужка частки відносно лідера — під рядком топу, як на Last.fm. */
-function Bar({ share, delay }: { share: number; delay: number }) {
+function Bar({ share }: { share: number }) {
   return (
     <span
-      className="absolute inset-y-0 left-0 origin-left animate-[grow_700ms_var(--ease-out-expo)_both] rounded-lg bg-accent-soft"
-      style={{ width: `${Math.max(4, share * 100)}%`, animationDelay: `${delay * 40}ms` }}
+      className="absolute bottom-0 left-0 h-[2px] bg-fg/30"
+      style={{ width: `${Math.max(4, share * 100)}%` }}
     />
   );
 }
@@ -240,11 +237,8 @@ function HourChart({ byHour }: { byHour: number[] }) {
             title={`${h}:00 — ${n}`}
           >
             <span
-              className={cn(
-                "w-full origin-bottom animate-[grow-y_700ms_var(--ease-out-expo)_both] rounded-t-sm",
-                h === peak ? "bg-accent" : "bg-accent/35 group-hover:bg-accent/60",
-              )}
-              style={{ height: `${n ? Math.max(4, (n / max) * 100) : 2}%`, animationDelay: `${h * 15}ms` }}
+              className={cn("w-full", h === peak ? "bg-fg" : "bg-surface-3 group-hover:bg-line-strong")}
+              style={{ height: `${n ? Math.max(4, (n / max) * 100) : 2}%` }}
             />
           </div>
         ))}
@@ -271,9 +265,9 @@ function WeekdayChart({ byWeekday, locale }: { byWeekday: number[]; locale: stri
       {byWeekday.map((n, i) => (
         <div key={names[i]} className="flex items-center gap-3 text-sm">
           <span className="w-8 text-muted capitalize">{names[i]}</span>
-          <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-3">
+          <span className="h-2 flex-1 overflow-hidden bg-surface-3">
             <span
-              className="block h-full origin-left animate-[grow_700ms_var(--ease-out-expo)_both] rounded-full bg-accent"
+              className="block h-full bg-fg/70"
               style={{ width: `${(n / max) * 100}%`, animationDelay: `${i * 40}ms` }}
             />
           </span>

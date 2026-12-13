@@ -56,7 +56,7 @@ export function TracksAdmin() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder={t("admin.searchSongs")}
-            className="h-10 w-full rounded-md bg-surface-2 pr-4 pl-9 text-sm outline-none focus:ring-2 focus:ring-accent"
+            className="h-10 w-full rounded-md bg-surface-2 pr-4 pl-9 text-sm outline-none focus:border-fg/60"
           />
         </label>
         <Segmented
@@ -71,7 +71,7 @@ export function TracksAdmin() {
         <select
           value={source}
           onChange={(e) => setSource(e.target.value as typeof source)}
-          className="h-10 rounded-md bg-surface-2 px-4 text-sm font-semibold outline-none focus:ring-2 focus:ring-accent"
+          className="h-10 rounded-md bg-surface-2 px-4 text-sm font-semibold outline-none focus:border-fg/60"
         >
           <option value="all">{t("admin.filter.allSources")}</option>
           <option value="catalog">{t("admin.filter.catalog")}</option>
@@ -80,7 +80,7 @@ export function TracksAdmin() {
         <select
           value={sort}
           onChange={(e) => setSort(e.target.value as typeof sort)}
-          className="h-10 rounded-md bg-surface-2 px-4 text-sm font-semibold outline-none focus:ring-2 focus:ring-accent"
+          className="h-10 rounded-md bg-surface-2 px-4 text-sm font-semibold outline-none focus:border-fg/60"
         >
           <option value="recent">{t("admin.sort.recent")}</option>
           <option value="popular">{t("admin.sort.popular")}</option>

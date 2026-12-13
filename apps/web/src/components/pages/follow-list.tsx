@@ -20,8 +20,8 @@ export function FollowList({ id, kind }: { id: string; kind: "followers" | "foll
   );
   const items = useMemo(() => list.data?.pages.flatMap((p) => p.items as UserCard[]) ?? [], [list.data]);
   return (
-    <div className="mx-auto max-w-3xl space-y-4 px-4 pt-4 sm:px-6">
-      <h1 className="title-display text-3xl">
+    <div className="max-w-3xl space-y-4 px-4 pt-8 sm:pt-10 sm:px-6">
+      <h1 className="title-display text-[34px] sm:text-[52px]">
         {kind === "followers" ? t("profile.followers") : t("profile.following")}
       </h1>
       <ul className="space-y-1">

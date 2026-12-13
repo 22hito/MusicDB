@@ -74,7 +74,7 @@ function ConversationList({ activeId }: { activeId: string | undefined }) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-2 p-4">
-        <h1 className="flex-1 text-2xl font-black tracking-tight">{t("messages.title")}</h1>
+        <h1 className="title-display flex-1 text-[34px] sm:text-[44px]">{t("messages.title")}</h1>
       </div>
       <div className="flex gap-2 px-4 pb-3">
         {(["inbox", "requests"] as const).map((f) => (
@@ -402,7 +402,7 @@ function ConversationPane({ id }: { id: string }) {
               rows={1}
               maxLength={4000}
               placeholder={t("messages.placeholder")}
-              className="max-h-40 min-h-11 flex-1 resize-none rounded-lg bg-surface-3 px-4 py-3 text-[15px] outline-none focus:ring-2 focus:ring-accent"
+              className="max-h-40 min-h-11 flex-1 resize-none rounded-lg bg-surface-3 px-4 py-3 text-[15px] outline-none focus:border-fg/60"
             />
             <IconButton
               label={t("common.send")}

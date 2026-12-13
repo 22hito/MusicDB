@@ -2,11 +2,10 @@
 import { endpoints } from "@musicdb/contracts/client";
 import { invalidate, useApi, useEndpoint, useMe } from "@musicdb/sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, EyeOff, Heart, ImagePlay, MonitorPlay, UserRound } from "lucide-react";
+import { EyeOff, Heart, ImagePlay, MonitorPlay, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Logo } from "@/components/shell/logo";
 import { Button } from "@/components/ui/button";
 import { confirm } from "@/components/ui/confirm";
 import { useI18n } from "@/lib/i18n";
@@ -99,35 +98,34 @@ export function PremiumView({ preview = false }: { preview?: boolean }) {
 
   return (
     <div className="relative overflow-hidden">
-      <div className="relative mx-auto max-w-4xl px-4 pt-10 pb-16 sm:px-6">
+      <div className="relative max-w-5xl px-4 pt-8 pb-16 sm:px-6 sm:pt-10">
         {preview ? (
-          <p className="mx-auto mb-6 flex w-fit items-center gap-2 rounded-full bg-warning/15 px-4 py-1.5 text-sm font-semibold text-warning">
+          <p className="mb-6 flex w-fit items-center gap-2 rounded-md bg-warning/15 px-3 py-1.5 text-sm font-semibold text-warning">
             <EyeOff className="size-4" /> {t("premium.hiddenPreview")}
           </p>
         ) : null}
-        <div className="flex flex-col items-center text-center">
-          <Logo className="h-12" withText={false} />
-          <h1 className="mt-6 text-4xl font-black tracking-tight sm:text-6xl">{t("premium.title")}</h1>
-          <p className="mt-3 text-lg text-muted">{t("premium.subtitle")}</p>
+        <div>
+          <h1 className="title-display text-[44px] sm:text-[72px]">{t("premium.title")}</h1>
+          <p className="mt-3 max-w-[56ch] text-[17px] text-fg-2">{t("premium.subtitle")}</p>
         </div>
 
-        <div className="mt-12 grid gap-6 md:grid-cols-[1fr_380px]">
-          <ul className="space-y-4">
-            {benefits.map((b) => (
-              <li key={b.text} className="flex items-center gap-4 rounded-lg bg-surface-1 p-4">
-                <span className="flex size-10 items-center justify-center rounded-full bg-accent-soft text-accent">
-                  {b.icon}
-                </span>
-                <span className="text-[15px] font-semibold">{b.text}</span>
-              </li>
-            ))}
-            <p className="px-1 text-sm text-muted">{t("premium.note")}</p>
-          </ul>
+        <div className="mt-10 grid gap-10 border-t border-line pt-8 md:grid-cols-[1fr_360px]">
+          <div>
+            <ul className="divide-y divide-line">
+              {benefits.map((b) => (
+                <li key={b.text} className="flex items-center gap-4 py-4">
+                  <span className="text-subtle">{b.icon}</span>
+                  <span className="text-[16px]">{b.text}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-4 max-w-[60ch] text-sm text-muted">{t("premium.note")}</p>
+          </div>
 
-          <div className="rounded-lg bg-surface-2 p-6 ring-1 ring-line">
-            <div className="text-sm font-bold text-accent">Premium</div>
+          <div className="h-fit rounded-lg border border-line-strong p-6">
+            <div className="text-sm font-semibold text-muted">Premium</div>
             {plan ? (
-              <div className="mt-2 text-3xl font-black">
+              <div className="title-display mt-2 text-[36px]">
                 {t(stars ? "premium.priceStars" : "premium.price", { amount: plan.amount })}
               </div>
             ) : (
@@ -136,13 +134,6 @@ export function PremiumView({ preview = false }: { preview?: boolean }) {
             {plan?.test ? (
               <div className="mt-1 text-xs font-semibold text-warning">{t("premium.test")}</div>
             ) : null}
-            <ul className="mt-5 space-y-2 text-sm">
-              {benefits.map((b) => (
-                <li key={b.text} className="flex items-center gap-2">
-                  <Check className="size-4 text-accent" /> {b.text}
-                </li>
-              ))}
-            </ul>
             <div className="mt-6">
               {!me ? (
                 <Button variant="accent" size="lg" className="w-full" asChild>
@@ -150,7 +141,7 @@ export function PremiumView({ preview = false }: { preview?: boolean }) {
                 </Button>
               ) : sub.data?.active ? (
                 <div className="space-y-3">
-                  <p className="rounded-lg bg-success/15 p-3 text-sm font-semibold text-success">
+                  <p className="rounded-md bg-success/15 p-3 text-sm font-semibold text-success">
                     {sub.data.cancelAtPeriodEnd
                       ? t("premium.canceled", { date: fmt(sub.data.until!) })
                       : t("premium.active", { date: fmt(sub.data.until!) })}

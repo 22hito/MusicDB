@@ -426,9 +426,8 @@ export function TrackEditorHost() {
 }
 
 const inputCls =
-  "h-11 w-full rounded-md bg-surface-3 px-3 text-sm outline-none focus:ring-2 focus:ring-accent [color-scheme:dark]";
-const textCls =
-  "w-full resize-y rounded-md bg-surface-3 p-3 text-sm outline-none focus:ring-2 focus:ring-accent";
+  "h-11 w-full rounded-md bg-surface-3 px-3 text-sm outline-none focus:border-fg/60 [color-scheme:dark]";
+const textCls = "w-full resize-y rounded-md bg-surface-3 p-3 text-sm outline-none focus:border-fg/60";
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
