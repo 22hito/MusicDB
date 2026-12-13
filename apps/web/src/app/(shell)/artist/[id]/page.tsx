@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { ArtistView } from "@/components/pages/artist";
+import { artistLd, JsonLd } from "@/lib/seo";
 import { getT } from "@/lib/server";
 import { getArtist, resolveLegacy } from "@/lib/server-data";
 
@@ -19,11 +20,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: a.name,
     description,
+    alternates: { canonical: `/artist/${a.slug}` },
     openGraph: {
       title: a.name,
+      url: `/artist/${a.slug}`,
       description,
       type: "profile",
-      ...(a.imageUrl ? { images: [{ url: a.imageUrl }] } : {}),
     },
   };
 }
@@ -37,5 +39,10 @@ export default async function ArtistPage({ params }: Props) {
     if (legacy) permanentRedirect(`/artist/${legacy.slug ?? legacy.id}`);
     notFound();
   }
-  return <ArtistView id={id} initial={artist} />;
+  return (
+    <>
+      <JsonLd data={artistLd(artist)} />
+      <ArtistView id={id} initial={artist} />
+    </>
+  );
 }

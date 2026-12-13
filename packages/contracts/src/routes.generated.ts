@@ -7,6 +7,7 @@ export const routes = {
     badges: { method: "GET", path: "/v1/me/badges" },
     sessions: { method: "GET", path: "/v1/me/sessions" },
     stats: { method: "GET", path: "/v1/me/stats" },
+    recap: { method: "GET", path: "/v1/me/recap/:year" },
     revokeSession: { method: "DELETE", path: "/v1/me/sessions/:id" },
     setCosmetic: { method: "PUT", path: "/v1/me/cosmetics" },
   },
@@ -39,6 +40,7 @@ export const routes = {
     search: { method: "GET", path: "/v1/search" },
     recommendations: { method: "GET", path: "/v1/me/recommendations" },
     taste: { method: "GET", path: "/v1/me/taste" },
+    sitemap: { method: "GET", path: "/v1/sitemap/:kind" },
   },
   library: {
     overview: { method: "GET", path: "/v1/me/library" },

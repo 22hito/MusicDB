@@ -24,6 +24,7 @@ import { myCosmetics, setPresetOrClear, startProcessing } from "../../services/c
 import { iso, rowsOf } from "../catalog/hydrate";
 import { audit } from "../moderation/audit";
 import { uploadRules } from "../uploads/routes";
+import { yearRecap } from "./recap";
 import { myStats } from "./stats";
 
 export async function loadMe(db: DbOrTx, userId: string): Promise<Me> {
@@ -199,6 +200,10 @@ export const meRoutes = [
 
   implement(endpoints.me.stats, async ({ deps, user, query }) =>
     myStats(deps.db, user.id, query.period, query.tz),
+  ),
+
+  implement(endpoints.me.recap, async ({ deps, user, params, query }) =>
+    yearRecap(deps.db, user.id, params.year, query.tz),
   ),
 
   implement(endpoints.me.sessions, async ({ deps, user }) => {

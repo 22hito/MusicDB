@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AlbumView } from "@/components/pages/album";
+import { JsonLd, releaseLd } from "@/lib/seo";
 import { getT } from "@/lib/server";
 import { getRelease } from "@/lib/server-data";
 
@@ -16,11 +17,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `${r.title} — ${by}`,
     description,
+    alternates: { canonical: `/album/${r.id}` },
     openGraph: {
       title: r.title,
+      url: `/album/${r.id}`,
       description,
       type: "music.album",
-      ...(r.coverUrl ? { images: [{ url: r.coverUrl }] } : {}),
     },
   };
 }
@@ -29,5 +31,10 @@ export default async function AlbumPage({ params }: Props) {
   const { id } = await params;
   const release = await getRelease(id);
   if (!release) notFound();
-  return <AlbumView id={id} initial={release} />;
+  return (
+    <>
+      <JsonLd data={releaseLd(release)} />
+      <AlbumView id={id} initial={release} />
+    </>
+  );
 }

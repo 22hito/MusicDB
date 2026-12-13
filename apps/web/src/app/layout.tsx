@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { Providers } from "@/components/providers";
 import { getLocale } from "@/lib/server";
+import { indexable, siteUrl } from "@/lib/site";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin", "cyrillic"], variable: "--font-inter", display: "swap" });
@@ -16,13 +17,6 @@ const playfair = Playfair_Display({
   display: "swap",
 });
 
-/** Адреса сайту для посилань у превʼю (Open Graph): PUBLIC_URL, на Vercel — продакшн-домен (nowl.pp.ua). */
-const siteUrl =
-  process.env.PUBLIC_URL ??
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL
-    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-    : "http://localhost:3000");
-
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: { default: "N'Owl", template: "%s · N'Owl" },
@@ -33,7 +27,11 @@ export const metadata: Metadata = {
     apple: "/icon-512.png",
   },
   manifest: "/manifest.webmanifest",
-  openGraph: { siteName: "N'Owl", type: "website" },
+  openGraph: { siteName: "N'Owl", type: "website", locale: "uk_UA", alternateLocale: ["en_US"] },
+  // Велика картка в X/Telegram/Discord: обкладинка на всю ширину замість маленької іконки.
+  twitter: { card: "summary_large_image" },
+  // Preview-збірки й локальна розробка не індексуються (див. lib/site.ts).
+  ...(indexable ? {} : { robots: { index: false, follow: false } }),
 };
 
 export const viewport: Viewport = {

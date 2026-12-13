@@ -13,6 +13,7 @@ import { register } from "./http/endpoint";
 import { ApiError } from "./http/errors";
 import { clearMemo } from "./http/memo";
 import { buildOpenApi } from "./http/openapi";
+import { writeRateLimit } from "./http/rate-limit";
 import { youtubeSearch } from "./modules/catalog/hydrate";
 import { desktopClaim, desktopCode, desktopExchange } from "./modules/desktop/login";
 import { allRoutes } from "./modules/index";
@@ -92,6 +93,17 @@ export function createApp(deps: Deps) {
     }
     await next();
   });
+
+  // Після визначення користувача: ліміт рахується на людину, а для гостей — на IP.
+  app.use(
+    "/v1/*",
+    writeRateLimit({
+      userMax: env.RATE_LIMIT_WRITES_PER_MIN,
+      ipMax: Math.max(10, Math.round(env.RATE_LIMIT_WRITES_PER_MIN / 4)),
+      windowMs: 60_000,
+      disabled: env.NODE_ENV === "test" || env.RATE_LIMIT_WRITES_PER_MIN === 0,
+    }),
+  );
 
   register(app, deps, allRoutes);
 

@@ -12,7 +12,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: p.name,
     description: p.bio ?? undefined,
-    openGraph: { type: "profile", ...(p.image ? { images: [{ url: p.image }] } : {}) },
+    alternates: { canonical: `/user/${p.username ?? p.id}` },
+    openGraph: {
+      type: "profile",
+      url: `/user/${p.username ?? p.id}`,
+      ...(p.image ? { images: [{ url: p.image }] } : {}),
+    },
   };
 }
 

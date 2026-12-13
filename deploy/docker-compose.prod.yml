@@ -34,6 +34,8 @@ services:
       S3_PUBLIC_URL: ${S3_PUBLIC_URL:-}
       YOUTUBE_API_KEYS: ${YOUTUBE_API_KEYS:-}
       PAYMENTS_MODE: disabled
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-N'Owl <noreply@${DOMAIN}>}
       LOG_LEVEL: info
     depends_on: { db: { condition: service_healthy } }
     restart: unless-stopped

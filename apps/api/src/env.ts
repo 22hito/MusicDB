@@ -52,6 +52,12 @@ const EnvSchema = z.object({
     .string()
     .regex(/^[\w-]{16,256}$/)
     .optional(),
+  /** Скільки змінюючих запитів на хвилину дозволено людині (гостю — чверть). 0 — без обмеження. */
+  RATE_LIMIT_WRITES_PER_MIN: z.coerce.number().int().min(0).default(120),
+  /** Пошта через Resend (resend.com): відновлення пароля й підтвердження email. Без ключа — вимкнено. */
+  RESEND_API_KEY: z.string().optional(),
+  /** Відправник листів; домен має бути підтверджений у Resend. */
+  EMAIL_FROM: z.string().default("N'Owl <noreply@nowl.pp.ua>"),
   /** Ціна преміуму на місяць у Telegram Stars. */
   PREMIUM_PRICE_STARS: z.coerce.number().int().min(1).max(10000).default(150),
 });

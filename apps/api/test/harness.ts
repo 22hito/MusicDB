@@ -26,6 +26,7 @@ import { createAuth } from "../src/auth";
 import type { Deps } from "../src/context";
 import { loadEnv } from "../src/env";
 import { RecordingJobs } from "../src/services/jobs";
+import { RecordingMailer } from "../src/services/mailer";
 import { RecordingRealtime } from "../src/services/realtime";
 import { LocalStorage } from "../src/services/storage";
 import { noYoutube } from "../src/services/youtube";
@@ -45,11 +46,12 @@ export async function createTestApp(envOverrides: Record<string, string> = {}) {
   });
   const realtime = new RecordingRealtime();
   const jobs = new RecordingJobs();
+  const mailer = new RecordingMailer();
   const storage = new LocalStorage(mkdtempSync(join(tmpdir(), "nowl-test-")), env.API_URL, env.AUTH_SECRET);
   const deps: Deps = {
     env,
     db,
-    auth: createAuth(env, db),
+    auth: createAuth(env, db, mailer),
     storage,
     realtime,
     youtube: noYoutube,
@@ -94,7 +96,7 @@ export async function createTestApp(envOverrides: Record<string, string> = {}) {
     return { cookie, id: u!.id };
   }
 
-  return { app, deps, db, close, realtime, jobs, storage, request, signUp };
+  return { app, deps, db, close, realtime, jobs, storage, mailer, request, signUp };
 }
 
 export type TestApp = Awaited<ReturnType<typeof createTestApp>>;

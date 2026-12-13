@@ -9,6 +9,7 @@ import { notifyNewTrack } from "./modules/moderation/routes";
 import { processAudioAsset } from "./services/audio";
 import { processCosmetic } from "./services/cosmetics";
 import { type JobHandlers, PgJobs } from "./services/jobs";
+import { createMailer } from "./services/mailer";
 import { RealtimeHub } from "./services/realtime";
 import { createStorage } from "./services/storage";
 import { noYoutube, YoutubeDataApi } from "./services/youtube";
@@ -25,7 +26,7 @@ export function createRuntime(env: Env) {
   const deps: Deps = {
     env,
     db,
-    auth: createAuth(env, db),
+    auth: createAuth(env, db, createMailer(env)),
     storage: createStorage(env),
     realtime,
     youtube: env.youtubeKeys.length ? new YoutubeDataApi(env.youtubeKeys) : noYoutube,

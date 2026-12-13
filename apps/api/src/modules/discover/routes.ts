@@ -36,6 +36,7 @@ import {
   selectTracks,
   toArtist,
 } from "../catalog/hydrate";
+import { sitemapEntries } from "./sitemap";
 import { catalogStats } from "./stats";
 import { era, timeline } from "./time-machine";
 
@@ -588,6 +589,12 @@ export const discoverRoutes = [
 
   implement(endpoints.discover.era, async ({ deps, params }) =>
     memo(`era:${params.from}:${params.to}`, 5 * 60_000, () => era(deps.db, params.from, params.to)),
+  ),
+
+  implement(endpoints.discover.sitemap, async ({ deps, params, query }) =>
+    memo(`sitemap:${params.kind}:${query.offset}:${query.limit}`, 10 * 60_000, () =>
+      sitemapEntries(deps.db, params.kind, query.offset, query.limit),
+    ),
   ),
 
   implement(endpoints.discover.search, async ({ deps, query }) =>

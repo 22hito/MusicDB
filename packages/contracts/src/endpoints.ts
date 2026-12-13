@@ -39,6 +39,7 @@ import {
   UserCard,
   UserRef,
   Visibility,
+  YearRecap,
 } from "./models";
 import {
   AuditEntry,
@@ -150,6 +151,16 @@ const me = {
       tz: z.string().max(64).optional(),
     }),
     response: MyStats,
+  }),
+  recap: endpoint({
+    method: "GET",
+    path: "/v1/me/recap/:year",
+    summary: "Мій рік у N'Owl: підсумки календарного року",
+    tag: "me",
+    auth: "user",
+    params: z.object({ year: z.coerce.number().int().min(2020).max(2100) }),
+    query: z.object({ tz: z.string().max(64).optional() }),
+    response: YearRecap,
   }),
   revokeSession: endpoint({
     method: "DELETE",
@@ -325,6 +336,11 @@ const genres = {
   }),
 };
 
+/** Розділи sitemap: кожен — окремий файл /sitemaps/<kind>-<n>.xml на сайті. */
+export const SitemapKind = z.enum(["artists", "albums", "tracks", "playlists", "genres"]);
+export type SitemapKind = z.infer<typeof SitemapKind>;
+export const SITEMAP_CHUNK = 45_000;
+
 const discover = {
   home: endpoint({
     method: "GET",
@@ -414,6 +430,25 @@ const discover = {
     tag: "discover",
     auth: "user",
     response: Taste,
+  }),
+  sitemap: endpoint({
+    method: "GET",
+    path: "/v1/sitemap/:kind",
+    summary: "Адреси публічних сторінок для sitemap.xml (пошукові системи)",
+    tag: "discover",
+    auth: "public",
+    params: z.object({ kind: SitemapKind }),
+    query: z.object({
+      offset: z.coerce.number().int().min(0).default(0),
+      /** Google приймає до 50 000 адрес в одному sitemap. */
+      limit: z.coerce.number().int().min(1).max(SITEMAP_CHUNK).default(SITEMAP_CHUNK),
+    }),
+    /** key — те, що стоїть в адресі сторінки: slug для виконавців і жанрів, id для решти. */
+    response: z.object({
+      total: z.number().int(),
+      items: z.array(z.object({ key: z.string(), updatedAt: IsoDateTime.nullable() })),
+    }),
+    cacheSeconds: 3600,
   }),
 };
 
