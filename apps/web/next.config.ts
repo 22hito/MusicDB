@@ -25,6 +25,9 @@ const config: NextConfig = {
   serverExternalPackages: ["ffmpeg-static", "pino", "thread-stream", "pino-pretty"],
   outputFileTracingIncludes: {
     "/v1/[...path]": ["../../node_modules/.pnpm/ffmpeg-static@*/node_modules/ffmpeg-static/ffmpeg*"],
+    // Шрифти карток прев'ю (lib/og.tsx читає їх з диска).
+    "/opengraph-image*": ["./assets/og/**"],
+    "/**/opengraph-image*": ["./assets/og/**"],
   },
   experimental: {
     optimizePackageImports: ["lucide-react", "radix-ui"],

@@ -32,3 +32,15 @@ export const serverApi = cache(async () => {
     headers: () => ({ cookie: jar.toString(), "accept-language": locale }),
   }).api;
 });
+
+/**
+ * Клієнт API без даних користувача — для sitemap, OG-зображень та іншого, що однакове для всіх
+ * (не робить сторінку залежною від cookie).
+ */
+export const publicApi = cache(async () => {
+  const inProcess = await embeddedFetch();
+  return createClient({
+    baseUrl: inProcess ? "http://embedded.local" : (process.env.API_INTERNAL_URL ?? "http://localhost:8787"),
+    ...(inProcess ? { fetch: inProcess } : {}),
+  }).api;
+});

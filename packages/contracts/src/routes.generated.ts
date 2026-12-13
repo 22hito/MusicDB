@@ -39,6 +39,7 @@ export const routes = {
     search: { method: "GET", path: "/v1/search" },
     recommendations: { method: "GET", path: "/v1/me/recommendations" },
     taste: { method: "GET", path: "/v1/me/taste" },
+    sitemap: { method: "GET", path: "/v1/sitemap/:kind" },
   },
   library: {
     overview: { method: "GET", path: "/v1/me/library" },

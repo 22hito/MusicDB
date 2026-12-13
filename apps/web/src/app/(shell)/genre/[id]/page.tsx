@@ -8,7 +8,13 @@ type Props = { params: Promise<{ id: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const g = await getGenre(id);
-  return g ? { title: g.name } : {};
+  if (!g) return {};
+  return {
+    title: g.name,
+    description: `${g.name} — пісні, виконавці й альбоми жанру на N'Owl`,
+    alternates: { canonical: `/genre/${g.slug}` },
+    openGraph: { title: g.name, url: `/genre/${g.slug}` },
+  };
 }
 
 export default async function GenrePage({ params }: Props) {
