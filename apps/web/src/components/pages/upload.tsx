@@ -356,7 +356,7 @@ function MySubmissions() {
       <h2 className="title-display text-xl">{t("admin.submissions")}</h2>
       <ul className="space-y-2">
         {items.map((s) => (
-          <li key={s.id} className="flex items-center gap-3 rounded-lg bg-surface-2 p-3">
+          <li key={s.id} className="flex items-center gap-3 border-b border-line py-3">
             <div className="min-w-0 flex-1">
               <div className="truncate font-semibold">{s.targetLabel}</div>
               <div className="text-xs text-subtle">{formatRelative(s.createdAt, t, locale)}</div>

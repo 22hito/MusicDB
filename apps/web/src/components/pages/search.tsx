@@ -171,7 +171,7 @@ function AllResults({ data }: { data: SearchResults }) {
 function TopCard({ top }: { top: TopResult }) {
   const t = useT();
   const shell =
-    "group relative flex h-[calc(100%-44px)] min-h-[220px] flex-col gap-4 rounded-lg bg-surface-2 p-5 transition-colors hover:bg-surface-3";
+    "group relative flex h-[calc(100%-44px)] min-h-[220px] flex-col gap-4 rounded-md border border-line p-5 transition-colors hover:bg-surface-1";
   switch (top.type) {
     case "artist":
       return (

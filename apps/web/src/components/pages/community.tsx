@@ -138,7 +138,7 @@ function SimilarPeople() {
         <Link
           key={p.user.id}
           href={`/user/${p.user.username ?? p.user.id}`}
-          className="flex items-center gap-4 rounded-lg bg-surface-2 p-4 hover:bg-surface-3"
+          className="flex items-center gap-4 border-b border-line py-4 transition-colors hover:bg-surface-1"
         >
           <Avatar src={p.user.image} name={p.user.name} size={56} />
           <div className="min-w-0">
@@ -254,7 +254,7 @@ export function ThreadView({ id }: { id: string }) {
       <Link href="/community" className="text-sm font-bold text-muted hover:text-fg">
         ← {t("community.title")}
       </Link>
-      <article className="rounded-lg bg-surface-2 p-5">
+      <article className="border-b border-line py-5">
         <div className="mb-3 flex items-center gap-3">
           <Avatar src={data.author?.image} name={data.author?.name ?? "?"} size={40} />
           <div className="min-w-0 flex-1">
@@ -357,7 +357,7 @@ export function ThreadView({ id }: { id: string }) {
       </ul>
 
       {me && !data.locked ? (
-        <div className="sticky bottom-28 rounded-lg bg-surface-2 p-3 ring-1 ring-line md:bottom-4">
+        <div className="sticky bottom-28 rounded-md border border-line-strong bg-surface-1 p-3 md:bottom-4">
           {replyTo ? (
             <div className="mb-2 flex items-center justify-between rounded-md bg-surface-3 px-3 py-1.5 text-xs text-muted">
               <span className="truncate">

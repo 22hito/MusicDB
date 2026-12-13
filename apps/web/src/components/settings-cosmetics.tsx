@@ -82,7 +82,7 @@ export function CosmeticsSection() {
         <Sparkles className="size-5 text-accent" /> {t("cosmetics.title")}
       </h2>
       {!premium ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface-1 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-line p-4">
           <span className="flex items-center gap-2 text-sm text-muted">
             <Lock className="size-4" /> {t("cosmetics.premiumOnly")}
           </span>

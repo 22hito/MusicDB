@@ -44,7 +44,7 @@ export function TasteView() {
         <div className="mx-4 h-72 skeleton rounded-md sm:mx-6" />
       ) : (
         <div className="space-y-6 px-4 sm:px-6">
-          <section className="rounded-lg border border-line bg-surface-1 p-4">
+          <section className="border-y border-line py-5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="title-display text-xl">{t("taste.meTitle")}</h2>
               <span className="text-sm text-muted">
@@ -100,7 +100,7 @@ export function TasteView() {
                 ]}
               />
               <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-                <section className="rounded-lg border border-line bg-surface-1/60 p-3">
+                <section className="border-t border-line pt-4">
                   <h3 className="title-display px-1 text-lg">{t("taste.map")}</h3>
                   <TasteMap people={people} me={me} />
                   <p className="px-1 text-xs text-muted">{t("taste.mapHint")}</p>
@@ -125,7 +125,7 @@ export function TasteView() {
 function PersonCard({ person }: { person: TasteMatch }) {
   const t = useT();
   return (
-    <li className="flex items-center gap-3 rounded-lg border border-line bg-surface-1 p-3 transition-colors hover:border-fg/60">
+    <li className="flex items-center gap-3 border-b border-line py-3">
       <Link href={userHref(person.user)} className="shrink-0">
         <Avatar src={person.user.image} name={person.user.name} size={52} />
       </Link>

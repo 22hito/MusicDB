@@ -304,7 +304,7 @@ export function SettingsView() {
           {sessions.data?.items.map((s) => {
             const mobile = /android|iphone|ipad|expo/i.test(s.userAgent ?? "");
             return (
-              <li key={s.id} className="flex items-center gap-4 rounded-lg bg-surface-2 p-4">
+              <li key={s.id} className="flex items-center gap-4 border-b border-line py-4">
                 {mobile ? (
                   <Smartphone className="size-6 text-muted" />
                 ) : (

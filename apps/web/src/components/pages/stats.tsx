@@ -201,7 +201,7 @@ export function StatsView() {
             ) : null}
           </section>
 
-          <section className="rounded-lg border border-line bg-surface-2/40 p-4 xl:col-span-2">
+          <section className="xl:col-span-2">
             <h2 className="title-display mb-3 text-[24px]">{t("stats.activity")}</h2>
             <Heatmap daily={stats.daily} locale={locale} />
           </section>

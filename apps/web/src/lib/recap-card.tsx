@@ -78,7 +78,9 @@ export async function recapCard(r: YearRecap, locale: Locale) {
               style={{ width: 180, height: 180, borderRadius: 9999, objectFit: "cover", marginRight: 36 }}
             />
           ) : (
-            <div style={{ width: 180, height: 180, borderRadius: 9999, background: c.surface, marginRight: 36 }} />
+            <div
+              style={{ width: 180, height: 180, borderRadius: 9999, background: c.surface, marginRight: 36 }}
+            />
           )}
           <div style={{ display: "flex", flexDirection: "column", width: 640 }}>
             <div style={{ fontSize: 30, color: c.muted, display: "flex" }}>{t("recap.topArtistTitle")}</div>
