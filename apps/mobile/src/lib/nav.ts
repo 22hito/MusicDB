@@ -1,5 +1,6 @@
 import type { Translate } from "@musicdb/i18n";
 import {
+  CalendarHeart,
   ChartColumn,
   Clock3,
   FerrisWheel,
@@ -24,6 +25,7 @@ export function exploreTiles(t: Translate): ExploreTile[] {
     { href: "/recommendations", title: t("nav.recommendations"), sub: t("explore.recSub"), icon: Sparkles },
     { href: "/artists", title: t("nav.artists"), sub: t("explore.artistsSub"), icon: Mic2 },
     { href: "/time-machine", title: t("nav.timeMachine"), sub: t("explore.timeSub"), icon: Clock3 },
+    { href: "/recap", title: t("nav.recap"), sub: t("explore.recapSub"), icon: CalendarHeart },
     { href: "/stats", title: t("nav.stats"), sub: t("explore.statsSub"), icon: ChartColumn },
     { href: "/catalog", title: t("nav.catalog"), sub: t("explore.catalogSub"), icon: Table2 },
   ];
