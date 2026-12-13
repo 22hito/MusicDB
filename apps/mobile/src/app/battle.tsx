@@ -114,7 +114,7 @@ export default function BattleScreen() {
             {p.title}
           </Text>
           <Text variant="small" muted numberOfLines={1}>
-            {showOwner ? `${p.owner.name} · ` : ""}
+            {showOwner ? `${p.owner.name}, ` : ""}
             {t("release.songs", { count: p.trackCount })}
           </Text>
         </Pressable>
@@ -201,7 +201,7 @@ export default function BattleScreen() {
                   {w.title}
                 </Text>
                 <Text variant="caption" muted numberOfLines={1}>
-                  {w.pool} · {w.size}
+                  {w.pool}, {w.size}
                 </Text>
               </Pressable>
             ))}

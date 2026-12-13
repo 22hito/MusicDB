@@ -89,16 +89,17 @@ export const useT = () => usePrefs().t;
 export const useColors = () => usePrefs().colors;
 
 export const fonts = {
-  regular: "Inter_400Regular",
-  medium: "Inter_500Medium",
-  semibold: "Inter_600SemiBold",
-  bold: "Inter_700Bold",
-  extrabold: "Inter_800ExtraBold",
-  black: "Inter_900Black",
-  /** Фірмовий серифний шрифт v1: заголовки, логотип, великі числа. */
-  serif: "PlayfairDisplay_700Bold",
-  serifSemibold: "PlayfairDisplay_600SemiBold",
-  serifItalic: "PlayfairDisplay_600SemiBold_Italic",
+  /** Fixel (MacPaw, Київ; OFL) — той самий шрифт, що на сайті. Text — інтерфейс, Display — заголовки й числа. */
+  regular: "FixelText-Regular",
+  medium: "FixelText-Medium",
+  semibold: "FixelText-SemiBold",
+  bold: "FixelText-Bold",
+  extrabold: "FixelDisplay-Bold",
+  black: "FixelDisplay-ExtraBold",
+  /** Колишні «серифні» ролі — тепер Fixel Display (назви ключів лишено, щоб не чіпати всі екрани). */
+  serif: "FixelDisplay-Bold",
+  serifSemibold: "FixelDisplay-SemiBold",
+  serifItalic: "FixelDisplay-SemiBold",
 } as const;
 
 export { radius };

@@ -176,7 +176,7 @@ export default function StatsScreen() {
                 {stats.topGenres.map(({ genre, plays }) => (
                   <Chip
                     key={genre.id}
-                    label={`${genre.name} · ${plays}`}
+                    label={`${genre.name} ${plays}`}
                     onPress={() => router.push({ pathname: "/genre/[id]", params: { id: genre.slug } })}
                   />
                 ))}

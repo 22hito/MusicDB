@@ -447,11 +447,7 @@ function Champion({
           <Cover src={champion.release?.coverUrl} size={200} seed={champion.id} radius={12} />
         </View>
       </Animated.View>
-      <Text
-        variant="caption"
-        accent
-        style={{ marginTop: 14, letterSpacing: 1.2, textTransform: "uppercase", fontFamily: fonts.bold }}
-      >
+      <Text variant="caption" accent style={{ marginTop: 14, letterSpacing: 0, fontFamily: fonts.bold }}>
         {t("battle.champion")}
       </Text>
       <Text
@@ -523,7 +519,7 @@ function Champion({
             <View style={[styles.pathDot, { backgroundColor: m.size === 2 ? c.accent : c.borderStrong }]} />
             <Cover src={m.loser.release?.coverUrl} size={42} seed={m.loser.id} />
             <View style={{ flex: 1 }}>
-              <Text variant="caption" accent style={{ fontFamily: fonts.bold, textTransform: "uppercase" }}>
+              <Text variant="caption" accent style={{ fontFamily: fonts.bold }}>
                 {roundTitle(m.size)}
               </Text>
               <Text variant="bodyStrong" numberOfLines={1}>

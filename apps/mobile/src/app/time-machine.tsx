@@ -95,7 +95,7 @@ export default function TimeMachineScreen() {
       {decadeInfo && selection ? (
         <View style={[styles.dial, { backgroundColor: c.surface1, borderColor: c.border }]}>
           <View style={styles.dialHead}>
-            <Text variant="caption" muted style={{ textTransform: "uppercase", letterSpacing: 0.8 }}>
+            <Text variant="caption" muted style={{ letterSpacing: 0.8 }}>
               {t("timeMachine.scale")}
             </Text>
             <Pressable

@@ -431,7 +431,7 @@ export default function WheelScreen() {
         <View style={[styles.tabs, { borderBottomColor: c.border }]}>
           {(
             [
-              ["genres", `${t("wheel.legend")} · ${genres.length}`],
+              ["genres", `${t("wheel.legend")} (${genres.length})`],
               ["playlist", t("wheel.playlistTab")],
               ["history", t("wheel.history")],
             ] as const
@@ -714,7 +714,7 @@ function WheelPlaylist({ genre, seed }: { genre: Genre; seed: string }) {
     query: { genre: genre.slug, sort: "random", seed, limit: 30 },
   });
   const tracks = useMemo(() => list.data?.pages.flatMap((p) => p.items as Track[]) ?? [], [list.data]);
-  const context = { type: "wheel" as const, id: genre.id, name: `${t("nav.wheel")} · ${genre.name}` };
+  const context = { type: "wheel" as const, id: genre.id, name: `${t("nav.wheel")}: ${genre.name}` };
   return (
     <View style={[styles.card, { backgroundColor: c.surface1, borderColor: c.border, paddingHorizontal: 0 }]}>
       <View style={{ paddingHorizontal: 14, gap: 10 }}>

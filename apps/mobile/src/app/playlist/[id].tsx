@@ -26,7 +26,7 @@ export default function PlaylistScreen() {
         seed={data.id}
         kind={t("playlist.playlist")}
         title={data.title}
-        meta={`${data.owner.name} · ${t("release.songs", { count: data.trackCount })} · ${formatLongDuration(data.durationMs, t)}`}
+        meta={`${data.owner.name}, ${t("release.songs", { count: data.trackCount })}, ${formatLongDuration(data.durationMs, t)}`}
       />
       {data.description ? (
         <Text muted style={{ paddingHorizontal: 16 }}>
