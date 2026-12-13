@@ -2,7 +2,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 import { Logo } from "@/components/shell/logo";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
@@ -94,6 +94,16 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             required
             minLength={mode === "signup" ? 8 : 1}
           />
+          {mode === "login" ? (
+            <div className="-mt-2 text-right">
+              <Link
+                href={`/forgot-password${email ? `?email=${encodeURIComponent(email)}` : ""}`}
+                className="text-sm text-muted underline-offset-2 hover:text-fg hover:underline"
+              >
+                {t("auth.forgot")}
+              </Link>
+            </div>
+          ) : null}
           {error ? (
             <p role="alert" className="rounded-md bg-danger/15 px-3 py-2 text-sm text-danger">
               {error}
@@ -123,7 +133,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   );
 }
 
-function Field({
+export function Field({
   label,
   value,
   onChange,
@@ -165,5 +175,181 @@ function GoogleIcon() {
         d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15A10.6 10.6 0 0 0 12 1 11 11 0 0 0 2.18 7.07l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38z"
       />
     </svg>
+  );
+}
+
+/** Рамка сторінок входу: логотип, заголовок, підзаголовок. */
+export function AuthCard({
+  title,
+  subtitle,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  children: ReactNode;
+}) {
+  return (
+    <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-bg p-4">
+      <div className="pointer-events-none absolute -top-40 left-1/2 size-[600px] -translate-x-1/2 rounded-full bg-accent/15 blur-[120px]" />
+      <div className="relative w-full max-w-[420px] animate-rise rounded-2xl bg-surface-1 p-8 shadow-2xl ring-1 ring-line sm:p-10">
+        <Link href="/" className="mb-8 flex justify-center">
+          <Logo className="h-10" />
+        </Link>
+        <h1 className="text-center serif-title text-3xl">{title}</h1>
+        {subtitle ? <p className="mt-2 text-center text-sm text-muted">{subtitle}</p> : null}
+        <div className="mt-8">{children}</div>
+      </div>
+    </main>
+  );
+}
+
+function Notice({ tone, children }: { tone: "ok" | "error"; children: ReactNode }) {
+  return (
+    <p
+      role={tone === "error" ? "alert" : "status"}
+      className={
+        tone === "error"
+          ? "rounded-md bg-danger/15 px-3 py-2 text-sm text-danger"
+          : "rounded-md bg-success/15 px-3 py-2 text-sm text-success"
+      }
+    >
+      {children}
+    </p>
+  );
+}
+
+function BackToLogin() {
+  const t = useT();
+  return (
+    <p className="mt-6 text-center text-sm">
+      <Link href="/login" className="font-bold text-fg underline-offset-2 hover:underline">
+        {t("auth.backToLogin")}
+      </Link>
+    </p>
+  );
+}
+
+/** «Забули пароль?»: лист із посиланням. Відповідь однакова для будь-якого email — не видаємо, хто зареєстрований. */
+export function ForgotPasswordForm() {
+  const t = useT();
+  const params = useSearchParams();
+  const [email, setEmail] = useState(params.get("email") ?? "");
+  const [state, setState] = useState<"idle" | "busy" | "sent" | "unavailable" | "error">("idle");
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setState("busy");
+    const res = await authClient.requestPasswordReset({
+      email: email.trim(),
+      redirectTo: `${location.origin}/reset-password`,
+    });
+    if (res.error) {
+      setState(res.error.code === "RESET_PASSWORD_DISABLED" ? "unavailable" : "error");
+      return;
+    }
+    setState("sent");
+  };
+
+  return (
+    <AuthCard title={t("auth.forgotTitle")} subtitle={t("auth.forgotHint")}>
+      {state === "sent" ? (
+        <Notice tone="ok">{t("auth.forgotSent")}</Notice>
+      ) : (
+        <form onSubmit={submit} className="space-y-4">
+          <Field
+            label={t("auth.email")}
+            type="email"
+            value={email}
+            onChange={setEmail}
+            autoComplete="email"
+            required
+            autoFocus
+          />
+          {state === "unavailable" ? <Notice tone="error">{t("auth.forgotUnavailable")}</Notice> : null}
+          {state === "error" ? <Notice tone="error">{t("errors.generic")}</Notice> : null}
+          <Button type="submit" variant="accent" size="lg" className="w-full" loading={state === "busy"}>
+            {t("auth.forgotSend")}
+          </Button>
+        </form>
+      )}
+      <BackToLogin />
+    </AuthCard>
+  );
+}
+
+/** Сторінка з посилання в листі: ?token=… (або ?error=INVALID_TOKEN, якщо посилання застаріло). */
+export function ResetPasswordForm() {
+  const t = useT();
+  const params = useSearchParams();
+  const token = params.get("token");
+  const linkError = params.get("error");
+  const [password, setPassword] = useState("");
+  const [repeat, setRepeat] = useState("");
+  const [state, setState] = useState<"idle" | "busy" | "done" | "invalid">(
+    !token || linkError ? "invalid" : "idle",
+  );
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (password.length < 8) return setError(t("auth.resetTooShort"));
+    if (password !== repeat) return setError(t("auth.resetMismatch"));
+    setError(null);
+    setState("busy");
+    const res = await authClient.resetPassword({ newPassword: password, token: token! });
+    if (res.error) {
+      const expired = res.error.code === "INVALID_TOKEN" || res.error.status === 400;
+      setState(expired ? "invalid" : "idle");
+      if (!expired) setError(res.error.message ?? t("errors.generic"));
+      return;
+    }
+    setState("done");
+  };
+
+  return (
+    <AuthCard title={t("auth.resetTitle")}>
+      {state === "done" ? (
+        <>
+          <Notice tone="ok">{t("auth.resetDone")}</Notice>
+          <Button asChild variant="accent" size="lg" className="mt-6 w-full">
+            <Link href="/login">{t("common.signIn")}</Link>
+          </Button>
+        </>
+      ) : state === "invalid" ? (
+        <>
+          <Notice tone="error">{t("auth.resetInvalid")}</Notice>
+          <Button asChild variant="outline" size="lg" className="mt-6 w-full">
+            <Link href="/forgot-password">{t("auth.requestNew")}</Link>
+          </Button>
+          <BackToLogin />
+        </>
+      ) : (
+        <form onSubmit={submit} className="space-y-4">
+          <Field
+            label={t("auth.newPassword")}
+            type="password"
+            value={password}
+            onChange={setPassword}
+            autoComplete="new-password"
+            required
+            minLength={8}
+            autoFocus
+          />
+          <Field
+            label={t("auth.repeatPassword")}
+            type="password"
+            value={repeat}
+            onChange={setRepeat}
+            autoComplete="new-password"
+            required
+            minLength={8}
+          />
+          {error ? <Notice tone="error">{error}</Notice> : null}
+          <Button type="submit" variant="accent" size="lg" className="w-full" loading={state === "busy"}>
+            {t("auth.resetSave")}
+          </Button>
+        </form>
+      )}
+    </AuthCard>
   );
 }

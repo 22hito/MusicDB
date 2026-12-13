@@ -1,11 +1,13 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
 import { X } from "lucide-react-native";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, IconButton, Text } from "@/components/ui";
 import { authClient } from "@/lib/auth";
+import { WEB_URL } from "@/lib/config";
 import { fonts, useColors, useT } from "@/lib/theme";
 
 export default function LoginScreen() {
@@ -107,6 +109,20 @@ export default function LoginScreen() {
           autoComplete={mode === "login" ? "password" : "new-password"}
           style={input}
         />
+        {mode === "login" ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            title={t("auth.forgot")}
+            // Відновлення — на сайті: посилання з листа однаково відкривається в браузері.
+            onPress={() =>
+              void WebBrowser.openBrowserAsync(
+                `${WEB_URL}/forgot-password${email ? `?email=${encodeURIComponent(email.trim())}` : ""}`,
+              )
+            }
+            style={{ alignSelf: "flex-end", marginTop: -6, marginBottom: 8 }}
+          />
+        ) : null}
         {error ? (
           <Text variant="small" style={{ color: c.danger, marginBottom: 12 }}>
             {error}
