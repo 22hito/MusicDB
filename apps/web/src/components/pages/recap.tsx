@@ -149,14 +149,6 @@ export function RecapView({ year }: { year: number }) {
   const monthName = (m: number) => monthFmt.format(new Date(Date.UTC(year, m, 15)));
   const peakMonth = r.byMonth.indexOf(Math.max(...r.byMonth));
   const maxMonth = Math.max(1, ...r.byMonth);
-  const personaShare =
-    r.persona === "nightOwl"
-      ? r.nightShare
-      : r.persona === "earlyBird"
-        ? r.morningShare
-        : r.persona === "loyal"
-          ? r.topArtistShare
-          : 0;
 
   const playTop = (i = 0) =>
     playerStore.getState().playContext(
@@ -381,18 +373,9 @@ export function RecapView({ year }: { year: number }) {
         {/* Відкриття */}
         <Frame kicker={t("recap.discoverTitle")}>
           <div className="grid gap-4 sm:grid-cols-3">
-            <Stat
-              value={r.newArtists}
-              label={t("recap.newArtists", { count: r.newArtists }).replace(/^\S+\s/, "")}
-            />
-            <Stat
-              value={r.totals.tracks}
-              label={t("recap.tracksTotal", { count: r.totals.tracks }).replace(/^\S+\s/, "")}
-            />
-            <Stat
-              value={r.totals.ratings}
-              label={t("recap.ratings", { count: r.totals.ratings }).replace(/^\S+\s/, "")}
-            />
+            <Stat value={r.newArtists} label={t("recap.newArtistsLabel")} />
+            <Stat value={r.totals.tracks} label={t("recap.tracksLabel")} />
+            <Stat value={r.totals.ratings} label={t("recap.ratingsLabel")} />
           </div>
         </Frame>
 
@@ -409,7 +392,7 @@ export function RecapView({ year }: { year: number }) {
           </div>
           <h2 className="serif-title text-4xl sm:text-5xl">{t(`recap.personas.${r.persona}`)}</h2>
           <p className="mx-auto mt-4 max-w-md text-muted">
-            {t(`recap.personaText.${r.persona}`, { share: personaShare, count: r.totals.genres })}
+            {t(`recap.personaText.${r.persona}`, { value: r.personaValue })}
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Button variant="accent" onClick={share}>

@@ -74,15 +74,6 @@ export default function RecapScreen() {
   const maxMonth = Math.max(1, ...(r?.byMonth ?? [0]));
   const monthName = (m: number) =>
     new Intl.DateTimeFormat("uk-UA", { month: "long" }).format(new Date(Date.UTC(year, m, 15)));
-  const personaShare = !r
-    ? 0
-    : r.persona === "nightOwl"
-      ? r.nightShare
-      : r.persona === "earlyBird"
-        ? r.morningShare
-        : r.persona === "loyal"
-          ? r.topArtistShare
-          : 0;
 
   const share = () => {
     if (!r) return;
@@ -263,7 +254,7 @@ export default function RecapScreen() {
                 {t(`recap.personas.${r.persona}`)}
               </Text>
               <Text muted style={{ textAlign: "center" }}>
-                {t(`recap.personaText.${r.persona}`, { share: personaShare, count: r.totals.genres })}
+                {t(`recap.personaText.${r.persona}`, { value: r.personaValue })}
               </Text>
               <Button
                 title={t("recap.share")}

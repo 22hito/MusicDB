@@ -99,6 +99,7 @@ describe("мій рік", () => {
     expect(r.topArtistShare).toBe(71);
     // Замало прослуховувань для яскравого характеру.
     expect(r.persona).toBe("steady");
+    expect(r.personaValue).toBe(0);
   });
 
   it("порожній рік і доступ лише з входом", async () => {

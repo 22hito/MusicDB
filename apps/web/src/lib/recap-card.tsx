@@ -19,14 +19,6 @@ export async function recapCard(r: YearRecap, locale: Locale) {
     fonts(),
     ...r.topTracks.slice(0, 5).map((x) => inlineImage(x.track.release?.coverUrl)),
   ]);
-  const share =
-    r.persona === "nightOwl"
-      ? r.nightShare
-      : r.persona === "earlyBird"
-        ? r.morningShare
-        : r.persona === "loyal"
-          ? r.topArtistShare
-          : 0;
   const nf = new Intl.NumberFormat(locale === "uk" ? "uk-UA" : "en-US");
 
   return new ImageResponse(
@@ -202,7 +194,7 @@ export async function recapCard(r: YearRecap, locale: Locale) {
           {t(`recap.personas.${r.persona}`)}
         </div>
         <div style={{ fontSize: 30, color: c.text2, marginTop: 12, lineHeight: 1.35, display: "flex" }}>
-          {t(`recap.personaText.${r.persona}`, { share, count: r.totals.genres })}
+          {t(`recap.personaText.${r.persona}`, { value: r.personaValue })}
         </div>
       </div>
       <div style={{ display: "flex", justifyContent: "center", marginTop: 36, fontSize: 30, color: c.muted }}>

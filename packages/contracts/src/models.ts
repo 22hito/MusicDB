@@ -515,6 +515,8 @@ export const YearRecap = z
     /** Частка улюбленого виконавця серед усіх прослуховувань, %. */
     topArtistShare: z.number().int(),
     persona: RecapPersona,
+    /** Число для тексту характеру: частка ночі/ранку/улюбленого виконавця, %, або кількість жанрів. */
+    personaValue: z.number().int(),
   })
   .meta({ id: "YearRecap" });
 export type YearRecap = z.infer<typeof YearRecap>;

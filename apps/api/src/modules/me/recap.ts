@@ -123,6 +123,25 @@ export async function yearRecap(
   const topArtistShare = pct(artistCounts[0]?.n ?? 0, totals.plays);
   const newArtists = rowsOf<{ n: number }>(newRes)[0]?.n ?? 0;
   const firstTrack = first ? byTrack.get(first.id) : undefined;
+  const who = persona({
+    plays: totals.plays,
+    nightShare,
+    morningShare,
+    topArtistShare,
+    artists: artistCounts.length,
+    newArtists,
+    genres: genreCounts.length,
+  });
+  const personaValue =
+    who === "nightOwl"
+      ? nightShare
+      : who === "earlyBird"
+        ? morningShare
+        : who === "loyal"
+          ? topArtistShare
+          : who === "genreHopper"
+            ? genreCounts.length
+            : 0;
 
   return {
     year,
@@ -155,14 +174,7 @@ export async function yearRecap(
     nightShare,
     morningShare,
     topArtistShare,
-    persona: persona({
-      plays: totals.plays,
-      nightShare,
-      morningShare,
-      topArtistShare,
-      artists: artistCounts.length,
-      newArtists,
-      genres: genreCounts.length,
-    }),
+    persona: who,
+    personaValue,
   };
 }
