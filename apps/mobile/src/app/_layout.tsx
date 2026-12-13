@@ -1,13 +1,4 @@
 // Лише потрібні начертання: імпорт із кореня пакета тягне в бандл усі 18 файлів шрифту.
-import { Inter_400Regular } from "@expo-google-fonts/inter/400Regular";
-import { Inter_500Medium } from "@expo-google-fonts/inter/500Medium";
-import { Inter_600SemiBold } from "@expo-google-fonts/inter/600SemiBold";
-import { Inter_700Bold } from "@expo-google-fonts/inter/700Bold";
-import { Inter_800ExtraBold } from "@expo-google-fonts/inter/800ExtraBold";
-import { Inter_900Black } from "@expo-google-fonts/inter/900Black";
-import { PlayfairDisplay_600SemiBold } from "@expo-google-fonts/playfair-display/600SemiBold";
-import { PlayfairDisplay_600SemiBold_Italic } from "@expo-google-fonts/playfair-display/600SemiBold_Italic";
-import { PlayfairDisplay_700Bold } from "@expo-google-fonts/playfair-display/700Bold";
 import { connectRealtime } from "@musicdb/sdk";
 import { ApiProvider, applyRealtimeEvent, startPolling, useMe } from "@musicdb/sdk/react";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
@@ -31,15 +22,13 @@ void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [loaded] = useFonts({
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
-    Inter_700Bold,
-    Inter_800ExtraBold,
-    Inter_900Black,
-    PlayfairDisplay_600SemiBold,
-    PlayfairDisplay_600SemiBold_Italic,
-    PlayfairDisplay_700Bold,
+    "FixelText-Regular": require("../../assets/fonts/FixelText-Regular.ttf"),
+    "FixelText-Medium": require("../../assets/fonts/FixelText-Medium.ttf"),
+    "FixelText-SemiBold": require("../../assets/fonts/FixelText-SemiBold.ttf"),
+    "FixelText-Bold": require("../../assets/fonts/FixelText-Bold.ttf"),
+    "FixelDisplay-SemiBold": require("../../assets/fonts/FixelDisplay-SemiBold.ttf"),
+    "FixelDisplay-Bold": require("../../assets/fonts/FixelDisplay-Bold.ttf"),
+    "FixelDisplay-ExtraBold": require("../../assets/fonts/FixelDisplay-ExtraBold.ttf"),
   });
   const [queryClient] = useState(
     () =>

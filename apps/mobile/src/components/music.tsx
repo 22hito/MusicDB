@@ -211,7 +211,7 @@ export function ReleaseCard({ release }: { release: Release }) {
       onPress={() => router.push({ pathname: "/album/[id]", params: { id: release.id } })}
       cover={<Cover src={release.coverUrl} size={148} seed={release.id} />}
       title={release.title}
-      subtitle={`${release.releaseDate?.slice(0, 4) ?? ""}${release.releaseDate ? " · " : ""}${release.type === "album" ? release.artists.map((a) => a.name).join(", ") : t(`release.${release.type}`)}`}
+      subtitle={`${release.releaseDate?.slice(0, 4) ?? ""}${release.releaseDate ? ", " : ""}${release.type === "album" ? release.artists.map((a) => a.name).join(", ") : t(`release.${release.type}`)}`}
     />
   );
 }
@@ -415,11 +415,7 @@ export function HeroHeader({
       </View>
       <View style={styles.kindRow}>
         <View style={{ width: 18, height: 1, backgroundColor: c.accent }} />
-        <Text
-          variant="caption"
-          accent
-          style={{ textTransform: "uppercase", letterSpacing: 1.8, fontWeight: "700" }}
-        >
+        <Text variant="caption" accent style={{ letterSpacing: 0, fontWeight: "700" }}>
           {kind}
         </Text>
       </View>

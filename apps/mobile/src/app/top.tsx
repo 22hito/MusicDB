@@ -41,7 +41,7 @@ export default function TopScreen() {
   const context = {
     type: "chart" as const,
     id: `${period}-${source}-${genre?.slug ?? "all"}`,
-    name: [t("nav.top"), t(`top.${period}`), genre?.name].filter(Boolean).join(" · "),
+    name: [t("nav.top"), t(`top.${period}`), genre?.name].filter(Boolean).join(", "),
   };
   const leader = Math.max(1, tracks[0]?.listeners ?? 0, tracks[0]?.plays ?? 0);
   const play = (i: number) => playList(tracks, i, context);

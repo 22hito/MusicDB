@@ -1,6 +1,6 @@
 import { normalizeAccent, themeCss } from "@musicdb/tokens";
 import type { Metadata, Viewport } from "next";
-import { Inter, Playfair_Display } from "next/font/google";
+import localFont from "next/font/local";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { Providers } from "@/components/providers";
@@ -8,13 +8,27 @@ import { getLocale } from "@/lib/server";
 import { indexable, siteUrl } from "@/lib/site";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin", "cyrillic"], variable: "--font-inter", display: "swap" });
-const playfair = Playfair_Display({
-  subsets: ["latin", "cyrillic"],
-  weight: ["500", "600", "700"],
-  style: ["normal", "italic"],
-  variable: "--font-playfair",
+/** Fixel — український шрифт від MacPaw (OFL): Text для інтерфейсу, Display для заголовків. */
+const fixelText = localFont({
+  src: [
+    { path: "./fonts/FixelText-Regular.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/FixelText-Medium.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/FixelText-SemiBold.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/FixelText-Bold.woff2", weight: "700", style: "normal" },
+  ],
+  variable: "--font-fixel-text",
   display: "swap",
+  fallback: ["system-ui", "Segoe UI", "Roboto", "sans-serif"],
+});
+const fixelDisplay = localFont({
+  src: [
+    { path: "./fonts/FixelDisplay-SemiBold.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/FixelDisplay-Bold.woff2", weight: "700", style: "normal" },
+    { path: "./fonts/FixelDisplay-ExtraBold.woff2", weight: "800", style: "normal" },
+  ],
+  variable: "--font-fixel-display",
+  display: "swap",
+  fallback: ["system-ui", "Segoe UI", "Roboto", "sans-serif"],
 });
 
 export const metadata: Metadata = {
@@ -35,7 +49,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#090c14",
+  themeColor: "#181614",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -55,7 +69,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       data-theme={theme === "gray" || theme === "light" || theme === "system" ? theme : "dark"}
       data-accent={normalizeAccent(accent)}
       data-motion={motion === "full" || motion === "reduced" ? motion : "system"}
-      className={`${inter.variable} ${playfair.variable}`}
+      className={`${fixelText.variable} ${fixelDisplay.variable}`}
       suppressHydrationWarning
     >
       <head>

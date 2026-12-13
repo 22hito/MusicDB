@@ -21,6 +21,8 @@ export async function recapCard(r: YearRecap, locale: Locale) {
   ]);
   const nf = new Intl.NumberFormat(locale === "uk" ? "uk-UA" : "en-US");
 
+  const rule = { height: 2, background: c.line, width: "100%" } as const;
+
   return new ImageResponse(
     <div
       style={{
@@ -31,124 +33,85 @@ export async function recapCard(r: YearRecap, locale: Locale) {
         background: c.bg,
         color: c.text,
         fontFamily: SANS,
-        padding: "110px 90px 90px",
-        position: "relative",
+        padding: "80px 88px 72px",
       }}
     >
-      <div
-        style={{
-          position: "absolute",
-          left: -260,
-          top: -260,
-          width: 900,
-          height: 900,
-          borderRadius: 9999,
-          background: "radial-gradient(circle, rgba(239,186,100,0.24) 0%, rgba(239,186,100,0) 65%)",
-        }}
-      />
-      <div
-        style={{
-          position: "absolute",
-          right: -300,
-          bottom: -200,
-          width: 1000,
-          height: 1000,
-          borderRadius: 9999,
-          background: "radial-gradient(circle, rgba(176,165,242,0.18) 0%, rgba(176,165,242,0) 65%)",
-        }}
-      />
-
-      {/* Шапка */}
-      <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-        <img src={owlSrc} alt="" width={64} height={64} />
-        <div style={{ fontFamily: SERIF, fontWeight: 600, fontSize: 44 }}>N'Owl</div>
-      </div>
-      <div style={{ display: "flex", alignItems: "center", gap: 18, marginTop: 70 }}>
-        <div style={{ width: 56, height: 5, borderRadius: 5, background: c.accent }} />
-        <div
-          style={{
-            fontSize: 30,
-            fontWeight: 600,
-            letterSpacing: 6,
-            color: c.accent,
-            textTransform: "uppercase",
-          }}
-        >
-          {t("recap.kicker")}
-        </div>
+      <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+        <img src={owlSrc} alt="" width={56} height={56} />
+        <div style={{ fontFamily: SERIF, fontWeight: 700, fontSize: 40 }}>N'Owl</div>
       </div>
       <div
         style={{
           fontFamily: SERIF,
-          fontWeight: 600,
-          fontSize: 96,
-          lineHeight: 1.05,
-          marginTop: 18,
+          fontWeight: 700,
+          fontSize: 112,
+          lineHeight: 0.95,
+          letterSpacing: -3,
+          marginTop: 64,
           display: "flex",
         }}
       >
         {t("recap.title", { year: String(r.year) })}
       </div>
 
-      {/* Хвилини */}
-      <div style={{ display: "flex", alignItems: "baseline", gap: 24, marginTop: 56 }}>
-        <div style={{ fontFamily: SERIF, fontWeight: 600, fontSize: 150, color: c.accent, lineHeight: 1 }}>
+      <div style={{ ...rule, marginTop: 52 }} />
+      <div style={{ display: "flex", alignItems: "baseline", gap: 24, marginTop: 40 }}>
+        <div
+          style={{ fontFamily: SERIF, fontWeight: 700, fontSize: 168, lineHeight: 0.85, letterSpacing: -6 }}
+        >
           {nf.format(r.totals.minutes)}
         </div>
-        <div style={{ fontSize: 38, color: c.text2 }}>{t("recap.minutesTitle").toLowerCase()}</div>
+      </div>
+      <div style={{ fontSize: 36, color: c.text2, marginTop: 16, display: "flex" }}>
+        {t("recap.minutesTitle")}
       </div>
 
-      {/* Виконавець року */}
+      {top ? <div style={{ ...rule, marginTop: 48 }} /> : null}
       {top ? (
-        <div style={{ display: "flex", alignItems: "center", gap: 36, marginTop: 56 }}>
+        <div style={{ display: "flex", alignItems: "center", marginTop: 40, width: "100%" }}>
           {artistImg ? (
             <img
               src={artistImg}
               alt=""
-              width={200}
-              height={200}
-              style={{ borderRadius: 9999, objectFit: "cover", border: `6px solid ${c.accent}` }}
+              width={180}
+              height={180}
+              style={{ width: 180, height: 180, borderRadius: 9999, objectFit: "cover", marginRight: 36 }}
             />
           ) : (
             <div
-              style={{
-                width: 200,
-                height: 200,
-                borderRadius: 9999,
-                background: c.surface,
-                border: `6px solid ${c.accent}`,
-              }}
+              style={{ width: 180, height: 180, borderRadius: 9999, background: c.surface, marginRight: 36 }}
             />
           )}
-          <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
-            <div style={{ fontSize: 28, color: c.muted }}>{t("recap.topArtistTitle")}</div>
+          <div style={{ display: "flex", flexDirection: "column", width: 640 }}>
+            <div style={{ fontSize: 30, color: c.muted, display: "flex" }}>{t("recap.topArtistTitle")}</div>
             <div
               style={{
                 fontFamily: SERIF,
-                fontWeight: 600,
-                fontSize: 64,
-                lineHeight: 1.1,
-                marginTop: 8,
+                fontWeight: 700,
+                fontSize: 68,
+                lineHeight: 1,
+                letterSpacing: -1.5,
+                marginTop: 10,
                 display: "flex",
               }}
             >
-              {clip(top.artist.name, 28)}
+              {clip(top.artist.name, 22)}
             </div>
           </div>
         </div>
       ) : null}
 
-      {/* Топ пісень */}
-      <div style={{ display: "flex", flexDirection: "column", gap: 18, marginTop: 56 }}>
+      <div style={{ ...rule, marginTop: 48 }} />
+      <div style={{ display: "flex", flexDirection: "column", gap: 20, marginTop: 40 }}>
         {r.topTracks.slice(0, 5).map((x, i) => (
-          <div key={x.track.id} style={{ display: "flex", alignItems: "center", gap: 26 }}>
+          <div key={x.track.id} style={{ display: "flex", alignItems: "center", gap: 24 }}>
             <div
               style={{
                 width: 44,
                 fontFamily: SERIF,
-                fontWeight: 600,
-                fontSize: 48,
-                color: c.accent,
+                fontWeight: 700,
+                fontSize: 44,
+                color: c.text2,
                 display: "flex",
               }}
             >
@@ -158,15 +121,15 @@ export async function recapCard(r: YearRecap, locale: Locale) {
               <img
                 src={covers[i]!}
                 alt=""
-                width={92}
-                height={92}
-                style={{ borderRadius: 12, objectFit: "cover" }}
+                width={88}
+                height={88}
+                style={{ borderRadius: 3, objectFit: "cover" }}
               />
             ) : (
-              <div style={{ width: 92, height: 92, borderRadius: 12, background: c.surface }} />
+              <div style={{ width: 88, height: 88, borderRadius: 3, background: c.surface }} />
             )}
             <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
-              <div style={{ fontSize: 38, fontWeight: 600, display: "flex" }}>{clip(x.track.title, 30)}</div>
+              <div style={{ fontSize: 36, fontWeight: 600, display: "flex" }}>{clip(x.track.title, 30)}</div>
               <div style={{ fontSize: 28, color: c.muted, display: "flex" }}>
                 {clip(x.track.artists.map((a) => a.name).join(", "), 40)}
               </div>
@@ -175,32 +138,25 @@ export async function recapCard(r: YearRecap, locale: Locale) {
         ))}
       </div>
 
-      {/* Характер */}
-      <div
-        style={{
-          marginTop: "auto",
-          display: "flex",
-          flexDirection: "column",
-          borderRadius: 36,
-          border: `2px solid rgba(239,186,100,0.45)`,
-          background: "rgba(17,19,29,0.85)",
-          padding: "40px 48px",
-        }}
-      >
-        <div style={{ fontSize: 28, color: c.accent, letterSpacing: 4, textTransform: "uppercase" }}>
-          {t("recap.personaTitle")}
-        </div>
-        <div style={{ fontFamily: SERIF, fontWeight: 600, fontSize: 70, marginTop: 10, display: "flex" }}>
+      <div style={{ marginTop: "auto", display: "flex", flexDirection: "column" }}>
+        <div style={rule} />
+        <div style={{ fontSize: 30, color: c.muted, marginTop: 36 }}>{t("recap.personaTitle")}</div>
+        <div
+          style={{
+            fontFamily: SERIF,
+            fontWeight: 700,
+            fontSize: 88,
+            lineHeight: 1,
+            letterSpacing: -2,
+            marginTop: 10,
+            display: "flex",
+          }}
+        >
           {t(`recap.personas.${r.persona}`)}
         </div>
-        <div style={{ fontSize: 30, color: c.text2, marginTop: 12, lineHeight: 1.35, display: "flex" }}>
-          {t(`recap.personaText.${r.persona}`, { value: r.personaValue })}
-        </div>
-      </div>
-      <div style={{ display: "flex", justifyContent: "center", marginTop: 36, fontSize: 30, color: c.muted }}>
-        nowl.pp.ua
+        <div style={{ fontSize: 28, color: c.muted, marginTop: 28, display: "flex" }}>nowl.pp.ua</div>
       </div>
     </div>,
-    { ...STORY_SIZE, fonts: await fontList },
+    { ...STORY_SIZE, fonts: fontList },
   );
 }

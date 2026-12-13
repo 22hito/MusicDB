@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!p) return {};
   return {
     title: p.title,
-    description: p.description ?? `${p.owner.name} · ${p.trackCount}`,
+    description: p.description ?? `${p.owner.name}, ${p.trackCount}`,
     robots: p.visibility === "public" ? undefined : { index: false },
     alternates: { canonical: `/playlist/${p.id}` },
     openGraph: {

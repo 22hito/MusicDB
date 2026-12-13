@@ -65,7 +65,7 @@ export default function UserScreen() {
         </Text>
         <Text variant="small" muted>
           {data.username ? `@${data.username} · ` : ""}
-          {data.followerCount} {t("profile.followers").toLowerCase()} · {data.followingCount}{" "}
+          {data.followerCount} {t("profile.followers").toLowerCase()}, {data.followingCount}{" "}
           {t("profile.following").toLowerCase()}
         </Text>
         {viewer?.tasteMatch != null ? (

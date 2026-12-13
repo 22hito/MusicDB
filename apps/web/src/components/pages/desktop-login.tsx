@@ -66,7 +66,7 @@ export function DesktopLogin() {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-bg p-6 text-center">
       <Logo className="h-12" withText={false} />
-      <h1 className="serif-title text-3xl">
+      <h1 className="title-display text-[34px] sm:text-[52px]">
         {paired
           ? uk
             ? "Готово! Ви увійшли в застосунок N'Owl"

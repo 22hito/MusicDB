@@ -293,7 +293,7 @@ function Frame({
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 4 }}>
         <View style={{ width: 22, height: 3, borderRadius: 2, backgroundColor: c.accent }} />
-        <Text variant="caption" accent style={{ letterSpacing: 1.5, textTransform: "uppercase" }}>
+        <Text variant="caption" accent style={{ letterSpacing: 0 }}>
           {kicker}
         </Text>
       </View>

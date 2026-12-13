@@ -105,7 +105,7 @@ export function PlayContextButton({
         type="button"
         onClick={onClick}
         className={cn(
-          "accent-grad inline-flex h-11 shrink-0 items-center gap-2 rounded-full pr-5 pl-4 text-[14.5px] font-semibold active:scale-[0.97]",
+          "accent-grad inline-flex h-11 shrink-0 items-center gap-2 rounded-md pr-5 pl-4 text-[14.5px] font-semibold active:translate-y-px",
           className,
         )}
       >
@@ -124,14 +124,14 @@ export function PlayContextButton({
       onClick={onClick}
       aria-label={label}
       className={cn(
-        "accent-grad inline-flex size-12 shrink-0 items-center justify-center rounded-full hover:scale-105 active:scale-95",
+        "accent-grad inline-flex size-10 shrink-0 items-center justify-center rounded-full shadow-[0_2px_8px_rgba(0,0,0,0.35)]",
         className,
       )}
     >
       {playing ? (
-        <Pause className="size-5" fill="currentColor" strokeWidth={0} />
+        <Pause className="size-[18px]" fill="currentColor" strokeWidth={0} />
       ) : (
-        <Play className="size-5 translate-x-[1px]" fill="currentColor" strokeWidth={0} />
+        <Play className="size-[18px] translate-x-[1px]" fill="currentColor" strokeWidth={0} />
       )}
     </button>
   );
@@ -192,18 +192,21 @@ export function Equalizer({ paused }: { paused?: boolean }) {
 
 export function SectionHeader({ title, href, action }: { title: string; href?: string; action?: string }) {
   return (
-    <div className="mb-3 flex items-end justify-between gap-4">
+    <div className="mb-2 flex items-baseline justify-between gap-4">
       {href ? (
-        <Link href={href} className="serif-title text-[24px] leading-tight hover:underline">
+        <Link href={href} className="title-display text-[26px] underline-offset-4 hover:underline">
           <HlText text={title} />
         </Link>
       ) : (
-        <h2 className="serif-title text-[24px] leading-tight">
+        <h2 className="title-display text-[26px]">
           <HlText text={title} />
         </h2>
       )}
       {href && action ? (
-        <Link href={href} className="shrink-0 text-[13px] font-bold text-muted hover:text-fg hover:underline">
+        <Link
+          href={href}
+          className="shrink-0 text-[13.5px] font-medium text-muted hover:text-fg hover:underline"
+        >
           {action}
         </Link>
       ) : null}

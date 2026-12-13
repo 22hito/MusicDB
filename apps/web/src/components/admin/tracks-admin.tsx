@@ -56,7 +56,7 @@ export function TracksAdmin() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder={t("admin.searchSongs")}
-            className="h-10 w-full rounded-full bg-surface-2 pr-4 pl-9 text-sm outline-none focus:ring-2 focus:ring-accent"
+            className="h-10 w-full rounded-md bg-surface-2 pr-4 pl-9 text-sm outline-none focus:border-fg/60"
           />
         </label>
         <Segmented
@@ -71,7 +71,7 @@ export function TracksAdmin() {
         <select
           value={source}
           onChange={(e) => setSource(e.target.value as typeof source)}
-          className="h-10 rounded-full bg-surface-2 px-4 text-sm font-semibold outline-none focus:ring-2 focus:ring-accent"
+          className="h-10 rounded-md bg-surface-2 px-4 text-sm font-semibold outline-none focus:border-fg/60"
         >
           <option value="all">{t("admin.filter.allSources")}</option>
           <option value="catalog">{t("admin.filter.catalog")}</option>
@@ -80,7 +80,7 @@ export function TracksAdmin() {
         <select
           value={sort}
           onChange={(e) => setSort(e.target.value as typeof sort)}
-          className="h-10 rounded-full bg-surface-2 px-4 text-sm font-semibold outline-none focus:ring-2 focus:ring-accent"
+          className="h-10 rounded-md bg-surface-2 px-4 text-sm font-semibold outline-none focus:border-fg/60"
         >
           <option value="recent">{t("admin.sort.recent")}</option>
           <option value="popular">{t("admin.sort.popular")}</option>
@@ -138,7 +138,7 @@ export function TracksAdmin() {
         ) : null}
       </div>
 
-      <ul className="divide-y divide-line/60 overflow-hidden rounded-xl border border-line/70">
+      <ul className="divide-y divide-line/60 overflow-hidden rounded-lg border border-line/70">
         {list.isLoading
           ? Array.from({ length: 8 }, (_, i) => (
               <li key={`sk-${i.toString()}`} className="flex items-center gap-3 p-3">
@@ -173,7 +173,7 @@ function Row({ track: x }: { track: AdminTrackRow }) {
       <button
         type="button"
         onClick={() => openTrackEditor(x.id)}
-        className="group flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-surface-2/70"
+        className="group flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-surface-1"
       >
         <Cover src={x.coverUrl} alt="" size={44} seed={x.id} className="size-11 shrink-0" />
         <div className="min-w-0 flex-1">
@@ -192,8 +192,8 @@ function Row({ track: x }: { track: AdminTrackRow }) {
           </div>
           <div className="truncate text-[13px] text-muted">
             {x.artists.join(", ")}
-            {x.releaseTitle ? ` · ${x.releaseTitle}` : ""}
-            {x.releaseDate ? ` · ${x.releaseDate.slice(0, 4)}` : ""}
+            {x.releaseTitle ? `, ${x.releaseTitle}` : ""}
+            {x.releaseDate ? `, ${x.releaseDate.slice(0, 4)}` : ""}
           </div>
         </div>
         <div className="hidden max-w-[220px] flex-wrap justify-end gap-1 lg:flex">

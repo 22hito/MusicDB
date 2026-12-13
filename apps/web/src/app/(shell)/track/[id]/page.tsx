@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const by = tr.artists.map((a) => a.name).join(", ");
   return {
     title: `${tr.title} — ${by}`,
-    description: [by, tr.release?.title, tr.releaseDate?.slice(0, 4)].filter(Boolean).join(" · "),
+    description: [by, tr.release?.title, tr.releaseDate?.slice(0, 4)].filter(Boolean).join(", "),
     alternates: { canonical: `/track/${tr.id}` },
     openGraph: {
       title: tr.title,

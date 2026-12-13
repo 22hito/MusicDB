@@ -275,8 +275,8 @@ function CatalogRow({
         </View>
         <Text variant="small" muted numberOfLines={1}>
           {track.artists.map((a) => a.name).join(", ")}
-          {track.release ? ` · ${track.release.title}` : ""}
-          {showUploader && track.uploader ? ` · ${track.uploader.name}` : ""}
+          {track.release ? `, ${track.release.title}` : ""}
+          {showUploader && track.uploader ? `, ${track.uploader.name}` : ""}
         </Text>
         <View style={styles.meta}>
           {track.genres.slice(0, 2).map((g) => (

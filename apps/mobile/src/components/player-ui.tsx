@@ -137,10 +137,7 @@ export function FullPlayer() {
           <ChevronDown size={28} color="#fff" />
         </IconButton>
         <View style={{ flex: 1, alignItems: "center" }}>
-          <Text
-            variant="caption"
-            style={{ color: "rgba(255,255,255,0.65)", textTransform: "uppercase", letterSpacing: 1.6 }}
-          >
+          <Text variant="caption" style={{ color: "rgba(255,255,255,0.65)", letterSpacing: 0 }}>
             {t("player.playingFrom")}
           </Text>
           <Text variant="small" numberOfLines={1} style={{ color: "#fff", fontFamily: fonts.semibold }}>

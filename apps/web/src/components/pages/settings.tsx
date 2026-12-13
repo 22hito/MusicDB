@@ -26,7 +26,7 @@ import { playerStore, usePlayer } from "@/player/store";
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-4 border-b border-line pb-8 last:border-0">
-      <h2 className="serif-title text-xl">{title}</h2>
+      <h2 className="title-display text-xl">{title}</h2>
       {children}
     </section>
   );
@@ -135,8 +135,8 @@ export function SettingsView() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-8 px-4 pt-4 pb-10 sm:px-6">
-      <h1 className="serif-title text-3xl">{t("settings.title")}</h1>
+    <div className="max-w-3xl space-y-8 px-4 pt-8 sm:pt-10 pb-10 sm:px-6">
+      <h1 className="title-display text-[34px] sm:text-[52px]">{t("settings.title")}</h1>
 
       <Section title={t("nav.profile")}>
         <div className="flex items-center gap-5">
@@ -168,7 +168,7 @@ export function SettingsView() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={60}
-              className="h-11 w-full rounded-md bg-surface-2 px-3 outline-none focus:ring-2 focus:ring-accent"
+              className="h-11 w-full rounded-md bg-surface-2 px-3 outline-none focus:border-fg/60"
             />
           </label>
           <label className="block">
@@ -178,7 +178,7 @@ export function SettingsView() {
               onChange={(e) => setUsername(e.target.value.replace(/[^a-zA-Z0-9_.]/g, ""))}
               maxLength={30}
               placeholder="nowl.fan"
-              className="h-11 w-full rounded-md bg-surface-2 px-3 outline-none focus:ring-2 focus:ring-accent"
+              className="h-11 w-full rounded-md bg-surface-2 px-3 outline-none focus:border-fg/60"
             />
           </label>
         </div>
@@ -189,7 +189,7 @@ export function SettingsView() {
             onChange={(e) => setBio(e.target.value)}
             maxLength={300}
             rows={3}
-            className="w-full resize-none rounded-md bg-surface-2 p-3 text-sm outline-none focus:ring-2 focus:ring-accent"
+            className="w-full resize-none rounded-md bg-surface-2 p-3 text-sm outline-none focus:border-fg/60"
           />
         </label>
         <Button onClick={saveProfile} loading={saving}>
@@ -209,7 +209,7 @@ export function SettingsView() {
                 onClick={() => settings.setTheme(th)}
                 className={cn(
                   "h-8 rounded-full px-3 text-sm font-semibold transition-colors",
-                  settings.theme === th ? "bg-accent text-on-accent" : "text-muted hover:text-fg",
+                  settings.theme === th ? "bg-fg text-bg" : "text-muted hover:text-fg",
                 )}
               >
                 {t(`settings.theme${th[0]!.toUpperCase()}${th.slice(1)}` as "settings.themeDark")}
@@ -226,7 +226,7 @@ export function SettingsView() {
                 aria-label={t(`settings.accents.${a}`)}
                 title={t(`settings.accents.${a}`)}
                 onClick={() => settings.setAccent(a)}
-                className="flex size-8 items-center justify-center rounded-full transition-transform hover:scale-110"
+                className="flex size-8 items-center justify-center rounded-full transition-transform"
                 style={{
                   background: palette("dark", a).accent,
                   boxShadow:
@@ -259,7 +259,7 @@ export function SettingsView() {
                 onClick={() => setLocale(l)}
                 className={cn(
                   "h-8 rounded-full px-4 text-sm font-semibold",
-                  locale === l ? "bg-accent text-on-accent" : "text-muted hover:text-fg",
+                  locale === l ? "bg-fg text-bg" : "text-muted hover:text-fg",
                 )}
               >
                 {l === "uk" ? "Українська" : "English"}
@@ -277,7 +277,7 @@ export function SettingsView() {
             label={t("settings.autoplay")}
           />
         </Row>
-        <Row label={t("settings.normalize")} hint="EBU R128 · −14 LUFS">
+        <Row label={t("settings.normalize")} hint="EBU R128, −14 LUFS">
           <Toggle
             checked={normalize}
             onChange={(v) => playerStore.getState().setNormalize(v)}
@@ -304,7 +304,7 @@ export function SettingsView() {
           {sessions.data?.items.map((s) => {
             const mobile = /android|iphone|ipad|expo/i.test(s.userAgent ?? "");
             return (
-              <li key={s.id} className="flex items-center gap-4 rounded-lg bg-surface-2 p-4">
+              <li key={s.id} className="flex items-center gap-4 border-b border-line py-4">
                 {mobile ? (
                   <Smartphone className="size-6 text-muted" />
                 ) : (
@@ -314,7 +314,7 @@ export function SettingsView() {
                   <div className="truncate text-sm font-semibold">{describeAgent(s.userAgent)}</div>
                   <div className="text-xs text-muted">
                     {s.current ? (
-                      <span className="font-bold text-accent">{t("settings.currentDevice")} · </span>
+                      <span className="font-bold text-accent">{t("settings.currentDevice")}: </span>
                     ) : null}
                     {formatRelative(s.lastActiveAt, t, locale)}
                   </div>
@@ -387,7 +387,7 @@ function describeAgent(ua: string | null) {
           : /Linux/.test(ua)
             ? "Linux"
             : "";
-  return os ? `${browser} · ${os}` : browser;
+  return os ? `${browser}, ${os}` : browser;
 }
 
 function DeleteAccountDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
@@ -408,7 +408,7 @@ function DeleteAccountDialog({ open, onOpenChange }: { open: boolean; onOpenChan
         value={confirm}
         onChange={(e) => setConfirm(e.target.value)}
         placeholder="DELETE"
-        className="h-11 w-full rounded-md bg-surface-3 px-3 font-mono outline-none focus:ring-2 focus:ring-danger"
+        className="h-11 w-full rounded-md border border-line bg-surface-1 px-3 font-mono outline-none focus:ring-2 focus:ring-danger"
       />
       <div className="mt-5 flex justify-end gap-2">
         <Button variant="ghost" onClick={() => onOpenChange(false)}>

@@ -83,7 +83,7 @@ export function ProfileView({ id, initial }: { id: string; initial: Profile }) {
         {look?.banner ? (
           // Банер (Premium) — фон усієї шапки: під аватаром, ім'ям і лічильниками; знизу затемнення для тексту.
           <div
-            className="pointer-events-none absolute inset-x-4 top-2 bottom-0 overflow-hidden rounded-xl sm:inset-x-6"
+            className="pointer-events-none absolute inset-x-4 top-2 bottom-0 overflow-hidden rounded-lg sm:inset-x-6"
             aria-hidden
           >
             <CosmeticView media={look.banner} />
@@ -112,7 +112,7 @@ export function ProfileView({ id, initial }: { id: string; initial: Profile }) {
           <div className="flex flex-col items-center gap-2 text-center sm:items-start sm:text-left">
             <span className="text-[13px] font-semibold">{t("nav.profile")}</span>
             <h1
-              className="text-5xl font-serif font-bold tracking-[-0.01em] text-white sm:text-7xl xl:text-8xl"
+              className="text-5xl font-display font-bold tracking-[-0.01em] text-white sm:text-7xl xl:text-8xl"
               style={{ lineHeight: 1 }}
             >
               {data.name}
@@ -213,7 +213,7 @@ export function ProfileView({ id, initial }: { id: string; initial: Profile }) {
 
         {data.recentlyPlayed.length ? (
           <section>
-            <h2 className="mb-3 serif-title text-[24px]">{t("profile.recentlyPlayed")}</h2>
+            <h2 className="mb-3 title-display text-[24px]">{t("profile.recentlyPlayed")}</h2>
             <div className="-mx-4">
               <TrackList
                 items={data.recentlyPlayed.slice(0, 5).map((track) => ({ track }))}

@@ -85,7 +85,7 @@ export function ReportDialog() {
           onChange={(e) => setDetails(e.target.value)}
           maxLength={2000}
           rows={3}
-          className="w-full resize-none rounded-md bg-surface-3 p-3 text-sm outline-none focus:ring-2 focus:ring-accent"
+          className="w-full resize-none rounded-md border border-line bg-surface-1 p-3 text-sm outline-none focus:border-fg/60"
         />
       </label>
       <div className="mt-5 flex justify-end gap-2">

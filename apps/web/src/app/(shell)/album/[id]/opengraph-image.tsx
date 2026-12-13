@@ -15,7 +15,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
     kicker: kind[r.type] ?? "Альбом",
     title: r.title,
     subtitle: r.artists.map((a) => a.name).join(", "),
-    meta: [r.releaseDate?.slice(0, 4), `${r.tracks.length} пісень`].filter(Boolean).join(" · "),
+    meta: [r.releaseDate?.slice(0, 4), `${r.tracks.length} пісень`].filter(Boolean).join(", "),
     image: r.coverUrl,
   });
 }

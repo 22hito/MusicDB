@@ -78,7 +78,7 @@ export function SavePlaylistDialog({
             onChange={(e) => setTitle(e.target.value)}
             maxLength={100}
             autoFocus
-            className="h-11 w-full rounded-lg border border-line bg-surface-3 px-3 outline-none focus:border-accent"
+            className="h-11 w-full rounded-lg border border-line bg-surface-3 px-3 outline-none focus:border-fg/60"
           />
         </label>
         <div className="grid grid-cols-2 gap-2">
@@ -94,9 +94,7 @@ export function SavePlaylistDialog({
               onClick={() => setVisibility(value)}
               className={cn(
                 "flex items-center gap-2 rounded-lg border px-3 py-2.5 text-left text-sm transition-colors",
-                visibility === value
-                  ? "border-accent bg-accent-soft text-accent"
-                  : "border-line hover:border-line-strong",
+                visibility === value ? "border-fg bg-fg text-bg" : "border-line hover:border-line-strong",
               )}
             >
               <Icon className="size-4 shrink-0" /> {label}

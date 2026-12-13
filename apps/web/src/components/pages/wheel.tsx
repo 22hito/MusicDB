@@ -361,7 +361,7 @@ export function WheelView() {
           <IconButton
             label={settings.sound ? t("wheel.soundOff") : t("wheel.soundOn")}
             onClick={() => update({ sound: !settings.sound })}
-            className="bg-surface-2/70"
+            className="bg-surface-1"
           >
             {settings.sound ? <Volume2 className="size-5" /> : <VolumeX className="size-5" />}
           </IconButton>
@@ -369,7 +369,7 @@ export function WheelView() {
       />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 px-4 sm:px-6 lg:h-[clamp(500px,calc(100dvh-290px),740px)] lg:grid-cols-[minmax(0,1fr)_380px]">
         {/* Сцена: колесо вписується в доступну висоту */}
-        <section className="relative flex min-h-0 flex-col overflow-hidden rounded-2xl border border-line bg-[radial-gradient(ellipse_at_50%_40%,color-mix(in_srgb,var(--n-accent)_12%,transparent),transparent_65%)] p-4">
+        <section className="relative flex min-h-0 flex-col overflow-hidden rounded-lg border border-line bg-[radial-gradient(ellipse_at_50%_40%,color-mix(in_srgb,var(--n-accent)_12%,transparent),transparent_65%)] p-4">
           {settings.eliminate && roster ? (
             <div className="mb-2 flex items-center justify-between gap-2 text-sm">
               <span className="inline-flex items-center gap-2 text-fg-2">
@@ -427,7 +427,7 @@ export function WheelView() {
                   {outcome.kind === "winner" ? <Confetti key={confettiKey} /> : null}
                   <div
                     className={cn(
-                      "absolute top-1/2 left-1/2 z-30 flex aspect-square w-[54%] flex-col items-center justify-center gap-1 rounded-full border-2 bg-surface-1/95 p-4 text-center shadow-2xl shadow-black/60 backdrop-blur",
+                      "absolute top-1/2 left-1/2 z-30 flex aspect-square w-[54%] flex-col items-center justify-center gap-1 rounded-full border-2 bg-surface-1/95 p-4 text-center",
                       outcome.kind === "winner" ? "border-accent" : "border-line-strong",
                     )}
                     style={{
@@ -448,7 +448,7 @@ export function WheelView() {
                     </span>
                     <span
                       className={cn(
-                        "font-serif text-xl leading-tight font-bold break-words sm:text-2xl",
+                        "font-display text-xl leading-tight font-bold break-words sm:text-2xl",
                         outcome.kind === "winner" ? "text-accent" : "text-fg-2 line-through decoration-1",
                       )}
                     >
@@ -482,7 +482,7 @@ export function WheelView() {
         <aside className="flex min-h-0 min-w-0 flex-col gap-3">
           <div
             className={cn(
-              "shrink-0 space-y-3 rounded-2xl border border-line bg-surface-2/60 p-3.5 transition-opacity",
+              "shrink-0 space-y-3 rounded-lg border border-line bg-surface-1 p-3.5 transition-opacity",
               spinning && "opacity-60",
             )}
             aria-disabled={spinning}
@@ -560,13 +560,13 @@ export function WheelView() {
             </label>
           </div>
 
-          <div className="flex min-h-[320px] flex-1 flex-col overflow-hidden rounded-2xl border border-line bg-surface-2/60 lg:min-h-0">
+          <div className="flex min-h-[320px] flex-1 flex-col overflow-hidden rounded-lg border border-line bg-surface-1 lg:min-h-0">
             <div className="flex shrink-0 gap-1 border-b border-line p-1.5" role="tablist">
               {(
                 [
-                  ["genres", `${t("wheel.legend")} · ${genres.length}`],
+                  ["genres", `${t("wheel.legend")} (${genres.length})`],
                   ["playlist", t("wheel.playlistTab")],
-                  ["history", `${t("wheel.history")}${history.length ? ` · ${history.length}` : ""}`],
+                  ["history", `${t("wheel.history")}${history.length ? ` (${history.length})` : ""}`],
                 ] as const
               ).map(([id, label]) => (
                 <button
@@ -824,7 +824,7 @@ function WheelPlaylist({ genre, seed }: { genre: Genre; seed: string }) {
     query: { genre: genre.slug, sort: "random", seed, limit: 30 },
   });
   const tracks = useMemo(() => list.data?.pages.flatMap((p) => p.items as Track[]) ?? [], [list.data]);
-  const context = { type: "wheel" as const, id: genre.id, name: `${t("nav.wheel")} · ${genre.name}` };
+  const context = { type: "wheel" as const, id: genre.id, name: `${t("nav.wheel")}: ${genre.name}` };
   const [busy, setBusy] = useState(false);
   const playAll = async () => {
     setBusy(true);
@@ -839,7 +839,7 @@ function WheelPlaylist({ genre, seed }: { genre: Genre; seed: string }) {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2 px-1 pb-2">
-        <h3 className="serif-title min-w-0 truncate text-base">
+        <h3 className="title-display min-w-0 truncate text-base">
           {t("wheel.playlistTitle", { genre: genre.name, count: genre.trackCount })}
         </h3>
         <div className="flex gap-1.5">
@@ -930,7 +930,7 @@ function GenrePicker({
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder={t("wheel.searchGenre")}
-          className="h-10 w-full rounded-full border border-line bg-surface-3 pr-3 pl-9 text-sm outline-none focus:border-accent"
+          className="h-10 w-full rounded-md border border-line bg-surface-3 pr-3 pl-9 text-sm outline-none focus:border-fg/60"
         />
       </label>
       <ul className="scroll-area -mx-2 max-h-[46vh] overflow-y-auto">

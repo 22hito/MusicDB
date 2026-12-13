@@ -23,9 +23,9 @@ export type MenuItem =
   | { type: "label"; label: string };
 
 const contentClass =
-  "z-50 min-w-[220px] max-w-[340px] animate-fade-in overflow-hidden rounded-md bg-elevated p-1 text-sm text-fg shadow-2xl shadow-black/50 ring-1 ring-line";
+  "z-50 min-w-[220px] max-w-[340px] overflow-hidden rounded-md border border-line-strong bg-elevated p-1 text-sm text-fg shadow-[0_8px_24px_rgba(0,0,0,0.35)]";
 const itemClass =
-  "flex h-10 cursor-default items-center gap-3 rounded-sm px-3 font-medium outline-none select-none data-[disabled]:opacity-40 data-[highlighted]:bg-surface-3";
+  "flex h-9 cursor-default items-center gap-3 rounded-sm px-2.5 outline-none select-none data-[disabled]:opacity-40 data-[highlighted]:bg-surface-3";
 
 type Kit = typeof DM | typeof CM;
 

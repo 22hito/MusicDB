@@ -2,20 +2,20 @@ import { cn } from "@/lib/cn";
 import { Cover } from "./cover";
 
 /**
- * Платівка N'Owl: вінілові борозенки, обкладинка — «яблуко» в центрі, обертається під час відтворення.
- * Розмір — або числом (`size`), або класами (`className` з w-/h-), тоді яблуко масштабується разом із диском.
+ * Обкладинка поточної пісні (плеєр, «зараз грає», підсумки року). Колись — платівка, що оберталась; тепер
+ * звичайний конверт: рух на екрані лишаємо для того, що людина зробила сама.
+ * Розмір — або числом (`size`), або класами (`className` з w-/h-).
  */
 export function Vinyl({
   src,
   seed,
-  playing,
   size,
   imageSize,
   className,
 }: {
   src: string | null | undefined;
   seed: string;
-  playing: boolean;
+  playing?: boolean;
   size?: number;
   /** Розмір запитуваної картинки — той самий, що в сусідньої обкладинки, щоб браузер узяв її з кешу. */
   imageSize?: number;
@@ -23,22 +23,11 @@ export function Vinyl({
 }) {
   return (
     <span
-      className={cn("vinyl relative block shrink-0 rounded-full", className)}
-      data-playing={playing}
+      className={cn("relative block shrink-0", className)}
       style={size ? { width: size, height: size } : undefined}
       aria-hidden
     >
-      <span className="absolute inset-[22%] overflow-hidden rounded-full ring-1 ring-black/40">
-        <Cover
-          src={src}
-          alt=""
-          size={imageSize ?? Math.round((size ?? 160) * 0.6)}
-          seed={seed}
-          rounded="full"
-          className="size-full"
-        />
-      </span>
-      <span className="absolute top-1/2 left-1/2 size-[8%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-bg ring-1 ring-white/10" />
+      <Cover src={src} alt="" size={imageSize ?? size ?? 160} seed={seed} className="size-full" />
     </span>
   );
 }

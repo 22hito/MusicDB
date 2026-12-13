@@ -63,7 +63,7 @@ export default function TrackScreen() {
         seed={release?.id ?? data.id}
         kind={t("track.song")}
         title={data.title}
-        meta={`${data.artists.map((a) => a.name).join(", ")} · ${formatDuration(data.durationMs)}`}
+        meta={`${data.artists.map((a) => a.name).join(", ")}, ${formatDuration(data.durationMs)}`}
       />
       <ActionRow>
         <LikeButton track={data} size={28} />

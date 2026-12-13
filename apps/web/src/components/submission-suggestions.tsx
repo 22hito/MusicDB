@@ -35,7 +35,7 @@ export function SubmissionSuggestions({
   const loading = res.isFetching && !res.data;
 
   return (
-    <div className="space-y-3 rounded-lg bg-surface-2/60 p-3 sm:col-span-2">
+    <div className="space-y-3 rounded-lg bg-surface-1 p-3 sm:col-span-2">
       {existing.length ? (
         <div>
           <div className="mb-1.5 text-xs font-bold text-muted">{t("upload.alreadyInCatalog")}</div>
@@ -101,7 +101,7 @@ export function SubmissionSuggestions({
                     <span className="block truncate text-xs text-muted">
                       {[it.artists.join(", "), it.album, it.releaseDate?.slice(0, 4)]
                         .filter(Boolean)
-                        .join(" · ")}
+                        .join(", ")}
                     </span>
                   </span>
                 </button>

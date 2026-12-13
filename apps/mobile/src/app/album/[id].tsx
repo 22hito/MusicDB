@@ -30,7 +30,7 @@ export default function AlbumScreen() {
         seed={data.id}
         kind={t(`release.${data.type}`)}
         title={data.title}
-        meta={`${data.artists.map((a) => a.name).join(", ")} · ${data.releaseDate?.slice(0, 4) ?? ""} · ${formatLongDuration(data.durationMs, t)}`}
+        meta={`${data.artists.map((a) => a.name).join(", ")}, ${data.releaseDate?.slice(0, 4) ?? ""}, ${formatLongDuration(data.durationMs, t)}`}
       />
       <ActionRow>
         <IconButton

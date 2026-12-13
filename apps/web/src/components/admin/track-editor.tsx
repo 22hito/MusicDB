@@ -249,7 +249,7 @@ export function TrackEditorHost() {
       open={open}
       onOpenChange={(o) => (o ? null : void close())}
       title={trackId ? t("admin.editSong") : t("admin.newSong")}
-      {...(initial ? { description: `${initial.artists.join(", ")} · ${initial.id}` } : {})}
+      {...(initial ? { description: `${initial.artists.join(", ")}, ${initial.id}` } : {})}
       className="max-w-[760px]"
     >
       {loading ? (
@@ -426,9 +426,8 @@ export function TrackEditorHost() {
 }
 
 const inputCls =
-  "h-11 w-full rounded-md bg-surface-3 px-3 text-sm outline-none focus:ring-2 focus:ring-accent [color-scheme:dark]";
-const textCls =
-  "w-full resize-y rounded-md bg-surface-3 p-3 text-sm outline-none focus:ring-2 focus:ring-accent";
+  "h-11 w-full rounded-md bg-surface-3 px-3 text-sm outline-none focus:border-fg/60 [color-scheme:dark]";
+const textCls = "w-full resize-y rounded-md bg-surface-3 p-3 text-sm outline-none focus:border-fg/60";
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -567,7 +566,7 @@ function CheckPanel({
         </span>
         <span className="text-xs text-subtle">
           {new Date(check.checkedAt).toLocaleString("uk-UA")}
-          {check.resolvedBy ? ` · ${t("admin.check.resolvedBy", { name: check.resolvedBy })}` : ""}
+          {check.resolvedBy ? `, ${t("admin.check.resolvedBy", { name: check.resolvedBy })}` : ""}
         </span>
         <span className="ml-auto flex flex-wrap gap-2">
           {Object.entries(check.ids)
@@ -611,7 +610,7 @@ function CheckPanel({
                 {Object.entries(c)
                   .filter(([k]) => k !== "reason" && k !== "isrcYear")
                   .map(([k, v]) => `${k === "db" ? "N'Owl" : (PLATFORM[k]?.label ?? k)} ${show(v)}`)
-                  .join(" · ")}
+                  .join(", ")}
                 {c.reason === "reissue" ? (
                   <span className="text-xs text-subtle">
                     {" "}

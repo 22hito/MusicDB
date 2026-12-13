@@ -69,7 +69,7 @@ export function Sidebar() {
         key: `r-${r.id}`,
         href: `/album/${r.id}`,
         title: r.title,
-        subtitle: `${t(`release.${r.type}`)} · ${r.artists.map((x) => x.name).join(", ")}`,
+        subtitle: `${t(`release.${r.type}`)}, ${r.artists.map((x) => x.name).join(", ")}`,
         image: r.coverUrl,
         context: { type: "album", id: r.id },
         kind: "albums" as const,
@@ -137,20 +137,14 @@ export function Sidebar() {
                   href={item.href}
                   title={collapsed ? item.label : undefined}
                   className={cn(
-                    "relative flex h-10 items-center gap-3.5 rounded-lg px-3 text-[14.5px] font-medium transition-colors",
-                    active ? "bg-accent-soft text-fg" : "text-muted hover:bg-surface-2/70 hover:text-fg",
+                    "relative flex h-9 items-center gap-3 rounded-md px-3 text-[14.5px] font-medium transition-colors",
+                    active ? "bg-surface-2 text-fg" : "text-muted hover:text-fg",
                     collapsed && "justify-center px-0",
                   )}
                 >
-                  {active ? (
-                    <span
-                      className="absolute top-2 bottom-2 left-0 w-[3px] rounded-full bg-accent"
-                      aria-hidden
-                    />
-                  ) : null}
                   <item.icon
-                    className={cn("size-[19px] shrink-0 transition-colors", active && "text-accent")}
-                    strokeWidth={active ? 2.3 : 1.9}
+                    className={cn("size-[18px] shrink-0 transition-colors", active && "text-accent")}
+                    strokeWidth={active ? 2.2 : 1.8}
                   />
                   {!collapsed ? <span className="truncate">{item.label}</span> : null}
                 </Link>
@@ -161,15 +155,11 @@ export function Sidebar() {
       </nav>
 
       <aside
-        className="mt-4 flex min-h-0 flex-1 flex-col border-t border-line/70 pt-3"
+        className="mt-4 flex min-h-0 flex-1 flex-col border-t border-line pt-3"
         aria-label={t("library.title")}
       >
         <div className={cn("flex items-center gap-2 px-5 pb-1", collapsed && "justify-center px-0")}>
-          {!collapsed ? (
-            <span className="flex-1 text-[11px] font-bold tracking-[0.12em] text-subtle uppercase">
-              {t("library.title")}
-            </span>
-          ) : null}
+          {!collapsed ? <span className="title-display flex-1 text-[17px]">{t("library.title")}</span> : null}
           <IconButton
             label={t("nav.createPlaylist")}
             onClick={createPlaylist}
@@ -209,8 +199,8 @@ export function Sidebar() {
         <div className="scroll-area min-h-0 flex-1 overflow-y-auto px-2 pb-2">
           {!me ? (
             collapsed ? null : (
-              <div className="m-2 rounded-lg bg-surface-2 p-5">
-                <p className="font-bold">{t("library.emptyTitle")}</p>
+              <div className="m-2 rounded-md border border-line p-4">
+                <p className="font-semibold">{t("library.emptyTitle")}</p>
                 <p className="mt-1 mb-5 text-sm text-muted">{t("library.emptyText")}</p>
                 <Button size="sm" onClick={() => router.push("/login")}>
                   {t("common.signIn")}
@@ -247,14 +237,14 @@ export function Sidebar() {
                       title={t("nav.likedSongs")}
                       subtitle={
                         <>
-                          <Pin className="inline size-3.5 fill-accent text-accent" />{" "}
+                          <Pin className="inline size-3.5 text-subtle" />{" "}
                           {t("library.likedCount", { count: library?.likedCount ?? 0 })}
                         </>
                       }
                       playing={playing?.type === "liked"}
                       cover={
-                        <div className="accent-grad flex aspect-square w-full items-center justify-center rounded-md">
-                          <Heart className="size-[42%]" fill="currentColor" />
+                        <div className="flex aspect-square w-full items-center justify-center rounded-[3px] bg-surface-3 text-accent">
+                          <Heart className="size-[42%]" fill="currentColor" strokeWidth={0} />
                         </div>
                       }
                     />
@@ -314,8 +304,8 @@ function SidebarRow({
       href={href}
       title={collapsed ? title : undefined}
       className={cn(
-        "group flex items-center gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-surface-2/70",
-        active && "bg-surface-2 hover:bg-surface-3",
+        "group flex items-center gap-3 rounded-md px-2 py-1.5 transition-colors hover:bg-surface-2",
+        active && "bg-surface-2",
         collapsed && "justify-center",
       )}
     >

@@ -135,7 +135,7 @@ export function GenreView({
         glow={a}
         art={
           <HeaderArt from={a} to={b}>
-            <span className="font-serif text-6xl font-semibold text-white/90">#</span>
+            <span className="font-display text-6xl font-semibold text-white/90">#</span>
           </HeaderArt>
         }
         kind={t("search.genres")}
@@ -206,7 +206,7 @@ export function LibraryView() {
   }
   return (
     <div className="space-y-8 px-4 pt-2 sm:px-6">
-      <h1 className="serif-title text-2xl">{t("library.title")}</h1>
+      <h1 className="title-display text-[30px] sm:text-[40px]">{t("library.title")}</h1>
       <Link href="/collection/tracks" className="flex items-center gap-3 rounded-md p-2 hover:bg-surface-2">
         <div className="accent-grad flex size-16 items-center justify-center rounded-md">
           <Heart className="size-7" fill="currentColor" />

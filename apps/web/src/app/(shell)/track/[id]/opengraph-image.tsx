@@ -19,7 +19,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
       ...t.genres.slice(0, 2).map((g) => g.name),
     ]
       .filter(Boolean)
-      .join(" · "),
+      .join(", "),
     image: t.release?.coverUrl,
   });
 }

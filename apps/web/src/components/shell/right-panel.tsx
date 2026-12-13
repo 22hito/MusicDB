@@ -36,7 +36,7 @@ export function RightPanel({ panel: requested }: { panel: Exclude<Panel, null> }
   return (
     <aside className="flex h-full min-h-0 flex-col overflow-hidden" aria-label={title}>
       <div className="flex h-14 shrink-0 items-center justify-between gap-2 px-4">
-        <h2 className="truncate font-bold">{title}</h2>
+        <h2 className="title-display truncate text-[18px]">{title}</h2>
         <IconButton label={t("common.close")} size="sm" onClick={() => setPanel(null)}>
           <X className="size-5" />
         </IconButton>
@@ -80,15 +80,12 @@ function NowPlayingView() {
           size={500}
           seed={track.release?.id ?? track.id}
           rounded="lg"
-          className="w-full shadow-xl shadow-black/40"
+          className="w-full"
         />
       )}
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <Link
-            href={`/track/${track.id}`}
-            className="block truncate text-2xl font-extrabold tracking-tight hover:underline"
-          >
+          <Link href={`/track/${track.id}`} className="block truncate text-2xl title-display hover:underline">
             {track.title}
           </Link>
           <ArtistLinks artists={track.artists} className="block text-[15px] text-muted" />
@@ -97,9 +94,9 @@ function NowPlayingView() {
       </div>
       {track.artists[0] ? <ArtistAbout artistId={track.artists[0].id} /> : null}
       {next ? (
-        <section className="rounded-lg bg-surface-2 p-4">
+        <section className="rounded-md border border-line p-4">
           <div className="mb-3 flex items-center justify-between">
-            <h3 className="font-bold">{t("player.nextUp")}</h3>
+            <h3 className="font-semibold">{t("player.nextUp")}</h3>
             <button
               type="button"
               onClick={() => setPanel("queue")}
@@ -127,7 +124,7 @@ function ArtistAbout({ artistId }: { artistId: string }) {
   if (!data) return null;
   const bio = data.bio?.[locale] ?? data.bio?.uk ?? data.bio?.en;
   return (
-    <section className="overflow-hidden rounded-lg bg-surface-2">
+    <section className="overflow-hidden rounded-md border border-line">
       <Link href={`/artist/${data.slug}`} className="relative block aspect-[4/3]">
         <Cover
           src={data.imageUrl}
@@ -137,12 +134,12 @@ function ArtistAbout({ artistId }: { artistId: string }) {
           rounded="none"
           className="absolute inset-0 aspect-auto size-full"
         />
-        <span className="absolute top-3 left-4 text-[13px] font-bold text-white drop-shadow">
+        <span className="absolute top-3 left-4 text-[13px] font-semibold text-white drop-shadow">
           {t("artist.about")}
         </span>
       </Link>
       <div className="space-y-3 p-4">
-        <Link href={`/artist/${data.slug}`} className="block text-lg font-bold hover:underline">
+        <Link href={`/artist/${data.slug}`} className="title-display block text-[20px] hover:underline">
           {data.name}
         </Link>
         <div className="flex items-center justify-between gap-3">
@@ -184,7 +181,7 @@ function QueueView() {
       {priority.length ? (
         <section>
           <div className="mb-2 flex items-center justify-between">
-            <h3 className="font-bold">{t("player.nextUp")}</h3>
+            <h3 className="font-semibold">{t("player.nextUp")}</h3>
             <button
               type="button"
               onClick={async () => {
@@ -293,12 +290,7 @@ export function LyricsView({ large }: { large?: boolean }) {
   if (isLoading) return <div className="skeleton mt-6 h-40 rounded-lg" />;
   if (synced) {
     return (
-      <div
-        className={cn(
-          "space-y-3 py-6 font-extrabold tracking-tight",
-          large ? "text-3xl sm:text-4xl" : "text-xl",
-        )}
-      >
+      <div className={cn("space-y-3 py-6 title-display", large ? "text-3xl sm:text-4xl" : "text-xl")}>
         {synced.map((line, i) => (
           <button
             key={`${line.timeMs}-${i}`}

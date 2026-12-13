@@ -51,8 +51,8 @@ export function AdminView() {
     ["audit", t("admin.audit"), <Activity key="a" className="size-4" />],
   ];
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 pt-4 pb-10 sm:px-6">
-      <h1 className="serif-title text-3xl">{t("admin.title")}</h1>
+    <div className="max-w-6xl space-y-6 px-4 pt-8 sm:pt-10 pb-10 sm:px-6">
+      <h1 className="title-display text-[34px] sm:text-[52px]">{t("admin.title")}</h1>
       <div className="no-scrollbar flex gap-2 overflow-x-auto">
         {tabs.map(([k, label, icon]) => (
           <button
@@ -61,7 +61,9 @@ export function AdminView() {
             onClick={() => setTab(k)}
             className={cn(
               "flex h-9 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold",
-              tab === k ? "bg-accent text-on-accent" : "bg-surface-2 hover:bg-surface-3",
+              tab === k
+                ? "border border-fg bg-fg text-bg"
+                : "border border-line-strong text-fg-2 hover:text-fg",
             )}
           >
             {icon} {label}
@@ -82,7 +84,7 @@ export function AdminView() {
 function Overview() {
   const { t } = useI18n();
   const { data } = useEndpoint(endpoints.admin.stats);
-  if (!data) return <div className="skeleton h-32 rounded-xl" />;
+  if (!data) return <div className="skeleton h-32 rounded-lg" />;
   const cards: [string, number][] = [
     [t("admin.stats.users"), data.users],
     [t("admin.stats.tracks"), data.tracks],
@@ -96,9 +98,9 @@ function Overview() {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
       {cards.map(([label, value]) => (
-        <div key={label} className="rounded-xl bg-surface-2 p-5">
-          <div className="text-xs font-semibold tracking-wide text-muted uppercase">{label}</div>
-          <div className="mt-1 text-3xl font-black tabular-nums">{value.toLocaleString()}</div>
+        <div key={label} className="rounded-lg bg-surface-2 p-5">
+          <div className="text-xs font-semibold tracking-wide text-muted">{label}</div>
+          <div className="mt-1 text-3xl font-bold tabular-nums">{value.toLocaleString()}</div>
         </div>
       ))}
     </div>
@@ -136,12 +138,12 @@ function SubmissionsQueue() {
       {items.map((s) => {
         const p = s.payload as Record<string, unknown>;
         return (
-          <article key={s.id} className="space-y-3 rounded-xl bg-surface-2 p-5">
+          <article key={s.id} className="space-y-3 rounded-lg bg-surface-2 p-5">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full bg-surface-3 px-2.5 py-1 text-xs font-bold">{s.kind}</span>
               <span className="font-bold">{s.targetLabel}</span>
               <span className="ml-auto text-xs text-subtle">
-                {s.submitter?.name} · {formatRelative(s.createdAt, t, locale)}
+                {s.submitter?.name}, {formatRelative(s.createdAt, t, locale)}
               </span>
             </div>
             <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
@@ -179,7 +181,7 @@ function SubmissionsQueue() {
                   value={notes[s.id] ?? ""}
                   onChange={(e) => setNotes({ ...notes, [s.id]: e.target.value })}
                   placeholder={t("admin.note")}
-                  className="h-9 min-w-48 flex-1 rounded-md bg-surface-3 px-3 text-sm outline-none focus:ring-2 focus:ring-accent"
+                  className="h-9 min-w-48 flex-1 rounded-md border border-line bg-surface-1 px-3 text-sm outline-none focus:border-fg/60"
                 />
                 <Button size="sm" variant="accent" onClick={() => review(s, "approve")}>
                   {t("admin.approve")}
@@ -236,7 +238,7 @@ function ReportsQueue() {
         <p className="py-10 text-center text-muted">{t("common.empty")}</p>
       ) : null}
       {items.map((r) => (
-        <article key={r.id} className="space-y-3 rounded-xl bg-surface-2 p-5">
+        <article key={r.id} className="space-y-3 rounded-lg bg-surface-2 p-5">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-danger/20 px-2.5 py-1 text-xs font-bold text-danger">
               {t(`report.reasons.${r.reason}`)}
@@ -250,7 +252,7 @@ function ReportsQueue() {
               <span className="font-bold">{r.targetLabel ?? r.targetId}</span>
             )}
             <span className="ml-auto text-xs text-subtle">
-              {r.reporter?.name} · {formatRelative(r.createdAt, t, locale)}
+              {r.reporter?.name}, {formatRelative(r.createdAt, t, locale)}
             </span>
           </div>
           {r.details ? <p className="text-sm text-muted">{r.details}</p> : null}
@@ -286,9 +288,9 @@ function BugReports() {
     <div className="space-y-4">
       <StatusTabs value={status} onChange={setStatus} options={["open", "resolved"]} />
       {items.map((b) => (
-        <article key={b.id} className="space-y-3 rounded-xl bg-surface-2 p-5">
+        <article key={b.id} className="space-y-3 rounded-lg bg-surface-2 p-5">
           <div className="flex items-center gap-2 text-xs text-subtle">
-            {b.user?.name ?? "—"} · {formatRelative(b.createdAt, t, locale)}
+            {b.user?.name ?? "—"}, {formatRelative(b.createdAt, t, locale)}
           </div>
           <p className="whitespace-pre-line">{b.description}</p>
           {b.screenshots.length ? (
@@ -355,9 +357,9 @@ function UsersAdmin() {
         value={q}
         onChange={(e) => setQ(e.target.value)}
         placeholder={t("common.search")}
-        className="h-10 w-full max-w-sm rounded-md bg-surface-2 px-3 outline-none focus:ring-2 focus:ring-accent"
+        className="h-10 w-full max-w-sm rounded-md bg-surface-2 px-3 outline-none focus:border-fg/60"
       />
-      <ul className="divide-y divide-line rounded-xl bg-surface-2">
+      <ul className="divide-y divide-line rounded-lg bg-surface-2">
         {items.map((u) => (
           <li key={u.id} className="flex flex-wrap items-center gap-3 p-3">
             <Avatar src={u.image} name={u.name} size={36} />
@@ -366,7 +368,7 @@ function UsersAdmin() {
                 {u.name}
               </Link>
               <div className="truncate text-xs text-muted">
-                {u.email} · {formatRelative(u.createdAt, t, locale)}
+                {u.email}, {formatRelative(u.createdAt, t, locale)}
               </div>
             </div>
             <select
@@ -405,7 +407,7 @@ function Audit() {
   const list = useInfiniteEndpoint(endpoints.admin.audit, { query: { limit: 50 } });
   const items = useMemo(() => list.data?.pages.flatMap((p) => p.items as AuditEntry[]) ?? [], [list.data]);
   return (
-    <ul className="divide-y divide-line rounded-xl bg-surface-2 text-sm">
+    <ul className="divide-y divide-line rounded-lg bg-surface-2 text-sm">
       {items.map((e) => (
         <li key={e.id} className="flex items-center gap-3 p-3">
           <span className="w-28 shrink-0 text-xs text-subtle">{formatRelative(e.createdAt, t, locale)}</span>
@@ -437,7 +439,9 @@ function StatusTabs<T extends string>({
           onClick={() => onChange(o)}
           className={cn(
             "h-8 rounded-full px-3 text-sm font-semibold",
-            value === o ? "bg-accent text-on-accent" : "bg-surface-2 hover:bg-surface-3",
+            value === o
+              ? "border border-fg bg-fg text-bg"
+              : "border border-line-strong text-fg-2 hover:text-fg",
           )}
         >
           {t(`admin.status.${o}` as "admin.status.open")}

@@ -16,5 +16,5 @@ export async function playCommon(userId: string, name: string, t: Translate) {
   const res = await api.users.common({ params: { id: userId } });
   if (!res.items.length) return Alert.alert(t("taste.commonEmpty"));
   const shuffled = [...res.items].sort(() => Math.random() - 0.5);
-  playList(shuffled, 0, { type: "profile", id: userId, name: `${t("taste.playCommon")} · ${name}` });
+  playList(shuffled, 0, { type: "profile", id: userId, name: `${t("taste.playCommon")}, ${name}` });
 }

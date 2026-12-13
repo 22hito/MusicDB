@@ -49,7 +49,7 @@ export function ArtistView({ id, initial }: { id: string; initial: ArtistDetail 
   const chips = [
     [country, isGroup && data.beginYear ? t("artist.since", { year: String(data.beginYear) }) : null]
       .filter(Boolean)
-      .join(" · "),
+      .join(", "),
     data.trackCount ? t("artist.trackCount", { count: data.trackCount }) : "",
     data.monthlyListeners ? t("artist.monthlyListeners", { count: data.monthlyListeners }) : "",
     data.followerCount ? t("artist.followers", { count: data.followerCount }) : "",
@@ -74,46 +74,43 @@ export function ArtistView({ id, initial }: { id: string; initial: ArtistDetail 
 
   return (
     <div>
-      {/* «Афіша» виконавця: рамка, фото праворуч із м'яким переходом, ім'я — звичайним серифом. */}
-      <div className="px-4 pt-4 sm:px-6">
-        <div
-          className="relative isolate flex min-h-[260px] items-end overflow-hidden rounded-2xl border border-line/60 sm:min-h-[320px]"
-          style={{ background: `color-mix(in srgb, ${color} 45%, var(--n-bg))` }}
-        >
-          {data.imageUrl ? (
-            <img
-              src={sized(data.imageUrl, 1000) ?? data.imageUrl}
-              alt=""
-              className="absolute inset-y-0 right-0 -z-10 size-full object-cover object-[center_25%] sm:w-[70%] sm:[mask-image:linear-gradient(to_right,transparent,black_40%)]"
-              fetchPriority="high"
-            />
-          ) : null}
-          <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/75 via-black/10 to-transparent sm:bg-gradient-to-r sm:from-black/50 sm:via-transparent" />
-          <div className="max-w-2xl p-6 sm:p-8">
-            <span className="flex items-center gap-2 text-[11px] font-bold tracking-[0.18em] text-accent uppercase">
-              <span className="h-px w-5 bg-accent" aria-hidden />
-              {isGroup ? t("artist.group") : t("artist.person")}
-              {data.verified ? (
-                <BadgeCheck className="size-4 fill-info text-white" aria-label={t("artist.verified")} />
-              ) : null}
-            </span>
-            <h1
-              className="serif-title mt-2.5 text-[36px] text-white sm:text-[48px] xl:text-[56px]"
-              style={{ lineHeight: 1.05 }}
-            >
-              {data.name}
-            </h1>
-            <div className="mt-4 flex flex-wrap gap-2 text-[12.5px] font-medium text-white/90">
-              {chips.map((c) => (
-                <span
-                  key={c}
-                  className="rounded-full border border-white/15 bg-black/25 px-3 py-1 backdrop-blur"
-                >
-                  {c}
-                </span>
-              ))}
-            </div>
-          </div>
+      {/* Шапка виконавця: фото на всю ширину під верхньою панеллю, ім'я великим кеглем унизу ліворуч. */}
+      <div
+        className="relative isolate -mt-16 flex min-h-[340px] items-end overflow-hidden sm:min-h-[420px]"
+        style={{ background: `color-mix(in srgb, ${color} 40%, var(--n-bg))` }}
+      >
+        {data.imageUrl ? (
+          <img
+            src={sized(data.imageUrl, 1200) ?? data.imageUrl}
+            alt=""
+            className="absolute inset-0 -z-10 size-full object-cover object-[center_25%]"
+            fetchPriority="high"
+          />
+        ) : null}
+        {/* Затемнення знизу — лише щоб ім'я читалось на будь-якому фото. */}
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/80 via-black/20 to-black/10" />
+        <div className="w-full px-4 pt-24 pb-6 sm:px-6 sm:pb-8">
+          <h1
+            className="title-display flex items-center gap-3 text-[48px] text-white sm:text-[80px] xl:text-[104px]"
+            style={{ lineHeight: 0.95 }}
+          >
+            {data.name}
+            {data.verified ? (
+              <BadgeCheck
+                className="size-7 shrink-0 fill-info text-white sm:size-9"
+                aria-label={t("artist.verified")}
+              />
+            ) : null}
+          </h1>
+          <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-white/85">
+            <span>{isGroup ? t("artist.group") : t("artist.person")}</span>
+            {chips.map((c) => (
+              <span key={c} className="contents">
+                <span className="inline-block h-3.5 w-px bg-white/40" aria-hidden />
+                <span>{c}</span>
+              </span>
+            ))}
+          </p>
         </div>
       </div>
 
@@ -125,7 +122,7 @@ export function ArtistView({ id, initial }: { id: string; initial: ArtistDetail 
             size="lg"
             onClick={() => playerStore.getState().playContext(data.topTracks, 0, context, { shuffle: true })}
           >
-            <Shuffle className="size-7" />
+            <Shuffle className="size-5" />
           </IconButton>
           <span>
             <Button
@@ -148,7 +145,7 @@ export function ArtistView({ id, initial }: { id: string; initial: ArtistDetail 
                 href={l.url}
                 target="_blank"
                 rel="noreferrer noopener"
-                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-line px-3 text-[12.5px] font-semibold text-muted transition-colors hover:border-accent/50 hover:text-fg"
+                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-line px-3 text-[12.5px] font-semibold text-muted transition-colors hover:border-fg/60 hover:text-fg"
               >
                 {l.kind === "website" ? <Globe className="size-3.5" /> : null}
                 {t(`artist.link.${l.kind}` as "artist.link.website")}
@@ -161,7 +158,7 @@ export function ArtistView({ id, initial }: { id: string; initial: ArtistDetail 
         <div className="space-y-10 px-4 sm:px-6">
           {data.topTracks.length ? (
             <section>
-              <h2 className="mb-3 serif-title text-[24px]">{t("artist.popular")}</h2>
+              <h2 className="mb-3 title-display text-[24px]">{t("artist.popular")}</h2>
               <div className="-mx-4">
                 <TrackList
                   items={(showAll ? data.topTracks : data.topTracks.slice(0, 5)).map((track) => ({ track }))}
@@ -186,7 +183,7 @@ export function ArtistView({ id, initial }: { id: string; initial: ArtistDetail 
 
           {tabs.length ? (
             <section>
-              <h2 className="mb-3 serif-title text-[24px]">{t("artist.discography")}</h2>
+              <h2 className="mb-3 title-display text-[24px]">{t("artist.discography")}</h2>
               <div className="no-scrollbar mb-2 flex gap-2 overflow-x-auto">
                 {tabs.map((k) => (
                   <button
@@ -195,7 +192,9 @@ export function ArtistView({ id, initial }: { id: string; initial: ArtistDetail 
                     onClick={() => setTab(k)}
                     className={cn(
                       "h-8 shrink-0 rounded-full px-3 text-[13px] font-semibold transition-colors",
-                      tab === k ? "bg-accent text-on-accent" : "bg-surface-2 hover:bg-surface-3",
+                      tab === k
+                        ? "border border-fg bg-fg text-bg"
+                        : "border border-line-strong text-fg-2 hover:text-fg",
                     )}
                   >
                     {tabLabel[k]}
@@ -248,8 +247,8 @@ export function ArtistView({ id, initial }: { id: string; initial: ArtistDetail 
 
           {bio ? (
             <section>
-              <h2 className="mb-3 serif-title text-[24px]">{t("artist.about")}</h2>
-              <div className="relative max-w-3xl overflow-hidden rounded-xl bg-surface-2">
+              <h2 className="mb-3 title-display text-[24px]">{t("artist.about")}</h2>
+              <div className="relative max-w-3xl overflow-hidden rounded-lg bg-surface-2">
                 {data.imageUrl ? (
                   <Cover
                     src={data.imageUrl}
@@ -272,7 +271,7 @@ export function ArtistView({ id, initial }: { id: string; initial: ArtistDetail 
                       rel="noreferrer noopener"
                       className="mt-3 inline-flex items-center gap-1 text-xs text-subtle hover:text-fg"
                     >
-                      {t("artist.bioSource")} · CC BY-SA 4.0 <ExternalLink className="size-3" />
+                      {t("artist.bioSource")}, CC BY-SA 4.0 <ExternalLink className="size-3" />
                     </a>
                   ) : null}
                 </div>

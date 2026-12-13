@@ -37,7 +37,7 @@ export default function ArtistScreen() {
   const chips = [
     [country, isGroup && data.beginYear ? t("artist.since", { year: String(data.beginYear) }) : null]
       .filter(Boolean)
-      .join(" · "),
+      .join(", "),
     data.trackCount ? t("artist.trackCount", { count: data.trackCount }) : "",
     data.monthlyListeners ? t("artist.monthlyListeners", { count: data.monthlyListeners }) : "",
     data.followerCount ? t("artist.followers", { count: data.followerCount }) : "",
@@ -60,11 +60,7 @@ export default function ArtistScreen() {
         />
         <View style={styles.kindRow}>
           <View style={{ width: 18, height: 1, backgroundColor: c.accent }} />
-          <Text
-            variant="caption"
-            accent
-            style={{ textTransform: "uppercase", letterSpacing: 1.8, fontWeight: "700" }}
-          >
+          <Text variant="caption" accent style={{ letterSpacing: 0, fontWeight: "700" }}>
             {isGroup ? t("artist.group") : t("artist.person")}
           </Text>
         </View>

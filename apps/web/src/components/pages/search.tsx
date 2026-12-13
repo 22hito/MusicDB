@@ -56,7 +56,9 @@ export function SearchView() {
             onClick={() => setFilter(f.key)}
             className={cn(
               "h-8 shrink-0 rounded-full px-3 text-sm font-semibold transition-colors",
-              filter === f.key ? "bg-accent text-on-accent" : "bg-surface-2 hover:bg-surface-3",
+              filter === f.key
+                ? "border border-fg bg-fg text-bg"
+                : "border border-line-strong text-fg-2 hover:text-fg",
             )}
           >
             {f.label}
@@ -107,13 +109,13 @@ function AllResults({ data }: { data: SearchResults }) {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         {data.top ? (
           <section>
-            <h2 className="mb-3 serif-title text-[24px]">{t("search.topResult")}</h2>
+            <h2 className="mb-3 title-display text-[24px]">{t("search.topResult")}</h2>
             <TopCard top={data.top} />
           </section>
         ) : null}
         {data.tracks.length ? (
           <section className="min-w-0">
-            <h2 className="mb-3 serif-title text-[24px]">{t("search.songs")}</h2>
+            <h2 className="mb-3 title-display text-[24px]">{t("search.songs")}</h2>
             <div className="-mx-4">
               <TrackList
                 items={data.tracks.slice(0, 4).map((track) => ({ track }))}
@@ -154,7 +156,7 @@ function AllResults({ data }: { data: SearchResults }) {
       ) : null}
       {data.genres.length ? (
         <section>
-          <h2 className="mb-3 serif-title text-[24px]">{t("search.genres")}</h2>
+          <h2 className="mb-3 title-display text-[24px]">{t("search.genres")}</h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-6">
             {data.genres.slice(0, 6).map((g) => (
               <GenreCard key={g.id} genre={g} />
@@ -169,7 +171,7 @@ function AllResults({ data }: { data: SearchResults }) {
 function TopCard({ top }: { top: TopResult }) {
   const t = useT();
   const shell =
-    "group relative flex h-[calc(100%-44px)] min-h-[220px] flex-col gap-4 rounded-lg bg-surface-2 p-5 transition-colors hover:bg-surface-3";
+    "group relative flex h-[calc(100%-44px)] min-h-[220px] flex-col gap-4 rounded-md border border-line p-5 transition-colors hover:bg-surface-1";
   switch (top.type) {
     case "artist":
       return (
@@ -180,10 +182,10 @@ function TopCard({ top }: { top: TopResult }) {
             size={96}
             seed={top.item.id}
             rounded="full"
-            className="size-24 shadow-xl"
+            className="size-24"
           />
           <div>
-            <div className="text-3xl font-extrabold tracking-tight">{top.item.name}</div>
+            <div className="text-3xl title-display">{top.item.name}</div>
             <span className="mt-1 inline-block rounded-full bg-bg/60 px-3 py-1 text-xs font-bold">
               {t("library.artist")}
             </span>
@@ -200,15 +202,9 @@ function TopCard({ top }: { top: TopResult }) {
     case "track":
       return (
         <Link href={`/track/${top.item.id}`} className={shell}>
-          <Cover
-            src={top.item.release?.coverUrl}
-            alt=""
-            size={96}
-            seed={top.item.id}
-            className="size-24 shadow-xl"
-          />
+          <Cover src={top.item.release?.coverUrl} alt="" size={96} seed={top.item.id} className="size-24" />
           <div className="min-w-0">
-            <div className="truncate text-3xl font-extrabold tracking-tight">{top.item.title}</div>
+            <div className="truncate text-3xl title-display">{top.item.title}</div>
             <div className="mt-1 flex items-center gap-2 text-sm text-muted">
               <ArtistLinks artists={top.item.artists} />
               <span className="rounded-full bg-bg/60 px-3 py-1 text-xs font-bold text-fg">
@@ -229,9 +225,9 @@ function TopCard({ top }: { top: TopResult }) {
     case "release":
       return (
         <Link href={`/album/${top.item.id}`} className={shell}>
-          <Cover src={top.item.coverUrl} alt="" size={96} seed={top.item.id} className="size-24 shadow-xl" />
+          <Cover src={top.item.coverUrl} alt="" size={96} seed={top.item.id} className="size-24" />
           <div>
-            <div className="text-3xl font-extrabold tracking-tight">{top.item.title}</div>
+            <div className="text-3xl title-display">{top.item.title}</div>
             <div className="mt-1 text-sm text-muted">{top.item.artists.map((a) => a.name).join(", ")}</div>
           </div>
         </Link>
@@ -245,16 +241,16 @@ function TopCard({ top }: { top: TopResult }) {
             alt=""
             size={96}
             seed={top.item.id}
-            className="size-24 shadow-xl"
+            className="size-24"
           />
-          <div className="text-3xl font-extrabold tracking-tight">{top.item.title}</div>
+          <div className="text-3xl title-display">{top.item.title}</div>
         </Link>
       );
     case "user":
       return (
         <Link href={`/user/${top.item.username ?? top.item.id}`} className={shell}>
           <Avatar src={top.item.image} name={top.item.name} size={96} />
-          <div className="text-3xl font-extrabold tracking-tight">{top.item.name}</div>
+          <div className="text-3xl title-display">{top.item.name}</div>
         </Link>
       );
     case "genre":
@@ -267,7 +263,7 @@ function BrowseAll() {
   const { data } = useEndpoint(endpoints.genres.list, undefined, { staleTime: 10 * 60_000 });
   return (
     <div className="px-4 pt-2 sm:px-6">
-      <h1 className="mb-4 serif-title text-2xl">{t("search.browseAll")}</h1>
+      <h1 className="title-display mb-4 text-[30px] sm:text-[40px]">{t("search.browseAll")}</h1>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
         {(data?.items ?? []).slice(0, 60).map((g) => (
           <GenreCard key={g.id} genre={g} />

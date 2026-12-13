@@ -41,7 +41,7 @@ export function MessagesView({ conversationId }: { conversationId?: string }) {
     <div className="grid h-[calc(100dvh-16px-64px-84px-16px)] min-h-[480px] grid-cols-1 gap-0 px-3 pb-2 md:px-2 md:grid-cols-[340px_minmax(0,1fr)] max-md:h-[calc(100dvh-64px-150px)]">
       <div
         className={cn(
-          "min-h-0 overflow-hidden rounded-l-xl border-r border-line bg-surface-2/40 max-md:rounded-xl max-md:border-r-0",
+          "min-h-0 overflow-hidden rounded-l-xl border-r border-line bg-surface-2/40 max-md:rounded-lg max-md:border-r-0",
           conversationId && "max-md:hidden",
         )}
       >
@@ -49,7 +49,7 @@ export function MessagesView({ conversationId }: { conversationId?: string }) {
       </div>
       <div
         className={cn(
-          "min-h-0 overflow-hidden rounded-r-xl bg-surface-2/20 max-md:rounded-xl max-md:bg-surface-2/40",
+          "min-h-0 overflow-hidden rounded-r-xl bg-surface-2/20 max-md:rounded-lg max-md:bg-surface-2/40",
           !conversationId && "max-md:hidden",
         )}
       >
@@ -74,7 +74,7 @@ function ConversationList({ activeId }: { activeId: string | undefined }) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-2 p-4">
-        <h1 className="flex-1 text-2xl font-black tracking-tight">{t("messages.title")}</h1>
+        <h1 className="title-display flex-1 text-[34px] sm:text-[44px]">{t("messages.title")}</h1>
       </div>
       <div className="flex gap-2 px-4 pb-3">
         {(["inbox", "requests"] as const).map((f) => (
@@ -84,7 +84,9 @@ function ConversationList({ activeId }: { activeId: string | undefined }) {
             onClick={() => setFolder(f)}
             className={cn(
               "h-8 rounded-full px-3 text-sm font-semibold",
-              folder === f ? "bg-accent text-on-accent" : "bg-surface-2 hover:bg-surface-3",
+              folder === f
+                ? "border border-fg bg-fg text-bg"
+                : "border border-line-strong text-fg-2 hover:text-fg",
             )}
           >
             {f === "inbox" ? t("messages.title") : t("messages.requests")}
@@ -283,7 +285,7 @@ function ConversationPane({ id }: { id: string }) {
               <div className={cn("max-w-[78%] space-y-1", mine && "items-end")}>
                 <div
                   className={cn(
-                    "rounded-2xl px-3.5 py-2 text-[15px] break-words whitespace-pre-line",
+                    "rounded-lg px-3.5 py-2 text-[15px] break-words whitespace-pre-line",
                     mine ? "rounded-br-md bg-accent text-on-accent" : "rounded-bl-md bg-surface-3",
                     m.deleted && "bg-transparent text-subtle italic ring-1 ring-line",
                   )}
@@ -400,7 +402,7 @@ function ConversationPane({ id }: { id: string }) {
               rows={1}
               maxLength={4000}
               placeholder={t("messages.placeholder")}
-              className="max-h-40 min-h-11 flex-1 resize-none rounded-3xl bg-surface-3 px-4 py-3 text-[15px] outline-none focus:ring-2 focus:ring-accent"
+              className="max-h-40 min-h-11 flex-1 resize-none rounded-lg bg-surface-3 px-4 py-3 text-[15px] outline-none focus:border-fg/60"
             />
             <IconButton
               label={t("common.send")}
