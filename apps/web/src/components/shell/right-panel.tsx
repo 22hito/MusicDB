@@ -80,7 +80,7 @@ function NowPlayingView() {
           size={500}
           seed={track.release?.id ?? track.id}
           rounded="lg"
-          className="w-full shadow-xl shadow-black/40"
+          className="w-full"
         />
       )}
       <div className="flex items-start gap-2">

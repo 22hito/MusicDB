@@ -81,7 +81,7 @@ export function VideoFullscreenOverlay({
             <div className="text-[11px] font-bold tracking-[0.18em] text-white/60 uppercase">
               {t("player.nowPlaying")}
             </div>
-            <div className="mt-1 truncate font-serif text-2xl font-semibold">{track.title}</div>
+            <div className="mt-1 truncate font-display text-2xl font-semibold">{track.title}</div>
           </div>
           <button
             type="button"

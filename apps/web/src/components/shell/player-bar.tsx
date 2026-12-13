@@ -34,13 +34,12 @@ import { enterVideoFullscreen, usePlayingSource } from "@/player/video-slot";
 import { SleepTimerButton } from "./sleep-timer";
 
 /**
- * Плаваючий док плеєра N'Owl (замість смуги на всю ширину): капсула над вмістом, обкладинка — платівка,
- * що обертається під час відтворення, тонка шкала прогресу вздовж верхнього краю.
+ * Плеєр N'Owl — суцільна панель унизу вікна на всю ширину (як дека): обкладинка й назва ліворуч, керування
+ * по центру, гучність і панелі праворуч, тонка шкала прогресу вздовж верхнього краю.
  */
 export function PlayerDock() {
   const t = useT();
   const current = usePlayer((s) => s.current);
-  const playing = usePlayer((s) => s.status === "playing");
   const track = current?.track;
   const rightPanel = useUi((s) => s.rightPanel);
   const toggleRight = useUi((s) => s.toggleRightPanel);
@@ -53,15 +52,10 @@ export function PlayerDock() {
   const setVideoHidden = useUi((s) => s.setVideoHidden);
 
   return (
-    <section
-      className="pointer-events-none fixed bottom-4 left-1/2 z-30 flex -translate-x-1/2 justify-center [--right-eff:0px] xl:[--right-eff:var(--right-w)]"
-      // По центру екрана, але не заходить на бічну й праву панелі.
-      style={{ width: "min(1080px, calc(100vw - 2 * max(var(--sidebar-w), var(--right-eff)) - 32px))" }}
-      aria-label={t("player.nowPlaying")}
-    >
-      <div className="pointer-events-auto relative w-full max-w-[1080px] overflow-hidden rounded-[22px] border border-line/80 bg-elevated/88 shadow-[0_22px_60px_-24px_rgba(0,0,0,0.85)] backdrop-blur-xl">
+    <section className="relative z-30 border-t border-line bg-surface-1" aria-label={t("player.nowPlaying")}>
+      <div className="relative w-full">
         <Scrubber />
-        <div className="grid h-[72px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 pr-3 pl-2.5">
+        <div className="grid h-[76px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 pr-4 pl-3">
           <div className="flex min-w-0 items-center gap-3">
             {track ? (
               <>
@@ -70,12 +64,7 @@ export function PlayerDock() {
                   className="shrink-0"
                   aria-label={track.release?.title ?? track.title}
                 >
-                  <Vinyl
-                    src={track.release?.coverUrl}
-                    seed={track.release?.id ?? track.id}
-                    playing={playing}
-                    size={52}
-                  />
+                  <Vinyl src={track.release?.coverUrl} seed={track.release?.id ?? track.id} size={52} />
                 </Link>
                 <div className="min-w-0">
                   <Link
@@ -106,7 +95,7 @@ export function PlayerDock() {
               </>
             ) : (
               <span className="flex items-center gap-3 pl-1 text-sm text-subtle">
-                <Vinyl src={null} seed="idle" playing={false} size={52} />
+                <span className="size-[52px] rounded-[3px] border border-dashed border-line-strong" />
                 {t("player.nothingPlaying")}
               </span>
             )}
@@ -215,9 +204,9 @@ function Scrubber() {
         if (e.key === "ArrowLeft") playerStore.getState().seek(Math.max(0, position - 5000));
       }}
     >
-      <span className="absolute inset-x-0 top-1 h-[3px] bg-line/80 transition-[height] group-hover/scrub:h-[5px]" />
+      <span className="absolute inset-x-0 top-1 h-[2px] bg-line transition-[height] group-hover/scrub:h-[4px]" />
       <span
-        className="absolute top-1 left-0 h-[3px] bg-gradient-to-r from-accent-lo to-accent transition-[height] group-hover/scrub:h-[5px]"
+        className="absolute top-1 left-0 h-[2px] bg-accent transition-[height] group-hover/scrub:h-[4px]"
         style={{ width: `${ratio * 100}%` }}
       />
     </div>
@@ -259,8 +248,8 @@ export function Controls({ large }: { large?: boolean }) {
         onClick={() => st().togglePlay()}
         disabled={!hasTrack}
         className={cn(
-          "accent-grad flex items-center justify-center rounded-full hover:scale-105 active:scale-95 disabled:opacity-40",
-          large ? "size-16" : "size-8",
+          "flex items-center justify-center rounded-full bg-fg text-bg transition-opacity hover:opacity-90 disabled:opacity-40",
+          large ? "size-16" : "size-9",
         )}
       >
         {status === "loading" ? (

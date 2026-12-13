@@ -53,12 +53,11 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
 
   return (
     <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-bg p-4">
-      <div className="pointer-events-none absolute -top-40 left-1/2 size-[600px] -translate-x-1/2 rounded-full bg-accent/15 blur-[120px]" />
-      <div className="relative w-full max-w-[420px] animate-rise rounded-2xl bg-surface-1 p-8 shadow-2xl ring-1 ring-line sm:p-10">
+      <div className="relative w-full max-w-[420px] rounded-lg bg-surface-1 p-8 ring-1 ring-line sm:p-10">
         <Link href="/" className="mb-8 flex justify-center">
           <Logo className="h-10" />
         </Link>
-        <h1 className="text-center serif-title text-3xl">
+        <h1 className="text-center title-display text-3xl">
           {mode === "login" ? t("auth.title") : t("common.signUp")}
         </h1>
         <p className="mt-2 text-center text-sm text-muted">{t("auth.subtitle")}</p>
@@ -190,12 +189,11 @@ export function AuthCard({
 }) {
   return (
     <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-bg p-4">
-      <div className="pointer-events-none absolute -top-40 left-1/2 size-[600px] -translate-x-1/2 rounded-full bg-accent/15 blur-[120px]" />
-      <div className="relative w-full max-w-[420px] animate-rise rounded-2xl bg-surface-1 p-8 shadow-2xl ring-1 ring-line sm:p-10">
+      <div className="relative w-full max-w-[420px] rounded-lg bg-surface-1 p-8 ring-1 ring-line sm:p-10">
         <Link href="/" className="mb-8 flex justify-center">
           <Logo className="h-10" />
         </Link>
-        <h1 className="text-center serif-title text-3xl">{title}</h1>
+        <h1 className="text-center title-display text-3xl">{title}</h1>
         {subtitle ? <p className="mt-2 text-center text-sm text-muted">{subtitle}</p> : null}
         <div className="mt-8">{children}</div>
       </div>

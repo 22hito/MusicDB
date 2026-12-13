@@ -6,19 +6,20 @@ import { cn } from "@/lib/cn";
 type Variant = "primary" | "secondary" | "ghost" | "outline" | "danger" | "accent";
 type Size = "sm" | "md" | "lg";
 
+// Кнопки не «стрибають» при наведенні: змінюється лише колір, натискання — зсув на піксель.
 const variants: Record<Variant, string> = {
-  primary: "accent-grad hover:scale-[1.03] active:scale-[0.97]",
-  accent: "accent-grad hover:scale-[1.03] active:scale-[0.97]",
-  secondary: "bg-surface-3 text-fg hover:bg-elevated",
-  outline: "border border-line-strong text-fg hover:border-fg hover:scale-[1.02]",
+  primary: "accent-grad",
+  accent: "accent-grad",
+  secondary: "bg-surface-3 text-fg hover:bg-line-strong",
+  outline: "border border-line-strong text-fg hover:bg-surface-2",
   ghost: "text-muted hover:text-fg hover:bg-surface-2",
-  danger: "bg-danger text-on-danger hover:scale-[1.02] active:scale-[0.97]",
+  danger: "bg-danger text-on-danger hover:opacity-90",
 };
 
 const sizes: Record<Size, string> = {
   sm: "h-8 px-3 text-[13px]",
-  md: "h-10 px-5 text-sm",
-  lg: "h-12 px-8 text-[15px]",
+  md: "h-10 px-4 text-sm",
+  lg: "h-11 px-6 text-[15px]",
 };
 
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -37,7 +38,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     <Comp
       ref={ref}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center gap-2 rounded-full font-bold whitespace-nowrap transition-[transform,background-color,color,border-color,opacity] duration-150 ease-[var(--ease-standard)] disabled:pointer-events-none disabled:opacity-50",
+        "inline-flex shrink-0 items-center justify-center gap-2 rounded-md font-semibold whitespace-nowrap transition-[background-color,color,border-color,opacity] duration-150 ease-[var(--ease-standard)] active:translate-y-px disabled:pointer-events-none disabled:opacity-50",
         variants[variant],
         sizes[size],
         className,
@@ -78,7 +79,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
       aria-label={label}
       aria-pressed={active}
       className={cn(
-        "relative inline-flex shrink-0 items-center justify-center rounded-full text-muted transition-[color,transform,background-color] duration-150 hover:text-fg active:scale-90 disabled:pointer-events-none disabled:opacity-40",
+        "relative inline-flex shrink-0 items-center justify-center rounded-full text-muted transition-[color,background-color] duration-150 hover:bg-surface-2 hover:text-fg disabled:pointer-events-none disabled:opacity-40",
         iconSizes[size],
         active && "text-accent hover:text-accent-strong",
         className,
@@ -115,7 +116,7 @@ export function Tooltip({
         <TooltipPrimitive.Content
           side={side}
           sideOffset={6}
-          className="z-50 animate-fade-in rounded-md bg-elevated px-2.5 py-1.5 text-[13px] font-semibold text-fg shadow-xl shadow-black/40"
+          className="z-50 rounded-sm border border-line-strong bg-elevated px-2 py-1 text-[13px] font-medium text-fg"
         >
           {content}
         </TooltipPrimitive.Content>

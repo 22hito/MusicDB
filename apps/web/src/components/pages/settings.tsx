@@ -26,7 +26,7 @@ import { playerStore, usePlayer } from "@/player/store";
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-4 border-b border-line pb-8 last:border-0">
-      <h2 className="serif-title text-xl">{title}</h2>
+      <h2 className="title-display text-xl">{title}</h2>
       {children}
     </section>
   );
@@ -136,7 +136,7 @@ export function SettingsView() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-8 px-4 pt-4 pb-10 sm:px-6">
-      <h1 className="serif-title text-3xl">{t("settings.title")}</h1>
+      <h1 className="title-display text-3xl">{t("settings.title")}</h1>
 
       <Section title={t("nav.profile")}>
         <div className="flex items-center gap-5">
@@ -209,7 +209,7 @@ export function SettingsView() {
                 onClick={() => settings.setTheme(th)}
                 className={cn(
                   "h-8 rounded-full px-3 text-sm font-semibold transition-colors",
-                  settings.theme === th ? "bg-accent text-on-accent" : "text-muted hover:text-fg",
+                  settings.theme === th ? "bg-fg text-bg" : "text-muted hover:text-fg",
                 )}
               >
                 {t(`settings.theme${th[0]!.toUpperCase()}${th.slice(1)}` as "settings.themeDark")}
@@ -226,7 +226,7 @@ export function SettingsView() {
                 aria-label={t(`settings.accents.${a}`)}
                 title={t(`settings.accents.${a}`)}
                 onClick={() => settings.setAccent(a)}
-                className="flex size-8 items-center justify-center rounded-full transition-transform hover:scale-110"
+                className="flex size-8 items-center justify-center rounded-full transition-transform"
                 style={{
                   background: palette("dark", a).accent,
                   boxShadow:
@@ -259,7 +259,7 @@ export function SettingsView() {
                 onClick={() => setLocale(l)}
                 className={cn(
                   "h-8 rounded-full px-4 text-sm font-semibold",
-                  locale === l ? "bg-accent text-on-accent" : "text-muted hover:text-fg",
+                  locale === l ? "bg-fg text-bg" : "text-muted hover:text-fg",
                 )}
               >
                 {l === "uk" ? "Українська" : "English"}
@@ -277,7 +277,7 @@ export function SettingsView() {
             label={t("settings.autoplay")}
           />
         </Row>
-        <Row label={t("settings.normalize")} hint="EBU R128 · −14 LUFS">
+        <Row label={t("settings.normalize")} hint="EBU R128, −14 LUFS">
           <Toggle
             checked={normalize}
             onChange={(v) => playerStore.getState().setNormalize(v)}
@@ -314,7 +314,7 @@ export function SettingsView() {
                   <div className="truncate text-sm font-semibold">{describeAgent(s.userAgent)}</div>
                   <div className="text-xs text-muted">
                     {s.current ? (
-                      <span className="font-bold text-accent">{t("settings.currentDevice")} · </span>
+                      <span className="font-bold text-accent">{t("settings.currentDevice")}: </span>
                     ) : null}
                     {formatRelative(s.lastActiveAt, t, locale)}
                   </div>
@@ -387,7 +387,7 @@ function describeAgent(ua: string | null) {
           : /Linux/.test(ua)
             ? "Linux"
             : "";
-  return os ? `${browser} · ${os}` : browser;
+  return os ? `${browser}, ${os}` : browser;
 }
 
 function DeleteAccountDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {

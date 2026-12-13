@@ -48,7 +48,7 @@ export function Providers({ locale, children }: { locale: Locale; children: Reac
                 mobileOffset={136}
                 toastOptions={{
                   className:
-                    "!bg-elevated !text-fg !border !border-line !rounded-xl !font-semibold !shadow-2xl !shadow-black/50 [&_[data-button]]:!bg-accent [&_[data-button]]:!text-on-accent",
+                    "!bg-elevated !text-fg !border !border-line !rounded-lg !font-semibold ! !shadow-black/50 [&_[data-button]]:!bg-accent [&_[data-button]]:!text-on-accent",
                 }}
               />
             </Tooltip.Provider>

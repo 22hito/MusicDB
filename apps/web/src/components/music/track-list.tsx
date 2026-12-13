@@ -100,7 +100,7 @@ export function TrackList({
         <div
           className={cn(
             cols,
-            "sticky top-16 z-10 mb-2 h-9 border-b border-line bg-surface-1/95 text-[13px] font-medium text-muted backdrop-blur-md",
+            "sticky top-16 z-10 mb-2 h-9 border-b border-line bg-surface-1/95 text-[13px] font-medium text-muted",
           )}
           role="row"
           tabIndex={-1}
@@ -232,14 +232,14 @@ const TrackRow = memo(function TrackRow({
         }}
         className={cn(
           cols,
-          "group relative h-14 rounded-lg text-sm text-muted transition-colors outline-none hover:bg-surface-2/60 focus-visible:bg-surface-2/60",
+          "group relative h-14 rounded-lg text-sm text-muted transition-colors outline-none hover:bg-surface-1 focus-visible:bg-surface-1",
           "before:absolute before:top-3.5 before:bottom-3.5 before:left-0 before:w-[3px] before:rounded-full before:bg-accent before:opacity-0 before:transition-opacity hover:before:opacity-60",
           isCurrent && "before:opacity-100 hover:before:opacity-100",
           selected && "bg-surface-2 hover:bg-surface-2",
           !playable && "opacity-50",
         )}
       >
-        <div className="relative flex h-8 w-7 items-center justify-center font-serif text-[16px] tabular-nums">
+        <div className="relative flex h-8 w-7 items-center justify-center font-display text-[16px] tabular-nums">
           {isCurrent && isPlaying ? (
             <span className="group-hover:hidden">
               <Equalizer />

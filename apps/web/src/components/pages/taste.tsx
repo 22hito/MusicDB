@@ -41,12 +41,12 @@ export function TasteView() {
           </Button>
         </div>
       ) : isLoading || !taste ? (
-        <div className="mx-4 h-72 animate-pulse rounded-xl bg-surface-2/60 sm:mx-6" />
+        <div className="mx-4 h-72 skeleton rounded-md sm:mx-6" />
       ) : (
         <div className="space-y-6 px-4 sm:px-6">
-          <section className="rounded-lg border border-line bg-surface-2/60 p-4">
+          <section className="rounded-lg border border-line bg-surface-1 p-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="serif-title text-xl">{t("taste.meTitle")}</h2>
+              <h2 className="title-display text-xl">{t("taste.meTitle")}</h2>
               <span className="text-sm text-muted">
                 {t("taste.meStats", { liked: taste.me.likedCount, count: taste.me.trackCount })}
               </span>
@@ -101,7 +101,7 @@ export function TasteView() {
               />
               <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
                 <section className="rounded-lg border border-line bg-surface-1/60 p-3">
-                  <h3 className="serif-title px-1 text-lg">{t("taste.map")}</h3>
+                  <h3 className="title-display px-1 text-lg">{t("taste.map")}</h3>
                   <TasteMap people={people} me={me} />
                   <p className="px-1 text-xs text-muted">{t("taste.mapHint")}</p>
                 </section>
@@ -125,7 +125,7 @@ export function TasteView() {
 function PersonCard({ person }: { person: TasteMatch }) {
   const t = useT();
   return (
-    <li className="flex items-center gap-3 rounded-lg border border-line bg-surface-2/60 p-3 transition-colors hover:border-accent/40">
+    <li className="flex items-center gap-3 rounded-lg border border-line bg-surface-1 p-3 transition-colors hover:border-fg/60">
       <Link href={userHref(person.user)} className="shrink-0">
         <Avatar src={person.user.image} name={person.user.name} size={52} />
       </Link>
@@ -215,7 +215,7 @@ function TasteMap({ people, me }: { people: TasteMatch[]; me: { name: string; im
             onClick={() => router.push(userHref(p.user))}
             onKeyDown={(e) => e.key === "Enter" && router.push(userHref(p.user))}
           >
-            <title>{`${p.user.name} · ${p.match}%`}</title>
+            <title>{`${p.user.name}, ${p.match}%`}</title>
             <line
               x1={0}
               y1={0}

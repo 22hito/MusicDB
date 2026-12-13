@@ -1,6 +1,5 @@
 "use client";
-import { motion } from "motion/react";
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 /** Текст заголовка (двоскладові заголовки v1 — «Колесо» + «фортуни» — тепер звичайним рядком, без ефектів). */
@@ -24,20 +23,23 @@ export function PageTitle({
 }) {
   return (
     <header
-      className={cn("flex flex-wrap items-end justify-between gap-4 px-4 pt-4 pb-5 sm:px-6", className)}
+      className={cn(
+        "flex flex-wrap items-end justify-between gap-4 px-4 pt-6 pb-6 sm:px-6 sm:pt-8",
+        className,
+      )}
     >
       <div className="min-w-0">
-        <h1 className="serif-title text-[32px] leading-[1.1] sm:text-[40px]">
+        <h1 className="title-display text-[34px] sm:text-[52px]">
           <HlText text={pre} accent={accent} />
         </h1>
-        {sub ? <p className="mt-2 max-w-2xl text-[15px] text-muted">{sub}</p> : null}
+        {sub ? <p className="mt-2 max-w-[60ch] text-[15px] text-muted">{sub}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </header>
   );
 }
 
-/** Сегментований перемикач (як .seg-switch у v1). */
+/** Перемикач-вкладки: текстові кнопки, обрана — колір тексту й підкреслення (як закладки в каталозі). */
 export function Segmented<T extends string>({
   value,
   options,
@@ -51,15 +53,8 @@ export function Segmented<T extends string>({
   className?: string;
   disabled?: boolean;
 }) {
-  const id = useId();
   return (
-    <div
-      className={cn(
-        "relative isolate inline-flex rounded-full border border-line bg-surface-2/70 p-1",
-        className,
-      )}
-      role="tablist"
-    >
+    <div className={cn("inline-flex flex-wrap items-center gap-x-4 gap-y-1", className)} role="tablist">
       {options.map((o) => (
         <button
           key={o.value}
@@ -69,17 +64,11 @@ export function Segmented<T extends string>({
           disabled={disabled}
           onClick={() => !disabled && onChange(o.value)}
           className={cn(
-            "relative inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold whitespace-nowrap transition-colors duration-200",
-            value === o.value ? "text-accent" : "text-muted hover:text-fg",
+            "relative inline-flex h-9 items-center gap-1.5 text-sm font-semibold whitespace-nowrap transition-colors duration-150",
+            "after:absolute after:inset-x-0 after:bottom-1 after:h-[2px] after:rounded-full after:transition-colors",
+            value === o.value ? "text-fg after:bg-accent" : "text-muted after:bg-transparent hover:text-fg",
           )}
         >
-          {value === o.value ? (
-            <motion.span
-              layoutId={`seg-${id}`}
-              className="absolute inset-0 -z-10 rounded-full bg-accent-soft"
-              transition={{ type: "spring", stiffness: 520, damping: 38 }}
-            />
-          ) : null}
           {o.label}
         </button>
       ))}
@@ -87,31 +76,7 @@ export function Segmented<T extends string>({
   );
 }
 
-/** Число, що «набігає» від нуля (статистика, лічильники). Поважає «зменшені анімації». */
-export function CountUp({ value, duration = 900 }: { value: number; duration?: number }) {
-  const [shown, setShown] = useState(0);
-  const from = useRef(0);
-  useEffect(() => {
-    const reduce =
-      document.documentElement.dataset.motion === "reduced" ||
-      (document.documentElement.dataset.motion === "system" &&
-        matchMedia("(prefers-reduced-motion: reduce)").matches);
-    if (reduce) {
-      setShown(value);
-      return;
-    }
-    const start = performance.now();
-    const a = from.current;
-    let raf = 0;
-    const tick = (now: number) => {
-      const p = Math.min(1, (now - start) / duration);
-      const eased = 1 - (1 - p) ** 4;
-      setShown(Math.round(a + (value - a) * eased));
-      if (p < 1) raf = requestAnimationFrame(tick);
-      else from.current = value;
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [value, duration]);
-  return <>{shown.toLocaleString("uk-UA")}</>;
+/** Число з розрядами. Колись «набігало» від нуля — тепер одразу показує значення: цифри мають читатися, а не грати. */
+export function CountUp({ value }: { value: number; duration?: number }) {
+  return <>{value.toLocaleString("uk-UA")}</>;
 }

@@ -3,8 +3,7 @@
 import { type Artist, type ChartEntry, endpoints, type Track } from "@musicdb/contracts/client";
 import { formatDuration } from "@musicdb/i18n";
 import { useEndpoint, useInfiniteEndpoint, useMe } from "@musicdb/sdk/react";
-import { MEDALS } from "@musicdb/tokens";
-import { Crown, Play, Search } from "lucide-react";
+import { Play, Search } from "lucide-react";
 import Link from "next/link";
 import { useDeferredValue, useMemo, useState } from "react";
 import { ArtistCard } from "@/components/music/cards";
@@ -12,6 +11,7 @@ import { ArtistLinks, Equalizer, LikeButton, PlayContextButton } from "@/compone
 import { useTrackMenu } from "@/components/music/track-actions";
 import { TrackList } from "@/components/music/track-list";
 import { Button } from "@/components/ui/button";
+import { Chip } from "@/components/ui/chip";
 import { Cover } from "@/components/ui/cover";
 import { PageTitle, Segmented } from "@/components/ui/heading";
 import { ContextMenu } from "@/components/ui/menu";
@@ -22,28 +22,50 @@ import { playerStore, usePlayer } from "@/player/store";
 
 // ─── Що послухати ─────────────────────────────────────────────────────────
 
+/**
+ * «Що послухати» — покажчик розділів, як табличка в магазині платівок: великі назви й один рядок пояснення,
+ * згруповані за тим, навіщо людина прийшла.
+ */
+const exploreGroups = [
+  {
+    key: "groupFind",
+    hrefs: ["/top", "/recommendations", "/taste", "/artists", "/time-machine", "/catalog"],
+  },
+  { key: "groupPlay", hrefs: ["/wheel", "/battle"] },
+  { key: "groupYou", hrefs: ["/recap", "/stats"] },
+] as const;
+
 export function ExploreView() {
   const t = useT();
+  const tiles = exploreTiles(t);
   return (
     <div className="pb-10">
       <PageTitle pre={t("explore.headingPre")} accent={t("explore.headingAccent")} />
-      <div className="grid gap-3 px-4 sm:grid-cols-2 sm:px-6 xl:grid-cols-3 2xl:grid-cols-4">
-        {exploreTiles(t).map((tile, i) => (
-          <Link
-            key={tile.href}
-            href={tile.href}
-            className="group relative flex animate-rise items-center gap-4 overflow-hidden rounded-lg border border-line bg-surface-2/60 p-4 transition-[transform,border-color,background-color] hover:-translate-y-0.5 hover:border-accent/50 hover:bg-surface-2"
-            style={{ animationDelay: `${i * 40}ms` }}
-          >
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent transition-transform group-hover:scale-110">
-              <tile.icon className="size-6" />
-            </span>
-            <span className="min-w-0">
-              <strong className="block font-serif text-lg font-semibold">{tile.title}</strong>
-              <span className="mt-0.5 block text-sm text-muted">{tile.sub}</span>
-            </span>
-          </Link>
-        ))}
+      <div className="space-y-10 px-4 sm:px-6">
+        {exploreGroups.map((g) => {
+          const items = g.hrefs.flatMap((h) => tiles.filter((x) => x.href === h));
+          if (!items.length) return null;
+          return (
+            <section key={g.key}>
+              <h2 className="mb-1 text-[14px] font-semibold text-muted">{t(`explore.${g.key}`)}</h2>
+              <ul className="grid border-t border-line sm:grid-cols-2 sm:gap-x-10">
+                {items.map((tile) => (
+                  <li key={tile.href} className="border-b border-line">
+                    <Link href={tile.href} className="group flex items-baseline justify-between gap-4 py-4">
+                      <span className="min-w-0">
+                        <span className="title-display block text-[24px] underline-offset-4 group-hover:underline sm:text-[28px]">
+                          {tile.title}
+                        </span>
+                        <span className="mt-1 block max-w-[46ch] text-[14px] text-muted">{tile.sub}</span>
+                      </span>
+                      <tile.icon className="size-5 shrink-0 text-subtle transition-colors group-hover:text-accent" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
       </div>
     </div>
   );
@@ -77,7 +99,7 @@ export function TopView() {
   const context = {
     type: "chart" as const,
     id: `${period}-${source}-${genre?.slug ?? "all"}`,
-    name: [t("nav.top"), t(`top.${period}`), genre?.name].filter(Boolean).join(" · "),
+    name: [t("nav.top"), t(`top.${period}`), genre?.name].filter(Boolean).join(", "),
   };
   const leader = Math.max(1, tracks[0]?.listeners ?? 0, tracks[0]?.plays ?? 0);
   const value = (x: ChartTrack) => x.listeners || x.plays;
@@ -99,7 +121,7 @@ export function TopView() {
           </>
         }
       />
-      <div className="flex flex-wrap items-center gap-2 px-4 pb-5 sm:px-6">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-4 pb-6 sm:px-6">
         <Segmented
           value={source}
           onChange={setSource}
@@ -112,49 +134,34 @@ export function TopView() {
           }))}
         />
         <div className="no-scrollbar flex min-w-0 flex-1 gap-1.5 overflow-x-auto">
-          <button
-            type="button"
-            onClick={() => setGenre(null)}
-            className={cn(
-              "h-8 shrink-0 rounded-full border px-3 text-[13px] font-semibold transition-colors",
-              !genre
-                ? "border-accent bg-accent-soft text-accent"
-                : "border-line text-fg-2 hover:border-accent/60",
-            )}
-          >
+          <Chip active={!genre} onClick={() => setGenre(null)}>
             {t("top.allGenres")}
-          </button>
+          </Chip>
           {topGenres.map((g) => (
-            <button
+            <Chip
               key={g.id}
-              type="button"
+              active={genre?.slug === g.slug}
               onClick={() => setGenre(genre?.slug === g.slug ? null : g)}
-              className={cn(
-                "h-8 shrink-0 rounded-full border px-3 text-[13px] font-semibold transition-colors",
-                genre?.slug === g.slug
-                  ? "border-accent bg-accent-soft text-accent"
-                  : "border-line text-fg-2 hover:border-accent/60",
-              )}
             >
               {g.name}
-            </button>
+            </Chip>
           ))}
         </div>
       </div>
       {isLoading ? (
-        <div className="mx-4 h-72 animate-pulse rounded-xl bg-surface-2/60 sm:mx-6" />
+        <div className="skeleton mx-4 h-72 rounded-md sm:mx-6" />
       ) : tracks.length === 0 ? (
         <p className="px-6 py-16 text-center text-muted">{t("top.empty")}</p>
       ) : (
         <>
-          <Podium tracks={tracks.slice(0, 3)} onPlay={play} context={context} />
-          <ol className="mt-6 space-y-1 px-2 sm:px-4">
-            {tracks.slice(3).map((x, i) => (
+          <NumberOne track={tracks[0]!} onPlay={() => play(0)} context={context} />
+          <ol className="mt-2 px-2 sm:px-4">
+            {tracks.slice(1).map((x, i) => (
               <TopRow
                 key={x.id}
                 track={x}
                 share={value(x) / leader}
-                onPlay={() => play(i + 3)}
+                onPlay={() => play(i + 1)}
                 context={context}
               />
             ))}
@@ -174,114 +181,53 @@ function useCurrent(trackId: string, context: { type: string; id?: string }) {
   );
 }
 
-/** П'єдестал 2 · 1 · 3: обкладинки, медалі, кількість слухачів. */
-function Podium({
-  tracks,
-  onPlay,
-  context,
-}: {
-  tracks: ChartTrack[];
-  onPlay: (i: number) => void;
-  context: { type: string; id?: string };
-}) {
-  const order = [1, 0, 2].filter((i) => tracks[i]);
-  return (
-    <div className="grid grid-cols-3 items-end gap-2 px-4 sm:gap-5 sm:px-6 lg:mx-auto lg:max-w-4xl">
-      {order.map((i) => (
-        <PodiumPlace
-          key={tracks[i]!.id}
-          track={tracks[i]!}
-          place={i}
-          onPlay={() => onPlay(i)}
-          context={context}
-        />
-      ))}
-    </div>
-  );
-}
-
-function PodiumPlace({
+/** Перше місце — окремо й великим: обкладинка, номер, назва, скільки людей слухали. Решта чарту — списком. */
+function NumberOne({
   track,
-  place,
   onPlay,
   context,
 }: {
   track: ChartTrack;
-  place: number;
   onPlay: () => void;
   context: { type: string; id?: string };
 }) {
   const t = useT();
   const current = useCurrent(track.id, context);
-  const medal = MEDALS[place]!;
-  const heights = ["h-28 sm:h-36", "h-20 sm:h-24", "h-14 sm:h-16"];
   return (
-    <div
-      className="flex min-w-0 animate-rise flex-col items-center"
-      style={{ animationDelay: `${place * 90}ms` }}
-    >
+    <section className="mx-4 flex flex-col gap-6 border-y border-line py-6 sm:mx-6 sm:flex-row sm:items-end">
       <button
         type="button"
         onClick={onPlay}
-        className={cn(
-          "group relative w-full max-w-[220px] overflow-hidden rounded-lg shadow-xl shadow-black/40 ring-2 transition-transform hover:-translate-y-1",
-          place === 0 && "max-w-[240px]",
-        )}
-        style={{ ["--tw-ring-color" as string]: medal }}
+        className="group relative w-44 shrink-0 sm:w-56"
         aria-label={`${t("common.play")} ${track.title}`}
       >
-        <Cover
-          src={track.release?.coverUrl}
-          alt=""
-          size={240}
-          seed={track.id}
-          rounded="none"
-          className="w-full"
-        />
-        <span className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
-          <span className="accent-grad flex size-12 items-center justify-center rounded-full">
-            <Play className="size-5 translate-x-[1px]" fill="currentColor" strokeWidth={0} />
-          </span>
+        <Cover src={track.release?.coverUrl} alt="" size={256} seed={track.id} className="w-full" />
+        <span className="absolute right-3 bottom-3 flex size-11 items-center justify-center rounded-full bg-accent text-on-accent opacity-0 transition-opacity group-hover:opacity-100">
+          <Play className="size-5 translate-x-[1px]" fill="currentColor" strokeWidth={0} />
         </span>
-        {place === 0 ? (
-          <Crown
-            className="absolute top-2 left-2 size-6 drop-shadow"
-            style={{ color: medal }}
-            fill="currentColor"
-            aria-hidden
-          />
-        ) : null}
       </button>
-      <div className="mt-2 w-full min-w-0 text-center">
+      <div className="min-w-0">
+        <div className="flex items-end gap-4">
+          <span className="title-display text-[88px] leading-[0.8] text-fg sm:text-[128px]">1</span>
+          <Movement track={track} className="mb-2" />
+        </div>
         <Link
           href={`/track/${track.id}`}
           className={cn(
-            "block truncate text-sm font-bold hover:underline sm:text-base",
+            "title-display mt-4 block text-[30px] underline-offset-4 hover:underline sm:text-[40px]",
             current && "text-accent",
           )}
         >
           {track.title}
         </Link>
-        <ArtistLinks artists={track.artists} className="block truncate text-xs text-muted sm:text-sm" />
+        <ArtistLinks artists={track.artists} className="mt-1 block text-[15px] text-fg-2" />
+        {track.listeners || track.plays ? (
+          <p className="mt-2 text-[14px] text-muted">
+            {t("top.listeners", { count: track.listeners || track.plays })}
+          </p>
+        ) : null}
       </div>
-      <div
-        className={cn(
-          "mt-2 flex w-full flex-col items-center justify-start rounded-t-lg pt-2",
-          heights[place],
-        )}
-        style={{
-          background: `linear-gradient(180deg, color-mix(in srgb, ${medal} 34%, transparent), color-mix(in srgb, ${medal} 6%, transparent))`,
-        }}
-      >
-        <span className="font-serif text-2xl font-bold sm:text-4xl" style={{ color: medal }}>
-          {place + 1}
-        </span>
-        <span className="text-[11px] text-fg-2 sm:text-xs">
-          {t("top.listeners", { count: track.listeners || track.plays })}
-        </span>
-        <Movement track={track} />
-      </div>
-    </div>
+    </section>
   );
 }
 
@@ -290,14 +236,7 @@ function Movement({ track, className }: { track: ChartTrack; className?: string 
   const t = useT();
   if (track.isNew)
     return (
-      <span
-        className={cn(
-          "mt-1 rounded bg-accent px-1 text-[9px] font-black tracking-wide text-on-accent",
-          className,
-        )}
-      >
-        {t("top.isNew")}
-      </span>
+      <span className={cn("mt-1 text-[11px] font-semibold text-accent", className)}>{t("top.isNew")}</span>
     );
   if (track.previousRank === null) return null;
   const delta = track.previousRank - track.rank;
@@ -341,11 +280,11 @@ function TopRow({
   return (
     <ContextMenu items={menu}>
       <li
-        className="group grid grid-cols-[32px_48px_minmax(0,1fr)_auto] items-center gap-3 rounded-md px-2 py-1.5 hover:bg-surface-2/70"
+        className="group grid grid-cols-[40px_48px_minmax(0,1fr)_auto] items-center gap-3 border-b border-line/60 px-2 py-2 hover:bg-surface-1"
         onDoubleClick={onPlay}
       >
         <span className="flex flex-col items-center leading-none">
-          <span className="font-serif text-lg font-semibold text-muted tabular-nums">
+          <span className="font-display text-[22px] font-bold text-fg-2 tabular-nums">
             {current && playing ? <Equalizer /> : track.rank}
           </span>
           <Movement track={track} />
@@ -357,7 +296,7 @@ function TopRow({
           aria-label={`${t("common.play")} ${track.title}`}
         >
           <Cover src={track.release?.coverUrl} alt="" size={48} seed={track.id} className="w-12" />
-          <span className="absolute inset-0 hidden items-center justify-center rounded-md bg-black/50 group-hover:flex">
+          <span className="absolute inset-0 hidden items-center justify-center rounded-[3px] bg-black/50 group-hover:flex">
             <Play className="size-4 text-white" fill="currentColor" strokeWidth={0} />
           </span>
         </button>
@@ -370,11 +309,8 @@ function TopRow({
           </Link>
           <ArtistLinks artists={track.artists} className="block truncate text-[13px] text-muted" />
           {/* Смужка — частка слухачів відносно лідера. */}
-          <div className="mt-1 h-1 overflow-hidden rounded-full bg-surface-3">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-accent-lo to-accent"
-              style={{ width: `${Math.max(3, share * 100)}%` }}
-            />
+          <div className="mt-1.5 h-[3px] overflow-hidden bg-surface-3">
+            <div className="h-full bg-fg/35" style={{ width: `${Math.max(3, share * 100)}%` }} />
           </div>
         </div>
         <div className="flex items-center gap-3 text-[13px] text-muted">
@@ -416,14 +352,14 @@ export function ArtistsView() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={t("artists.search")}
-            className="h-10 w-full rounded-full border border-line bg-surface-2/70 pr-3 pl-9 text-sm outline-none focus:border-accent"
+            className="h-10 w-full rounded-md border border-line bg-surface-1 pr-3 pl-9 text-sm outline-none focus:border-fg/60"
           />
         </label>
         <select
           value={sort}
           onChange={(e) => setSort(e.target.value as typeof sort)}
           aria-label={t("catalog.sort")}
-          className="h-10 rounded-full border border-line bg-surface-2/70 px-3 text-sm outline-none focus:border-accent"
+          className="h-10 rounded-md border border-line bg-surface-1 px-3 text-sm outline-none focus:border-fg/60"
         >
           {artistSorts.map((s) => (
             <option key={s} value={s}>
@@ -481,7 +417,7 @@ export function RecommendationsView() {
           </Button>
         </div>
       ) : isLoading ? (
-        <div className="mx-4 h-64 animate-pulse rounded-xl bg-surface-2/60 sm:mx-6" />
+        <div className="mx-4 h-64 skeleton rounded-md sm:mx-6" />
       ) : items.length === 0 ? (
         <p className="px-6 py-16 text-center text-muted">{t("rec.empty")}</p>
       ) : (

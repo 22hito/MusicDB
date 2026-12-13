@@ -29,7 +29,7 @@ export function CommunityView() {
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 pt-4 pb-10 sm:px-6">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="serif-title text-3xl">{t("community.title")}</h1>
+        <h1 className="title-display text-3xl">{t("community.title")}</h1>
         {tab === "threads" ? (
           <Button variant="accent" size="sm" onClick={gate(() => setCreating(true))}>
             <Plus className="size-4" /> {t("community.newThread")}
@@ -50,7 +50,9 @@ export function CommunityView() {
             onClick={() => setTab(k)}
             className={cn(
               "h-8 shrink-0 rounded-full px-3 text-sm font-semibold",
-              tab === k ? "bg-accent text-on-accent" : "bg-surface-2 hover:bg-surface-3",
+              tab === k
+                ? "border border-fg bg-fg text-bg"
+                : "border border-line-strong text-fg-2 hover:text-fg",
             )}
           >
             {label}
@@ -70,7 +72,7 @@ function ThreadList() {
   if (list.isLoading) return <div className="skeleton h-64 rounded-lg" />;
   if (!threads.length) return <p className="py-16 text-center text-muted">{t("common.empty")}</p>;
   return (
-    <ul className="divide-y divide-line overflow-hidden rounded-xl bg-surface-2/60">
+    <ul className="divide-y divide-line overflow-hidden rounded-lg bg-surface-1">
       {threads.map((th) => (
         <li key={th.id}>
           <Link
@@ -147,7 +149,7 @@ function SimilarPeople() {
         <Link
           key={p.user.id}
           href={`/user/${p.user.username ?? p.user.id}`}
-          className="flex items-center gap-4 rounded-xl bg-surface-2 p-4 hover:bg-surface-3"
+          className="flex items-center gap-4 rounded-lg bg-surface-2 p-4 hover:bg-surface-3"
         >
           <Avatar src={p.user.image} name={p.user.name} size={56} />
           <div className="min-w-0">
@@ -238,7 +240,7 @@ export function ThreadView({ id }: { id: string }) {
   const [replyTo, setReplyTo] = useState<Post | null>(null);
   const [busy, setBusy] = useState(false);
 
-  if (isLoading) return <div className="mx-auto mt-6 h-96 max-w-3xl skeleton rounded-xl" />;
+  if (isLoading) return <div className="mx-auto mt-6 h-96 max-w-3xl skeleton rounded-lg" />;
   if (error || !data) return <p className="py-24 text-center text-muted">{t("common.notFound")}</p>;
 
   const refresh = () => invalidate(qc, endpoints.threads.get, endpoints.threads.list);
@@ -263,7 +265,7 @@ export function ThreadView({ id }: { id: string }) {
       <Link href="/community" className="text-sm font-bold text-muted hover:text-fg">
         ← {t("community.title")}
       </Link>
-      <article className="rounded-xl bg-surface-2 p-5">
+      <article className="rounded-lg bg-surface-2 p-5">
         <div className="mb-3 flex items-center gap-3">
           <Avatar src={data.author?.image} name={data.author?.name ?? "?"} size={40} />
           <div className="min-w-0 flex-1">
@@ -284,7 +286,7 @@ export function ThreadView({ id }: { id: string }) {
             </Button>
           ) : null}
         </div>
-        <h1 className="serif-title text-2xl">{data.title}</h1>
+        <h1 className="title-display text-2xl">{data.title}</h1>
         <p className="mt-3 text-[15px] leading-relaxed whitespace-pre-line text-fg/90">{data.body}</p>
         {me && (data.author?.id === me.id || data.viewer?.canModerate) ? (
           <div className="mt-4 flex justify-end">
@@ -306,7 +308,7 @@ export function ThreadView({ id }: { id: string }) {
 
       <ul className="space-y-2">
         {data.posts.map((p) => (
-          <li key={p.id} className="group rounded-xl p-4 hover:bg-surface-2/60">
+          <li key={p.id} className="group rounded-lg p-4 hover:bg-surface-1">
             <div className="flex items-start gap-3">
               <Avatar src={p.author?.image} name={p.author?.name ?? "?"} size={36} />
               <div className="min-w-0 flex-1">
@@ -366,7 +368,7 @@ export function ThreadView({ id }: { id: string }) {
       </ul>
 
       {me && !data.locked ? (
-        <div className="sticky bottom-28 rounded-xl bg-surface-2 p-3 shadow-xl ring-1 ring-line md:bottom-4">
+        <div className="sticky bottom-28 rounded-lg bg-surface-2 p-3 ring-1 ring-line md:bottom-4">
           {replyTo ? (
             <div className="mb-2 flex items-center justify-between rounded-md bg-surface-3 px-3 py-1.5 text-xs text-muted">
               <span className="truncate">

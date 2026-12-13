@@ -1,5 +1,6 @@
 /**
- * Токени дизайну N'Owl — «Nocturne» з першої версії: нічна сова, акцент — бурштин («очі сови»).
+ * Токени дизайну N'Owl — «Нічна полиця»: теплий графіт, як картонний конверт платівки вночі; колір сторінкам дають
+ * обкладинки, а бурштин («очі сови») позначає лише стан — що грає, що активне, головну дію.
  * Палітри задані в OKLCH тими самими формулами, що й у v1 (однакова L — однакова відчутна яскравість),
  * і перераховуються в hex — єдине джерело для сайту (CSS-змінні) і застосунку (React Native не знає oklch).
  *
@@ -86,83 +87,86 @@ export type Palette = {
 export function palette(theme: ThemeName, accent: AccentName = "amber"): Palette {
   const ah = ACCENT_HUES[accent];
   if (theme === "light") {
-    const accentBase = oklch(0.5, 0.115, ah - 18);
+    // Світла тема — нейтральний папір, не кремовий: на білому фоні обкладинки читаються як надруковані.
+    const accentBase = oklch(0.56, 0.13, ah - 8);
     return {
-      bg: oklch(0.968, 0.011, 85),
-      surface1: oklch(0.99, 0.005, 85),
-      surface2: oklch(0.94, 0.013, 85),
-      surface3: oklch(0.915, 0.015, 85),
+      bg: oklch(0.975, 0.002, 80),
+      surface1: oklch(0.955, 0.003, 80),
+      surface2: oklch(0.93, 0.004, 80),
+      surface3: oklch(0.9, 0.005, 80),
       elevated: "#ffffff",
-      overlay: "rgba(40, 34, 56, 0.32)",
-      border: oklch(0.895, 0.014, 85),
-      borderStrong: oklch(0.81, 0.02, 85),
-      text: oklch(0.22, 0.03, 272),
-      text2: oklch(0.37, 0.03, 272),
-      textMuted: oklch(0.49, 0.025, 272),
-      textSubtle: oklch(0.6, 0.02, 272),
+      overlay: "rgba(28, 26, 24, 0.4)",
+      border: oklch(0.89, 0.004, 80),
+      borderStrong: oklch(0.8, 0.006, 80),
+      text: oklch(0.21, 0.008, 60),
+      text2: oklch(0.35, 0.008, 60),
+      textMuted: oklch(0.48, 0.008, 60),
+      textSubtle: oklch(0.6, 0.007, 60),
       accent: accentBase,
-      accentStrong: oklch(0.6, 0.13, ah - 10),
-      accentLo: oklch(0.42, 0.1, ah - 23),
+      accentStrong: oklch(0.64, 0.14, ah - 4),
+      accentLo: oklch(0.46, 0.11, ah - 14),
       onAccent: "#ffffff",
       accentSoft: alpha(accentBase, 0.12),
-      accent2: oklch(0.47, 0.15, 285),
+      accent2: oklch(0.5, 0.06, 240),
       danger: oklch(0.52, 0.17, 25),
       onDanger: "#ffffff",
       success: oklch(0.49, 0.11, 160),
       warning: oklch(0.55, 0.13, 70),
-      info: oklch(0.5, 0.14, 250),
+      info: oklch(0.5, 0.12, 250),
       focus: accentBase,
     };
   }
   if (theme === "gray") {
-    const accentBase = oklch(0.9, 0.1, ah + 6);
+    // «Сутінки» — сірий графіт без синяви.
+    const accentBase = oklch(0.86, 0.12, ah + 4);
     return {
-      bg: oklch(0.415, 0.018, 265),
-      surface1: oklch(0.455, 0.019, 265),
-      surface2: oklch(0.5, 0.02, 265),
-      surface3: oklch(0.53, 0.021, 265),
-      elevated: oklch(0.52, 0.02, 265),
-      overlay: "rgba(20, 22, 34, 0.5)",
-      border: oklch(0.54, 0.02, 265),
-      borderStrong: oklch(0.62, 0.022, 265),
-      text: oklch(0.99, 0.004, 85),
-      text2: oklch(0.94, 0.01, 265),
-      textMuted: oklch(0.89, 0.014, 265),
-      textSubtle: oklch(0.8, 0.014, 265),
+      bg: oklch(0.36, 0.005, 60),
+      surface1: oklch(0.39, 0.005, 60),
+      surface2: oklch(0.43, 0.006, 60),
+      surface3: oklch(0.47, 0.006, 60),
+      elevated: oklch(0.42, 0.006, 60),
+      overlay: "rgba(16, 15, 14, 0.55)",
+      border: oklch(0.47, 0.006, 60),
+      borderStrong: oklch(0.56, 0.007, 60),
+      text: oklch(0.97, 0.006, 80),
+      text2: oklch(0.91, 0.006, 70),
+      textMuted: oklch(0.83, 0.007, 70),
+      textSubtle: oklch(0.74, 0.007, 70),
       accent: accentBase,
-      accentStrong: oklch(0.94, 0.075, ah + 10),
-      accentLo: oklch(0.82, 0.12, ah - 2),
+      accentStrong: oklch(0.91, 0.09, ah + 8),
+      accentLo: oklch(0.76, 0.13, ah - 4),
       onAccent: oklch(0.22, 0.03, ah - 18),
       accentSoft: alpha(accentBase, 0.16),
-      accent2: oklch(0.9, 0.07, 290),
-      danger: oklch(0.89, 0.07, 22),
+      accent2: oklch(0.84, 0.05, 240),
+      danger: oklch(0.86, 0.08, 22),
       onDanger: oklch(0.22, 0.04, 22),
-      success: oklch(0.92, 0.09, 160),
-      warning: oklch(0.9, 0.1, 80),
-      info: oklch(0.88, 0.07, 250),
+      success: oklch(0.88, 0.1, 160),
+      warning: oklch(0.88, 0.11, 80),
+      info: oklch(0.85, 0.07, 250),
       focus: accentBase,
     };
   }
-  const accentBase = oklch(0.82, 0.12, ah);
+  // «Опівніч» — теплий графіт (не синювато-чорний): як внутрішній бік картонного конверта.
+  const accentBase = oklch(0.8, 0.135, ah);
   return {
-    bg: oklch(0.155, 0.018, 272),
-    surface1: oklch(0.19, 0.02, 272),
-    surface2: oklch(0.235, 0.022, 272),
-    surface3: oklch(0.27, 0.022, 272),
-    elevated: oklch(0.25, 0.022, 272),
-    overlay: "rgba(8, 9, 20, 0.62)",
-    border: oklch(0.29, 0.022, 272),
-    borderStrong: oklch(0.37, 0.024, 272),
-    text: oklch(0.95, 0.008, 85),
-    text2: oklch(0.82, 0.014, 270),
-    textMuted: oklch(0.68, 0.02, 270),
-    textSubtle: oklch(0.55, 0.02, 270),
+    bg: oklch(0.2, 0.005, 60),
+    surface1: oklch(0.225, 0.005, 60),
+    surface2: oklch(0.262, 0.006, 60),
+    surface3: oklch(0.3, 0.007, 60),
+    elevated: oklch(0.262, 0.006, 60),
+    overlay: "rgba(10, 9, 8, 0.66)",
+    border: oklch(0.3, 0.007, 60),
+    borderStrong: oklch(0.39, 0.008, 60),
+    text: oklch(0.945, 0.01, 80),
+    text2: oklch(0.84, 0.009, 75),
+    textMuted: oklch(0.69, 0.01, 70),
+    textSubtle: oklch(0.56, 0.01, 70),
     accent: accentBase,
-    accentStrong: oklch(0.88, 0.1, ah + 6),
-    accentLo: oklch(0.7, 0.13, ah - 10),
+    accentStrong: oklch(0.87, 0.11, ah + 6),
+    accentLo: oklch(0.68, 0.13, ah - 10),
     onAccent: oklch(0.2, 0.03, ah - 18),
     accentSoft: alpha(accentBase, 0.14),
-    accent2: oklch(0.76, 0.11, 290),
+    accent2: oklch(0.74, 0.05, 240),
     danger: oklch(0.72, 0.15, 22),
     onDanger: oklch(0.2, 0.03, 22),
     success: oklch(0.78, 0.13, 160),
@@ -218,13 +222,14 @@ export const space = {
   16: 64,
 } as const;
 
-export const radius = { xs: 4, sm: 8, md: 12, lg: 18, xl: 22, xxl: 28, full: 999 } as const;
+/** Радіуси за роллю: обкладинки — майже прямі, як картонні конверти; кнопки й поля — помірні. */
+export const radius = { xs: 3, sm: 6, md: 8, lg: 10, xl: 12, xxl: 14, full: 999 } as const;
 
 export const font = {
   family: {
-    sans: "Inter",
-    /** Заголовки, логотип, великі числа — фірмовий серифний шрифт v1. */
-    serif: "Playfair Display",
+    /** Fixel (MacPaw, Київ; OFL): Text — інтерфейс, Display — заголовки й великі числа. */
+    sans: "Fixel Text",
+    display: "Fixel Display",
   },
 } as const;
 
@@ -252,7 +257,8 @@ function vars(p: Palette) {
   const base = Object.entries(p)
     .map(([k, v]) => `--n-${kebab(k)}:${v};`)
     .join("");
-  return `${base}--n-accent-grad:linear-gradient(135deg,${p.accentStrong},${p.accent} 55%,${p.accentLo});`;
+  // Колишній градієнт кнопок — тепер суцільний колір (змінну лишено для сумісності зі збереженими стилями).
+  return `${base}--n-accent-grad:${p.accent};`;
 }
 
 /**

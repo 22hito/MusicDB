@@ -193,7 +193,7 @@ export function Tournament({
       <header className="relative z-10 flex items-center gap-2 border-b border-line/60 px-4 py-3 sm:gap-3 sm:px-6">
         <div className="min-w-0 flex-1">
           <div className="truncate text-xs text-muted">{title}</div>
-          <div className="truncate font-serif text-lg font-semibold sm:text-xl">
+          <div className="truncate font-display text-lg font-semibold sm:text-xl">
             {champion ? t("battle.champion") : roundTitle(state.round.length, state.match + 1)}
           </div>
           <div className="mt-1.5 flex items-center gap-3">
@@ -201,7 +201,7 @@ export function Tournament({
               <div
                 className={cn(
                   "h-full rounded-full transition-[width] duration-500 ease-[var(--ease-out-expo)]",
-                  champion ? "bg-success" : "bg-gradient-to-r from-accent-lo to-accent",
+                  champion ? "bg-success" : "bg-accent",
                 )}
                 style={{ width: `${(played / (size - 1)) * 100}%` }}
               />
@@ -224,7 +224,7 @@ export function Tournament({
               title={t("battle.chorusHint")}
               className={cn(
                 "inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold transition-colors",
-                chorus ? "border-accent bg-accent-soft text-accent" : "border-line text-muted hover:text-fg",
+                chorus ? "border-fg bg-fg text-bg" : "border-line text-muted hover:text-fg",
               )}
             >
               <SkipForward className="size-4" />{" "}
@@ -271,14 +271,14 @@ export function Tournament({
                 <div key={`${side}-${track.id}-${played}`} className="contents">
                   {side === 1 ? (
                     <div className="flex flex-row items-center justify-center gap-3 md:flex-col">
-                      <span className="flex size-14 items-center justify-center rounded-full border border-line bg-surface-2 font-serif text-xl font-bold text-accent shadow-lg">
+                      <span className="flex size-14 items-center justify-center rounded-full border border-line bg-surface-2 font-display text-xl font-bold text-accent">
                         {t("battle.vs")}
                       </span>
                       <button
                         type="button"
                         onClick={coin}
                         title={t("battle.coinHint")}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2/80 px-3 py-1.5 text-xs font-semibold text-muted transition-colors hover:border-accent hover:text-accent"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-1 px-3 py-1.5 text-xs font-semibold text-muted transition-colors hover:border-accent hover:text-accent"
                       >
                         <Coins className="size-3.5" /> {t("battle.coin")}
                       </button>
@@ -392,7 +392,7 @@ function BattleSide({
   return (
     <article
       className={cn(
-        "flex min-w-0 animate-rise flex-col gap-3 rounded-xl border border-line bg-surface-1/80 p-3 shadow-xl shadow-black/30 backdrop-blur transition-[transform,opacity,border-color,box-shadow] duration-300 sm:p-4",
+        "flex min-w-0 flex-col gap-3 rounded-lg border border-line bg-surface-1/80 p-3 transition-[transform,opacity,border-color,box-shadow] duration-300 sm:p-4",
         flash === "win" &&
           "scale-[1.02] border-accent shadow-[0_0_0_1px_var(--n-accent),0_20px_50px_-20px_var(--n-accent)]",
         flash === "lose" && "scale-[0.96] opacity-35",
@@ -576,7 +576,7 @@ function AudioSide({
       <button
         type="button"
         onClick={() => (time.paused ? controlRef.current?.play() : controlRef.current?.pause())}
-        className="accent-grad relative flex size-16 items-center justify-center rounded-full shadow-xl transition-transform hover:scale-105 active:scale-95"
+        className="accent-grad relative flex size-16 items-center justify-center rounded-full transition-transform"
         aria-label={time.paused ? "play" : "pause"}
       >
         {time.paused ? (
@@ -645,14 +645,14 @@ function Champion({
       <div className="relative mx-auto max-w-5xl px-4 py-8 sm:px-6">
         <div className="relative flex flex-col items-center text-center">
           <Confetti count={60} top="38%" />
-          <div className="relative animate-pop">
+          <div className="relative">
             <Crown
               className="absolute -top-7 left-1/2 size-9 -translate-x-1/2 drop-shadow"
               style={{ color: MEDALS[0] }}
               fill="currentColor"
             />
             <div
-              className="size-44 overflow-hidden rounded-xl shadow-2xl ring-4 sm:size-56"
+              className="size-44 overflow-hidden rounded-lg ring-4 sm:size-56"
               style={{ ["--tw-ring-color" as string]: MEDALS[0] }}
             >
               {cover ? (
@@ -664,10 +664,8 @@ function Champion({
               )}
             </div>
           </div>
-          <span className="mt-5 text-xs font-bold tracking-[0.12em] text-accent uppercase">
-            {t("battle.champion")}
-          </span>
-          <h2 className="serif-title mt-1 text-3xl sm:text-4xl">{champion.title}</h2>
+          <span className="mt-5 text-xs font-bold text-accent">{t("battle.champion")}</span>
+          <h2 className="title-display mt-1 text-3xl sm:text-4xl">{champion.title}</h2>
           <p className="mt-1 text-muted">{champion.artists.map((a) => a.name).join(", ")}</p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             <Button size="lg" onClick={onListen}>
@@ -701,7 +699,7 @@ function Champion({
           ].map(({ n, label, note }, i) => (
             <div
               key={label}
-              className="animate-rise rounded-lg border border-line bg-surface-2/60 p-3 text-center"
+              className=" rounded-lg border border-line bg-surface-1 p-3 text-center"
               style={{ animationDelay: `${150 + i * 60}ms` }}
             >
               <div className="stat-num text-3xl">{n}</div>
@@ -713,12 +711,12 @@ function Champion({
 
         <div className="mt-8 grid gap-6 lg:grid-cols-2">
           <section>
-            <h3 className="serif-title mb-3 text-xl">{t("battle.path")}</h3>
+            <h3 className="title-display mb-3 text-xl">{t("battle.path")}</h3>
             <ol className="relative space-y-3 border-l border-line pl-5">
               {path.map((m, i) => (
                 <li
                   key={`${m.size}-${m.loser.id}`}
-                  className="relative animate-rise"
+                  className="relative"
                   style={{ animationDelay: `${i * 70}ms` }}
                 >
                   <span
@@ -727,7 +725,7 @@ function Champion({
                       m.size === 2 ? "bg-accent" : "bg-line-strong",
                     )}
                   />
-                  <span className="text-[11px] font-bold tracking-wide text-accent uppercase">
+                  <span className="text-[11px] font-bold tracking-wide text-accent">
                     {roundTitle(m.size)}
                   </span>
                   <div className="mt-1 flex items-center gap-3">
@@ -745,7 +743,7 @@ function Champion({
           </section>
           {places.second ? (
             <section>
-              <h3 className="serif-title mb-3 text-xl">{t("battle.podium")}</h3>
+              <h3 className="title-display mb-3 text-xl">{t("battle.podium")}</h3>
               <div className="grid grid-cols-3 items-end gap-2">
                 <PodiumCol place={2} tracks={[places.second]} thumbOf={thumbOf} />
                 <PodiumCol place={1} tracks={[champion]} thumbOf={thumbOf} />
@@ -788,10 +786,7 @@ function PodiumCol({
   const medal = MEDALS[place - 1]!;
   const height = { 1: "h-28", 2: "h-20", 3: "h-14" }[place];
   return (
-    <div
-      className="flex min-w-0 animate-rise flex-col items-center gap-2"
-      style={{ animationDelay: `${place * 90}ms` }}
-    >
+    <div className="flex min-w-0 flex-col items-center gap-2" style={{ animationDelay: `${place * 90}ms` }}>
       <div className="flex -space-x-3">
         {tracks.map((x) => (
           <div
@@ -817,7 +812,7 @@ function PodiumCol({
           background: `linear-gradient(180deg, color-mix(in srgb, ${medal} 34%, transparent), transparent)`,
         }}
       >
-        <span className="font-serif text-3xl font-bold" style={{ color: medal }}>
+        <span className="font-display text-3xl font-bold" style={{ color: medal }}>
           {place}
         </span>
       </div>

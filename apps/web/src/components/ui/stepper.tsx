@@ -50,10 +50,7 @@ export function NumStepper({
 
   return (
     <span
-      className={cn(
-        "inline-flex h-9 items-center rounded-full border border-line bg-surface-2/70",
-        className,
-      )}
+      className={cn("inline-flex h-9 items-center rounded-full border border-line bg-surface-1", className)}
     >
       <button
         type="button"

@@ -43,7 +43,7 @@ export function PlayCommonButton({
         .playContext(
           res.items,
           0,
-          { type: "profile", id: userId, name: `${t("taste.playCommon")} · ${name}` },
+          { type: "profile", id: userId, name: `${t("taste.playCommon")}: ${name}` },
           { shuffle: true },
         );
     } finally {

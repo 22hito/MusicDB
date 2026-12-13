@@ -57,7 +57,7 @@ export function NotificationsView() {
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 pt-4 sm:px-6">
       <div className="flex items-center justify-between">
-        <h1 className="serif-title text-3xl">{t("notifications.title")}</h1>
+        <h1 className="title-display text-3xl">{t("notifications.title")}</h1>
         {items.some((n) => !n.read) ? (
           <Button
             variant="ghost"

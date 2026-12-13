@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!r) return {};
   const t = await getT();
   const by = r.artists.map((a) => a.name).join(", ");
-  const description = `${t(`release.${r.type}`)} · ${by}${r.releaseDate ? ` · ${r.releaseDate.slice(0, 4)}` : ""} · ${t("release.songs", { count: r.tracks.length })}`;
+  const description = `${t(`release.${r.type}`)}, ${by}${r.releaseDate ? `, ${r.releaseDate.slice(0, 4)}` : ""}, ${t("release.songs", { count: r.tracks.length })}`;
   return {
     title: `${r.title} — ${by}`,
     description,

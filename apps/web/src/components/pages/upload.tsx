@@ -32,12 +32,12 @@ export function UploadView() {
   return (
     <div className="mx-auto max-w-3xl space-y-8 px-4 pt-4 pb-10 sm:px-6">
       <div>
-        <h1 className="serif-title text-3xl">
+        <h1 className="title-display text-3xl">
           {mode === "community" ? t("upload.title") : t("upload.catalogRequest")}
         </h1>
         <p className="mt-1 text-muted">{t("upload.subtitle")}</p>
       </div>
-      <div className="grid grid-cols-2 gap-1 rounded-2xl border border-line bg-surface-2/70 p-1 sm:inline-grid">
+      <div className="grid grid-cols-2 gap-1 rounded-lg border border-line bg-surface-1 p-1 sm:inline-grid">
         {(["community", "catalog"] as Mode[]).map((m) => (
           <button
             key={m}
@@ -46,8 +46,8 @@ export function UploadView() {
             aria-selected={mode === m}
             onClick={() => setMode(m)}
             className={cn(
-              "min-h-9 rounded-xl px-3 py-1.5 text-[13px] leading-tight font-semibold transition-colors",
-              mode === m ? "bg-accent text-on-accent" : "text-muted hover:text-fg",
+              "min-h-9 rounded-lg px-3 py-1.5 text-[13px] leading-tight font-semibold transition-colors",
+              mode === m ? "bg-fg text-bg" : "text-muted hover:text-fg",
             )}
           >
             {m === "community" ? t("upload.title") : t("upload.catalogRequest")}
@@ -195,7 +195,7 @@ function SubmissionForm({ mode }: { mode: Mode }) {
           onDragLeave={() => setDragging(false)}
           onDrop={onDrop}
           className={cn(
-            "flex w-full flex-col items-center gap-3 rounded-xl border-2 border-dashed border-line-strong p-10 text-center transition-colors hover:border-fg/60",
+            "flex w-full flex-col items-center gap-3 rounded-lg border-2 border-dashed border-line-strong p-10 text-center transition-colors hover:border-fg/60",
             dragging && "border-accent bg-accent-soft",
           )}
         >
@@ -233,7 +233,7 @@ function SubmissionForm({ mode }: { mode: Mode }) {
               <CloudUpload className="size-10 text-muted" />
               <span className="font-bold">{t("upload.chooseFile")}</span>
               <span className="text-sm text-muted">
-                {t("upload.dropHere")} · {t("upload.formats")}
+                {t("upload.dropHere")}, {t("upload.formats")}
               </span>
             </>
           )}
@@ -353,7 +353,7 @@ function MySubmissions() {
   };
   return (
     <section className="space-y-3 border-t border-line pt-8">
-      <h2 className="serif-title text-xl">{t("admin.submissions")}</h2>
+      <h2 className="title-display text-xl">{t("admin.submissions")}</h2>
       <ul className="space-y-2">
         {items.map((s) => (
           <li key={s.id} className="flex items-center gap-3 rounded-lg bg-surface-2 p-3">

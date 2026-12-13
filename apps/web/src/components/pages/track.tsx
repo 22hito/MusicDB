@@ -112,7 +112,7 @@ export function TrackView({ id, initial }: { id: string; initial: TrackDetail })
           <div className="space-y-10">
             {FEATURES.lyrics ? (
               <section>
-                <h2 className="serif-title mb-4 text-[24px]">{t("track.lyrics")}</h2>
+                <h2 className="title-display mb-4 text-[24px]">{t("track.lyrics")}</h2>
                 {data.hasLyrics ? (
                   lyrics.data ? (
                     <p className="max-w-2xl text-lg leading-relaxed font-semibold whitespace-pre-line text-fg/85">
@@ -226,8 +226,8 @@ function Ratings({ trackId, myRating }: { trackId: string; myRating: number | nu
 
   return (
     <section>
-      <h2 className="serif-title mb-4 text-[24px]">{t("track.reviews")}</h2>
-      <div className="flex flex-wrap items-end gap-8 rounded-xl bg-surface-2 p-5">
+      <h2 className="title-display mb-4 text-[24px]">{t("track.reviews")}</h2>
+      <div className="flex flex-wrap items-end gap-8 rounded-lg bg-surface-2 p-5">
         <div>
           <div className="text-5xl font-black tracking-tight">{summary?.average ?? "—"}</div>
           <div className="mt-1 text-sm text-muted">{summary?.count ?? 0} ★</div>
@@ -252,7 +252,7 @@ function Ratings({ trackId, myRating }: { trackId: string; myRating: number | nu
         )}
       </div>
       {editing ? (
-        <div className="mt-4 space-y-3 rounded-xl bg-surface-2 p-5">
+        <div className="mt-4 space-y-3 rounded-lg bg-surface-2 p-5">
           <div className="flex items-center gap-4">
             <input
               type="range"
@@ -281,7 +281,7 @@ function Ratings({ trackId, myRating }: { trackId: string; myRating: number | nu
       ) : null}
       <ul className="mt-4 space-y-3">
         {items.map((r) => (
-          <li key={r.user.id} className="flex gap-3 rounded-lg p-3 hover:bg-surface-2/60">
+          <li key={r.user.id} className="flex gap-3 rounded-lg p-3 hover:bg-surface-1">
             <Avatar src={r.user.image} name={r.user.name} size={36} />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 text-sm">

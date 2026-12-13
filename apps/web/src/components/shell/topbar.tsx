@@ -67,8 +67,8 @@ export function TopBar({ scrolled }: { scrolled: boolean }) {
   return (
     <div
       className={cn(
-        "app-topbar flex h-16 items-center gap-3 px-4 transition-colors duration-300 sm:px-6",
-        scrolled && "bg-bg/80 backdrop-blur-md",
+        "app-topbar flex h-16 items-center gap-3 border-b px-4 transition-colors duration-150 sm:px-6",
+        scrolled ? "border-line bg-bg" : "border-transparent",
       )}
     >
       {/* На телефоні логотип — тут; на комп'ютері він у бічній панелі. */}
@@ -78,7 +78,7 @@ export function TopBar({ scrolled }: { scrolled: boolean }) {
 
       <div className="flex w-full max-w-[460px] items-center gap-2">
         <form onSubmit={onSubmit} role="search" className="group relative flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3.5 z-10 size-[18px] -translate-y-1/2 text-subtle group-focus-within:text-accent" />
+          <Search className="pointer-events-none absolute top-1/2 left-3 z-10 size-[18px] -translate-y-1/2 text-subtle group-focus-within:text-fg" />
           <input
             ref={inputRef}
             value={q}
@@ -86,10 +86,10 @@ export function TopBar({ scrolled }: { scrolled: boolean }) {
             onFocus={() => pathname !== "/search" && router.prefetch("/search")}
             placeholder={touch ? t("common.search") : t("search.placeholder")}
             aria-label={t("common.search")}
-            className="h-11 w-full rounded-xl border border-line/80 bg-surface-1/70 pr-16 pl-11 text-[14.5px] text-fg backdrop-blur transition-colors outline-none placeholder:text-subtle max-sm:pr-10 hover:border-line-strong focus:border-accent focus:bg-surface-1"
+            className="h-10 w-full rounded-md border border-line bg-surface-1 pr-16 pl-10 text-[14.5px] text-fg transition-colors outline-none placeholder:text-subtle max-sm:pr-10 hover:border-line-strong focus:border-fg/60"
           />
           {!q ? (
-            <kbd className="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded-md border border-line px-1.5 py-0.5 font-sans text-[10px] text-subtle sm:block">
+            <kbd className="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded-[3px] border border-line px-1.5 py-0.5 font-sans text-[11px] text-subtle sm:block">
               Ctrl K
             </kbd>
           ) : null}
@@ -152,7 +152,7 @@ export function TopBar({ scrolled }: { scrolled: boolean }) {
                 <button
                   type="button"
                   aria-label={me.name}
-                  className="ml-1 rounded-full bg-surface-2 p-1 transition hover:scale-105"
+                  className="ml-1 rounded-full p-0.5 ring-1 ring-line transition-shadow hover:ring-line-strong"
                 >
                   <Avatar src={me.image} name={me.name} size={32} />
                 </button>
@@ -190,7 +190,7 @@ function BadgeLink({
       href={href}
       aria-label={count ? `${label} (${count})` : label}
       title={label}
-      className="relative inline-flex size-10 items-center justify-center rounded-full text-muted transition hover:scale-105 hover:text-fg"
+      className="relative inline-flex size-10 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-fg"
     >
       {children}
       {count > 0 ? (

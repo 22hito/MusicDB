@@ -47,7 +47,7 @@ function Frame({
       viewport={{ once: true, amount: 0.35 }}
       transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
       className={cn(
-        "relative isolate overflow-hidden rounded-3xl border border-line bg-surface-1/80 px-6 py-10 sm:px-10 sm:py-14",
+        "relative isolate overflow-hidden rounded-lg border border-line bg-surface-1/80 px-6 py-10 sm:px-10 sm:py-14",
         className,
       )}
     >
@@ -59,7 +59,7 @@ function Frame({
         )}
       />
       {kicker ? (
-        <div className="mb-5 flex items-center gap-3 text-xs font-bold tracking-[0.2em] text-accent uppercase">
+        <div className="mb-5 flex items-center gap-3 text-xs font-bold text-accent">
           <span className="h-[3px] w-8 rounded-full bg-accent" />
           {kicker}
         </div>
@@ -92,11 +92,11 @@ export function RecapView({ year }: { year: number }) {
 
   const header = (
     <header className="relative px-4 pt-6 pb-8 sm:px-6">
-      <div className="mb-4 flex items-center gap-3 text-xs font-bold tracking-[0.2em] text-accent uppercase">
+      <div className="mb-4 flex items-center gap-3 text-xs font-bold text-accent">
         <span className="h-[3px] w-8 rounded-full bg-accent" />
         {t("recap.kicker")}
       </div>
-      <h1 className="serif-title text-[40px] leading-[1.05] sm:text-[56px]">
+      <h1 className="title-display text-[40px] leading-[1.05] sm:text-[56px]">
         {t("recap.title", { year: String(year) })}
       </h1>
       <p className="mt-3 max-w-xl text-[15px] text-muted">{t("recap.sub")}</p>
@@ -123,8 +123,8 @@ export function RecapView({ year }: { year: number }) {
       <div className="pb-10">
         {header}
         <div className="space-y-4 px-4 sm:px-6">
-          <div className="skeleton h-72 rounded-3xl" />
-          <div className="skeleton h-72 rounded-3xl" />
+          <div className="skeleton h-72 rounded-lg" />
+          <div className="skeleton h-72 rounded-lg" />
         </div>
       </div>
     );
@@ -225,7 +225,7 @@ export function RecapView({ year }: { year: number }) {
               <div className="min-w-0">
                 <Link
                   href={`/track/${r.firstTrack.track.id}`}
-                  className="serif-title block truncate text-2xl hover:underline sm:text-3xl"
+                  className="title-display block truncate text-2xl hover:underline sm:text-3xl"
                 >
                   {r.firstTrack.track.title}
                 </Link>
@@ -243,7 +243,10 @@ export function RecapView({ year }: { year: number }) {
               <Link href={`/artist/${top.artist.slug}`} className="rounded-full p-1.5 ring-2 ring-accent">
                 <Avatar src={top.artist.imageUrl} name={top.artist.name} size={168} />
               </Link>
-              <Link href={`/artist/${top.artist.slug}`} className="serif-title mt-5 text-4xl hover:underline">
+              <Link
+                href={`/artist/${top.artist.slug}`}
+                className="title-display mt-5 text-4xl hover:underline"
+              >
                 {top.artist.name}
               </Link>
               <p className="mt-2 text-muted">
@@ -258,9 +261,9 @@ export function RecapView({ year }: { year: number }) {
                     <li key={artist.id}>
                       <Link
                         href={`/artist/${artist.slug}`}
-                        className="flex items-center gap-2 rounded-xl p-2 transition-colors hover:bg-surface-2"
+                        className="flex items-center gap-2 rounded-lg p-2 transition-colors hover:bg-surface-2"
                       >
-                        <span className="w-4 font-serif text-sm text-muted">{i + 2}</span>
+                        <span className="w-4 font-display text-sm text-muted">{i + 2}</span>
                         <Avatar src={artist.imageUrl} name={artist.name} size={36} />
                         <span className="min-w-0">
                           <span className="block truncate text-sm font-medium">{artist.name}</span>
@@ -284,9 +287,9 @@ export function RecapView({ year }: { year: number }) {
               {r.topTracks.map(({ track, plays }, i) => (
                 <li
                   key={track.id}
-                  className="group flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-surface-2"
+                  className="group flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-surface-2"
                 >
-                  <span className="w-6 text-right font-serif text-2xl text-accent">{i + 1}</span>
+                  <span className="w-6 text-right font-display text-2xl text-accent">{i + 1}</span>
                   <button
                     type="button"
                     className="relative shrink-0"
@@ -324,7 +327,7 @@ export function RecapView({ year }: { year: number }) {
                 <Link
                   key={genre.id}
                   href={`/genre/${genre.slug}`}
-                  className={cn("serif-title hover:text-accent", i === 0 ? "text-accent" : "text-fg")}
+                  className={cn("title-display hover:text-accent", i === 0 ? "text-accent" : "text-fg")}
                   style={{ fontSize: `${18 + (plays / r.topGenres[0]!.plays) * 30}px` }}
                 >
                   {genre.name}
@@ -355,7 +358,7 @@ export function RecapView({ year }: { year: number }) {
                   className={cn("w-full rounded-t-md", m === peakMonth ? "bg-accent" : "bg-surface-3")}
                   title={`${monthName(m)}: ${min}`}
                 />
-                <span className="text-[10px] text-subtle uppercase">{monthName(m).slice(0, 3)}</span>
+                <span className="text-[10px] text-subtle">{monthName(m).slice(0, 3)}</span>
               </div>
             ))}
           </div>
@@ -390,7 +393,7 @@ export function RecapView({ year }: { year: number }) {
               <Sparkles className="size-9" />
             )}
           </div>
-          <h2 className="serif-title text-4xl sm:text-5xl">{t(`recap.personas.${r.persona}`)}</h2>
+          <h2 className="title-display text-4xl sm:text-5xl">{t(`recap.personas.${r.persona}`)}</h2>
           <p className="mx-auto mt-4 max-w-md text-muted">
             {t(`recap.personaText.${r.persona}`, { value: r.personaValue })}
           </p>
@@ -412,7 +415,7 @@ export function RecapView({ year }: { year: number }) {
 
 function Stat({ value, label }: { value: number; label: string }) {
   return (
-    <div className="rounded-2xl border border-line bg-surface-2/50 px-5 py-4">
+    <div className="rounded-lg border border-line bg-surface-2/50 px-5 py-4">
       <div className="stat-num text-5xl text-accent">
         <CountUp value={value} />
       </div>

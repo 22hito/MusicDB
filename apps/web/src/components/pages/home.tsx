@@ -1,7 +1,7 @@
 "use client";
-import { endpoints, type HomeFeed, type Shelf } from "@musicdb/contracts/client";
+import { endpoints, type HomeFeed } from "@musicdb/contracts/client";
 import { useEndpoint, useLibrary, useMe } from "@musicdb/sdk/react";
-import { CalendarHeart, Heart } from "lucide-react";
+import { Heart } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useSyncExternalStore } from "react";
 import { QuickTile, ShelfView } from "@/components/music/cards";
@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { Cover } from "@/components/ui/cover";
 import { HlText } from "@/components/ui/heading";
 import { api } from "@/lib/api";
-import { useDominantColor } from "@/lib/color";
 import { useT } from "@/lib/i18n";
 import { playerStore } from "@/player/store";
 
@@ -78,26 +77,13 @@ export function HomeView({ initial }: { initial?: HomeFeed }) {
     return tiles.slice(0, 7);
   }, [library]);
 
-  const firstCover = useMemo(() => {
-    const shelf = data?.shelves.find((s): s is Extract<Shelf, { kind: "tracks" }> => s.kind === "tracks");
-    return shelf?.items[0]?.release?.coverUrl ?? null;
-  }, [data]);
-  const color = useDominantColor(firstCover, "home");
-
   return (
     <div className="relative">
-      <div
-        className="pointer-events-none absolute inset-x-0 -top-16 h-80 opacity-60 transition-[background] duration-1000"
-        style={{
-          background: `linear-gradient(180deg, color-mix(in srgb, ${color} 70%, transparent), transparent)`,
-        }}
-        aria-hidden
-      />
-      <div className="relative space-y-8 px-4 pt-4 sm:px-6">
+      <div className="relative space-y-10 px-4 pt-6 sm:px-6 sm:pt-8">
         {!me.isLoading && !me.data ? (
           <Welcome />
         ) : (
-          <h1 className="serif-title text-2xl sm:text-[32px]">
+          <h1 className="title-display text-[34px] sm:text-[52px]">
             {/* Привітання залежить від годинника пристрою — на сервері його не знаємо, тож до гідрації порожньо. */}
             {greeting ? <HlText text={t(greeting)} /> : "\u00a0"}
           </h1>
@@ -106,29 +92,28 @@ export function HomeView({ initial }: { initial?: HomeFeed }) {
         {me.data && recapYear ? (
           <Link
             href={`/recap/${recapYear}`}
-            className="group relative flex items-center gap-4 overflow-hidden rounded-2xl border border-accent/40 bg-accent-soft px-5 py-4 transition-colors hover:border-accent"
+            className="group flex flex-wrap items-center gap-x-6 gap-y-2 border-y border-line py-4"
           >
-            <CalendarHeart className="size-8 shrink-0 text-accent" />
             <span className="min-w-0 flex-1">
-              <span className="serif-title block text-lg sm:text-xl">
+              <span className="title-display block text-[22px] sm:text-[26px]">
                 {t("recap.banner", { year: String(recapYear) })}
               </span>
-              <span className="block text-sm text-muted">{t("explore.recapSub")}</span>
+              <span className="block text-[14px] text-muted">{t("explore.recapSub")}</span>
             </span>
-            <span className="hidden rounded-full bg-accent px-4 py-1.5 text-sm font-bold text-on-accent transition-transform group-hover:scale-105 sm:block">
+            <span className="text-[14.5px] font-semibold text-accent underline-offset-4 group-hover:underline">
               {t("recap.bannerCta")}
             </span>
           </Link>
         ) : null}
 
         {me.data ? (
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
             <QuickTile
               href="/collection/tracks"
               title={t("nav.likedSongs")}
               cover={
-                <div className="accent-grad flex size-full items-center justify-center">
-                  <Heart className="size-4" fill="currentColor" />
+                <div className="flex size-full items-center justify-center bg-surface-3 text-accent">
+                  <Heart className="size-5" fill="currentColor" strokeWidth={0} />
                 </div>
               }
             />
@@ -174,12 +159,12 @@ export function HomeView({ initial }: { initial?: HomeFeed }) {
 function Welcome() {
   const t = useT();
   return (
-    <section className="relative overflow-hidden rounded-xl bg-gradient-to-br from-accent/30 via-surface-2 to-surface-1 p-6 sm:p-10">
-      <div className="max-w-xl">
-        <h1 className="serif-title text-3xl text-balance sm:text-5xl">
+    <section className="max-w-3xl py-2">
+      <div>
+        <h1 className="title-display text-[40px] text-balance sm:text-[64px]">
           <HlText text={t("home.welcomeTitle")} />
         </h1>
-        <p className="mt-3 text-[15px] text-muted sm:text-lg">{t("home.welcomeText")}</p>
+        <p className="mt-4 max-w-[52ch] text-[16px] text-fg-2 sm:text-lg">{t("home.welcomeText")}</p>
         <div className="mt-6 flex flex-wrap gap-3">
           <Button variant="accent" size="lg" asChild>
             <Link href="/signup">{t("common.signUp")}</Link>
@@ -189,7 +174,6 @@ function Welcome() {
           </Button>
         </div>
       </div>
-      <div className="pointer-events-none absolute -right-10 -bottom-16 hidden size-72 rounded-full bg-accent/20 blur-3xl sm:block" />
     </section>
   );
 }

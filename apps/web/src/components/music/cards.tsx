@@ -6,7 +6,6 @@ import Link from "next/link";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Cover } from "@/components/ui/cover";
 import { ContextMenu } from "@/components/ui/menu";
-import { Vinyl } from "@/components/ui/vinyl";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n";
@@ -17,9 +16,9 @@ import { useTrackMenu } from "./track-actions";
 type CardKind = "record" | "stack" | "person";
 
 /**
- * Картка N'Owl. Без «підсвіченої плашки»: обкладинка — головна. Для альбомів і треків з-під конверта
- * висувається платівка (а якщо це зараз грає — вона висунута й обертається); плейлисти лежать «стосом»;
- * виконавці — у кільці. Кнопка відтворення — по центру обкладинки.
+ * Картка N'Owl: обкладинка й підпис під нею, нічого зайвого — як конверт на полиці магазину.
+ * Кнопка відтворення з'являється в куті обкладинки при наведенні (і лишається, поки це грає).
+ * Виконавці — круглі фото.
  */
 function CardShell({
   href,
@@ -29,7 +28,6 @@ function CardShell({
   play,
   active,
   kind = "record",
-  disc,
 }: {
   href: string;
   cover: ReactNode;
@@ -40,87 +38,39 @@ function CardShell({
   kind?: CardKind;
   disc?: { src: string | null | undefined; seed: string };
 }) {
-  const playing = useIsAnyPlaying() && !!active;
   return (
     <Link
       href={href}
-      className="group relative flex min-w-0 flex-col gap-2.5 rounded-xl p-2.5 outline-none sm:p-3"
+      className="group relative flex min-w-0 flex-col gap-2 rounded-md p-2 outline-none sm:p-2.5"
       data-active={active || undefined}
     >
       <div className="relative">
-        {kind === "record" && disc ? (
-          <Vinyl
-            src={disc.src}
-            seed={disc.seed}
-            imageSize={200}
-            playing={playing}
+        {cover}
+        {play ? (
+          <div
             className={cn(
-              "absolute top-[5%] right-0 h-[90%] w-[90%] transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:translate-x-[13%] group-focus-visible:translate-x-[13%]",
-              active && "translate-x-[13%]",
+              "absolute right-2 bottom-2 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100",
+              kind === "person" && "right-[8%] bottom-[8%]",
+              active && "opacity-100",
             )}
-          />
+          >
+            {play}
+          </div>
         ) : null}
-        {kind === "stack" ? (
-          <>
-            <span
-              className="absolute inset-x-[12%] top-0 h-full -translate-y-2.5 rounded-md bg-surface-3/50 transition-transform duration-300 group-hover:-translate-y-3"
-              aria-hidden
-            />
-            <span
-              className="absolute inset-x-[6%] top-0 h-full -translate-y-1.5 rounded-md bg-surface-3/80 transition-transform duration-300 group-hover:-translate-y-2"
-              aria-hidden
-            />
-          </>
-        ) : null}
-        <div
-          className={cn(
-            "relative transition-transform duration-500 ease-[var(--ease-out-expo)]",
-            kind === "record" &&
-              disc &&
-              "group-hover:-translate-x-[4%] group-focus-visible:-translate-x-[4%]",
-            kind === "record" && disc && active && "-translate-x-[4%]",
-            kind === "person" &&
-              "rounded-full ring-2 ring-transparent ring-offset-4 ring-offset-bg transition-[box-shadow] group-hover:ring-accent/70",
-            kind === "person" && active && "ring-accent",
-          )}
-        >
-          {cover}
-          {play ? (
-            <div
-              className={cn(
-                "absolute inset-0 flex items-center justify-center bg-black/0 transition-colors duration-200 group-hover:bg-black/25",
-                kind === "person" ? "rounded-full" : "rounded-md",
-              )}
-            >
-              <div
-                className={cn(
-                  "scale-75 opacity-0 transition-all duration-200 ease-[var(--ease-emphasized)] group-hover:scale-100 group-hover:opacity-100 group-focus-visible:scale-100 group-focus-visible:opacity-100",
-                  active && "scale-100 opacity-100",
-                )}
-              >
-                {play}
-              </div>
-            </div>
-          ) : null}
-        </div>
       </div>
-      <div className="min-w-0 px-0.5">
+      <div className="min-w-0">
         <div
           className={cn(
-            "truncate text-[14.5px] font-semibold transition-colors group-hover:text-accent",
+            "truncate text-[14.5px] font-semibold underline-offset-2 group-hover:underline",
             active && "text-accent",
           )}
         >
           {title}
         </div>
-        <div className="line-clamp-2 text-[12.5px] leading-snug text-muted">{subtitle}</div>
+        <div className="line-clamp-2 text-[13px] leading-snug text-muted">{subtitle}</div>
       </div>
     </Link>
   );
-}
-
-function useIsAnyPlaying() {
-  return usePlayer((s) => s.status === "playing");
 }
 
 export function ReleaseCard({ release }: { release: Release }) {
@@ -134,21 +84,15 @@ export function ReleaseCard({ release }: { release: Release }) {
       active={active}
       disc={{ src: release.coverUrl, seed: release.id }}
       cover={
-        <Cover
-          src={release.coverUrl}
-          alt={release.title}
-          size={200}
-          seed={release.id}
-          className="w-full shadow-[0_10px_28px_-12px_rgba(0,0,0,0.8)]"
-        />
+        <Cover src={release.coverUrl} alt={release.title} size={200} seed={release.id} className="w-full" />
       }
       title={release.title}
       subtitle={
         <>
-          {year ? `${year} · ` : ""}
           {release.type === "album"
             ? release.artists.map((a) => a.name).join(", ")
             : t(`release.${release.type}`)}
+          {year ? `, ${year}` : ""}
         </>
       }
       play={
@@ -178,7 +122,7 @@ export function PlaylistCard({ playlist }: { playlist: Playlist }) {
           alt={playlist.title}
           size={200}
           seed={playlist.id}
-          className="w-full shadow-[0_10px_28px_-12px_rgba(0,0,0,0.8)]"
+          className="w-full"
         />
       }
       title={playlist.title}
@@ -214,7 +158,7 @@ export function ArtistCard({ artist }: { artist: Artist }) {
           size={200}
           seed={artist.id}
           rounded="full"
-          className="w-full shadow-[0_10px_28px_-12px_rgba(0,0,0,0.8)]"
+          className="w-full"
         />
       }
       title={artist.name}
@@ -248,7 +192,7 @@ export function TrackCard({ track }: { track: Track }) {
               alt={track.title}
               size={200}
               seed={track.release?.id ?? track.id}
-              className="w-full shadow-[0_10px_28px_-12px_rgba(0,0,0,0.8)]"
+              className="w-full"
             />
           }
           title={track.title}
@@ -282,15 +226,12 @@ export function GenreCard({
     <Link
       href={`/genre/${genre.slug}`}
       className={cn(
-        "relative block aspect-[16/9] overflow-hidden rounded-lg p-4 transition-transform duration-200 hover:scale-[1.02] active:scale-[0.99]",
+        "relative flex aspect-[16/9] items-end overflow-hidden rounded-md p-3.5 transition-[filter] duration-150 hover:brightness-110",
         className,
       )}
-      style={{ background: `linear-gradient(135deg, ${a}, ${b})` }}
+      style={{ background: `color-mix(in srgb, ${a} 55%, ${b})` }}
     >
-      <span className="relative z-10 text-xl font-extrabold tracking-tight text-white first-letter:uppercase">
-        {genre.name}
-      </span>
-      <span className="absolute -right-4 -bottom-6 size-24 rotate-[25deg] rounded-md bg-white/15 shadow-xl" />
+      <span className="title-display text-[22px] text-white first-letter:">{genre.name}</span>
     </Link>
   );
 }
@@ -334,7 +275,7 @@ export function Shelf({ title, href, children }: { title: string; href?: string;
             type="button"
             aria-label={t("common.back")}
             onClick={() => scroll(-1)}
-            className="absolute top-[38%] left-1 hidden size-9 -translate-y-1/2 items-center justify-center rounded-full bg-elevated/90 text-fg opacity-0 shadow-lg transition-opacity group-hover/shelf:opacity-100 md:flex"
+            className="absolute top-[38%] left-1 hidden size-9 -translate-y-1/2 items-center justify-center rounded-full bg-elevated/90 text-fg opacity-0 transition-opacity group-hover/shelf:opacity-100 md:flex"
           >
             <ChevronLeft className="size-5" />
           </button>
@@ -344,7 +285,7 @@ export function Shelf({ title, href, children }: { title: string; href?: string;
             type="button"
             aria-label={t("common.forward")}
             onClick={() => scroll(1)}
-            className="absolute top-[38%] right-1 hidden size-9 -translate-y-1/2 items-center justify-center rounded-full bg-elevated/90 text-fg opacity-0 shadow-lg transition-opacity group-hover/shelf:opacity-100 md:flex"
+            className="absolute top-[38%] right-1 hidden size-9 -translate-y-1/2 items-center justify-center rounded-full bg-elevated/90 text-fg opacity-0 transition-opacity group-hover/shelf:opacity-100 md:flex"
           >
             <ChevronRight className="size-5" />
           </button>
@@ -426,9 +367,9 @@ export function QuickTile({
   return (
     <Link
       href={href}
-      className="group flex h-12 min-w-0 sm:max-w-[300px] items-center gap-2.5 rounded-full border border-line/70 bg-surface-1/60 py-1 pr-4 pl-1 backdrop-blur transition-colors hover:border-accent/50 hover:bg-surface-2/70"
+      className="group flex h-14 min-w-0 items-center gap-3 overflow-hidden rounded-md bg-surface-1 pr-3 transition-colors hover:bg-surface-2"
     >
-      <span className="relative size-10 shrink-0 overflow-hidden rounded-full">
+      <span className="relative size-14 shrink-0 overflow-hidden">
         {cover}
         {onPlay ? (
           <button
@@ -438,7 +379,7 @@ export function QuickTile({
               e.preventDefault();
               onPlay();
             }}
-            className="absolute inset-0 hidden items-center justify-center bg-black/55 text-accent opacity-0 transition-opacity group-hover:opacity-100 md:flex"
+            className="absolute inset-0 hidden items-center justify-center bg-black/50 text-white opacity-0 transition-opacity group-hover:opacity-100 md:flex"
           >
             <svg viewBox="0 0 16 16" className="size-4 translate-x-[1px]" fill="currentColor" aria-hidden>
               <path d="M4 2.5v11a.5.5 0 0 0 .76.43l9-5.5a.5.5 0 0 0 0-.86l-9-5.5A.5.5 0 0 0 4 2.5Z" />
@@ -446,7 +387,7 @@ export function QuickTile({
           </button>
         ) : null}
       </span>
-      <span className="truncate text-[13.5px] font-semibold">{title}</span>
+      <span className="truncate text-[14px] font-semibold">{title}</span>
     </Link>
   );
 }

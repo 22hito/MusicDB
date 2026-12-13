@@ -250,7 +250,7 @@ function FindSongs({
 
   return (
     <section className="mx-4 mt-8 border-t border-line pt-8 sm:mx-6">
-      <h2 className="serif-title text-2xl">{t("playlist.emptyTitle")}</h2>
+      <h2 className="title-display text-2xl">{t("playlist.emptyTitle")}</h2>
       <div className="relative mt-4 max-w-md">
         <Search className="absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted" />
         <input

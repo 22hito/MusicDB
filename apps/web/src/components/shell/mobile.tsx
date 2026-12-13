@@ -86,7 +86,7 @@ export function MobileNav() {
   ];
   return (
     <nav
-      className="safe-bottom grid border-t border-line/60 bg-bg/85 pt-1.5 backdrop-blur-xl backdrop-saturate-150"
+      className="safe-bottom grid border-t border-line/60 bg-bg/85 pt-1.5"
       style={{ gridTemplateColumns: `repeat(${items.length}, 1fr)` }}
     >
       {items.map((item) => (
@@ -137,14 +137,11 @@ export function MiniPlayer() {
         tabIndex={0}
         onClick={() => setFull(true)}
         onKeyDown={(e) => e.key === "Enter" && setFull(true)}
-        className="relative flex h-[60px] items-center gap-3 overflow-hidden rounded-[20px] border border-line/80 py-2 pr-1.5 pl-2 shadow-[0_14px_40px_-18px_rgba(0,0,0,0.9)] backdrop-blur-xl"
+        className="relative flex h-[60px] items-center gap-3 overflow-hidden rounded-[20px] border border-line/80 py-2 pr-1.5 pl-2 shadow-[0_14px_40px_-18px_rgba(0,0,0,0.9)]"
         style={{ background: `color-mix(in srgb, ${color} 22%, var(--n-elevated))` }}
       >
         <span className="absolute inset-x-0 top-0 h-[2px] bg-white/10">
-          <span
-            className="block h-full bg-gradient-to-r from-accent-lo to-accent"
-            style={{ width: `${progress * 100}%` }}
-          />
+          <span className="block h-full bg-accent" style={{ width: `${progress * 100}%` }} />
         </span>
         <Vinyl
           src={track.release?.coverUrl}
@@ -305,15 +302,13 @@ export function FullPlayer() {
               type="button"
               onClick={() => setFull(false)}
               title="Esc"
-              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface-1/60 pr-4 pl-2.5 text-[13px] font-semibold backdrop-blur transition-colors hover:border-line-strong hover:bg-surface-2"
+              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface-1/60 pr-4 pl-2.5 text-[13px] font-semibold transition-colors hover:border-line-strong hover:bg-surface-2"
             >
               <ChevronDown className="size-5" />
               {t("player.collapse")}
             </button>
             <div className="min-w-0 flex-1 md:w-72 md:flex-none">
-              <div className="text-[10.5px] font-bold tracking-[0.18em] text-subtle uppercase">
-                {t("player.playingFrom")}
-              </div>
+              <div className="text-[10.5px] font-bold text-subtle">{t("player.playingFrom")}</div>
               <div className="truncate text-[13px] font-semibold">{context?.name ?? t("player.queue")}</div>
             </div>
             <div className="hidden flex-1 justify-center md:flex">{switcher}</div>
@@ -347,7 +342,7 @@ export function FullPlayer() {
                 {isVideo ? (
                   <VideoSlot
                     priority={10}
-                    className="aspect-video w-full overflow-hidden rounded-xl bg-black shadow-2xl"
+                    className="aspect-video w-full overflow-hidden rounded-lg bg-black"
                   />
                 ) : (
                   <Cover
@@ -416,7 +411,7 @@ function BigStage({ isVideo }: { isVideo: boolean }) {
       {isVideo ? (
         <VideoSlot
           priority={10}
-          className="overflow-hidden rounded-xl bg-black shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)]"
+          className="overflow-hidden rounded-lg bg-black shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)]"
           style={{ width: size.w, height: size.h }}
         />
       ) : size.w ? (
@@ -427,7 +422,7 @@ function BigStage({ isVideo }: { isVideo: boolean }) {
             playing={playing}
             imageSize={1000}
             className={cn(
-              "absolute top-[3%] left-0 transition-transform duration-700 ease-[var(--ease-out-expo)]",
+              "absolute top-[3%] left-0 duration-700 ease-[var(--ease-out-expo)]",
               playing ? "translate-x-[24%]" : "translate-x-[6%]",
             )}
             size={Math.round(size.h * 0.94)}
@@ -458,7 +453,7 @@ function NowInfo({ onNavigate }: { onNavigate: () => void }) {
         <Link
           href={`/track/${track.id}`}
           onClick={onNavigate}
-          className="serif-title block truncate text-[26px] leading-tight hover:underline md:text-[30px]"
+          className="title-display block truncate text-[26px] leading-tight hover:underline md:text-[30px]"
         >
           {track.title}
         </Link>

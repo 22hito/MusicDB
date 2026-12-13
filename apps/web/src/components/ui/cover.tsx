@@ -5,7 +5,10 @@ import { useState } from "react";
 import { cn } from "@/lib/cn";
 import { sized } from "@/lib/image";
 
-/** Обкладинка з плавною появою й заглушкою-градієнтом (детермінованою за id), якщо картинки немає. */
+/**
+ * Обкладинка-конверт: майже прямі кути, без тіні. Якщо картинки немає — суцільний приглушений колір (за id),
+ * як порожній картонний конверт.
+ */
 export function Cover({
   src,
   alt,
@@ -27,9 +30,13 @@ export function Cover({
 }) {
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
-  const radius = { none: "", sm: "rounded-sm", md: "rounded-md", lg: "rounded-lg", full: "rounded-full" }[
-    rounded
-  ];
+  const radius = {
+    none: "",
+    sm: "rounded-[2px]",
+    md: "rounded-[3px]",
+    lg: "rounded-[5px]",
+    full: "rounded-full",
+  }[rounded];
   const [a, b] = placeholderGradient(seed);
   const url = sized(src, size);
 
@@ -65,7 +72,7 @@ export function Cover({
   return (
     <div
       className={cn("relative aspect-square overflow-hidden", radius, className)}
-      style={{ background: `linear-gradient(135deg, ${a}, ${b})` }}
+      style={{ background: `color-mix(in srgb, ${a} 45%, ${b})` }}
     >
       {url && !failed ? (
         <img
@@ -86,7 +93,7 @@ export function Cover({
           )}
         />
       ) : (
-        <div className="absolute inset-0 flex items-center justify-center text-white/70">
+        <div className="absolute inset-0 flex items-center justify-center text-white/45">
           {rounded === "full" ? (
             <User className="size-[40%]" strokeWidth={1.5} />
           ) : (
@@ -121,7 +128,7 @@ export function Avatar({
       style={{
         width: size,
         height: size,
-        background: `linear-gradient(135deg, ${a}, ${b})`,
+        background: `color-mix(in srgb, ${a} 45%, ${b})`,
         fontSize: size * 0.42,
       }}
     >

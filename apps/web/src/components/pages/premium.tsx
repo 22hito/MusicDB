@@ -99,7 +99,6 @@ export function PremiumView({ preview = false }: { preview?: boolean }) {
 
   return (
     <div className="relative overflow-hidden">
-      <div className="pointer-events-none absolute -top-40 left-1/2 size-[700px] -translate-x-1/2 rounded-full bg-accent/20 blur-[140px]" />
       <div className="relative mx-auto max-w-4xl px-4 pt-10 pb-16 sm:px-6">
         {preview ? (
           <p className="mx-auto mb-6 flex w-fit items-center gap-2 rounded-full bg-warning/15 px-4 py-1.5 text-sm font-semibold text-warning">
@@ -115,7 +114,7 @@ export function PremiumView({ preview = false }: { preview?: boolean }) {
         <div className="mt-12 grid gap-6 md:grid-cols-[1fr_380px]">
           <ul className="space-y-4">
             {benefits.map((b) => (
-              <li key={b.text} className="flex items-center gap-4 rounded-xl bg-surface-2/70 p-4">
+              <li key={b.text} className="flex items-center gap-4 rounded-lg bg-surface-1 p-4">
                 <span className="flex size-10 items-center justify-center rounded-full bg-accent-soft text-accent">
                   {b.icon}
                 </span>
@@ -125,7 +124,7 @@ export function PremiumView({ preview = false }: { preview?: boolean }) {
             <p className="px-1 text-sm text-muted">{t("premium.note")}</p>
           </ul>
 
-          <div className="rounded-2xl bg-surface-2 p-6 shadow-2xl ring-1 ring-line">
+          <div className="rounded-lg bg-surface-2 p-6 ring-1 ring-line">
             <div className="text-sm font-bold text-accent">Premium</div>
             {plan ? (
               <div className="mt-2 text-3xl font-black">

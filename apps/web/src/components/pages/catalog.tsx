@@ -175,7 +175,7 @@ export function CatalogView() {
         {statCards.map((s, i) => (
           <div
             key={s.kind}
-            className="animate-rise rounded-lg border border-line bg-surface-2/60 px-4 py-3"
+            className=" rounded-lg border border-line bg-surface-1 px-4 py-3"
             style={{ animationDelay: `${i * 50}ms` }}
           >
             <div className="text-[13px] font-medium text-muted">{s.label}</div>
@@ -239,7 +239,7 @@ export function CatalogView() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={t("catalog.searchPlaceholder")}
-            className="h-10 w-full rounded-full border border-line bg-surface-2/70 pr-9 pl-9 text-sm outline-none focus:border-accent"
+            className="h-10 w-full rounded-md border border-line bg-surface-1 pr-9 pl-9 text-sm outline-none focus:border-fg/60"
           />
           {q ? (
             <button
@@ -256,7 +256,7 @@ export function CatalogView() {
           value={genre}
           onChange={(e) => setGenre(e.target.value)}
           aria-label={t("catalog.genres")}
-          className="h-10 min-w-0 flex-1 rounded-full sm:max-w-[220px] border border-line bg-surface-2/70 px-3 text-sm outline-none focus:border-accent"
+          className="h-10 min-w-0 flex-1 rounded-md sm:max-w-[220px] border border-line bg-surface-1 px-3 text-sm outline-none focus:border-fg/60"
         >
           <option value="">{t("catalog.allGenres")}</option>
           {genreOptions.map((g) => (
@@ -269,7 +269,7 @@ export function CatalogView() {
           value={decade ?? ""}
           onChange={(e) => setParams({ decade: e.target.value || null })}
           aria-label={t("catalog.decade")}
-          className="h-10 min-w-0 flex-1 rounded-full sm:max-w-[160px] border border-line bg-surface-2/70 px-3 text-sm outline-none focus:border-accent"
+          className="h-10 min-w-0 flex-1 rounded-md sm:max-w-[160px] border border-line bg-surface-1 px-3 text-sm outline-none focus:border-fg/60"
         >
           <option value="">{t("catalog.allDecades")}</option>
           {(timeline.data?.decades ?? [])
@@ -302,7 +302,7 @@ export function CatalogView() {
             <button
               type="button"
               onClick={() => setGenre("")}
-              className="inline-flex h-7 animate-pop items-center gap-1.5 rounded-full bg-accent-soft px-3 text-xs font-semibold text-accent"
+              className="inline-flex h-7 items-center gap-1.5 rounded-full bg-accent-soft px-3 text-xs font-semibold text-accent"
             >
               {genreOptions.find((g) => g.slug === genre)?.name ?? genre} <X className="size-3.5" />
             </button>
@@ -311,7 +311,7 @@ export function CatalogView() {
             <button
               type="button"
               onClick={() => setParams({ decade: null })}
-              className="inline-flex h-7 animate-pop items-center gap-1.5 rounded-full bg-accent-soft px-3 text-xs font-semibold text-accent"
+              className="inline-flex h-7 items-center gap-1.5 rounded-full bg-accent-soft px-3 text-xs font-semibold text-accent"
             >
               {t("catalog.decadeShort", { decade: String(decade) })} <X className="size-3.5" />
             </button>
@@ -322,8 +322,8 @@ export function CatalogView() {
       <div className="px-2 sm:px-4">
         <div className="overflow-x-auto rounded-lg border border-line bg-surface-1/60">
           <table className="w-full table-fixed border-collapse text-sm sm:min-w-[640px]">
-            <thead className="sticky top-0 z-10 bg-surface-1/95 backdrop-blur">
-              <tr className="border-b border-line text-left text-[12px] font-semibold tracking-wide text-muted uppercase">
+            <thead className="sticky top-0 z-10 bg-surface-1/95">
+              <tr className="border-b border-line text-left text-[12px] font-semibold tracking-wide text-muted">
                 <th className="w-10 px-2 py-2.5 text-center sm:w-12 sm:px-3">{t("catalog.number")}</th>
                 <SortTh
                   label={t("catalog.title")}
@@ -444,7 +444,7 @@ function SortTh({
         type="button"
         onClick={() => onSort(column)}
         className={cn(
-          "inline-flex items-center gap-1 uppercase transition-colors hover:text-fg",
+          "inline-flex items-center gap-1 transition-colors hover:text-fg",
           active && "text-accent",
         )}
       >
@@ -515,7 +515,7 @@ function CatalogRow({
   return (
     <ContextMenu items={menu}>
       <tr
-        className="group border-b border-line/60 transition-colors last:border-0 hover:bg-surface-2/70"
+        className="group border-b border-line/60 transition-colors last:border-0 hover:bg-surface-1"
         onDoubleClick={onPlay}
       >
         <td className="px-2 py-1.5 text-center text-muted tabular-nums sm:px-3">

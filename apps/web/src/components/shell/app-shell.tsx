@@ -1,7 +1,7 @@
 "use client";
 /**
- * Оболонка застосунку N'Owl: суцільна бічна панель (логотип, розділи, бібліотека), вміст на всю площу
- * з «сяйвом» обкладинки, права панель (зараз грає / черга / текст) і плаваючий док плеєра внизу.
+ * Оболонка застосунку N'Owl: бічна панель (логотип, розділи, бібліотека), вміст, права панель (зараз грає /
+ * черга / текст) і плеєр — суцільна панель унизу на всю ширину.
  * На телефоні — нижня навігація, міні-плеєр і повноекранний плеєр. Плеєр і відео живуть тут,
  * тож переходи між сторінками не переривають музику.
  */
@@ -13,7 +13,6 @@ import { ScrollProvider } from "@/lib/scroll";
 import { useUi } from "@/lib/ui-store";
 import { PlayerEngine } from "@/player/engine";
 import { usePlayer } from "@/player/store";
-import { Aurora } from "./aurora";
 import { FullPlayer, MiniPlayer, MobileNav } from "./mobile";
 import { PlayerDock } from "./player-bar";
 import { RightPanel } from "./right-panel";
@@ -45,7 +44,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div
-      className="fixed inset-0 flex bg-bg"
+      className="fixed inset-0 flex flex-col bg-bg"
       style={
         {
           "--sidebar-w": collapsed ? "76px" : "268px",
@@ -53,36 +52,37 @@ export function AppShell({ children }: { children: ReactNode }) {
         } as React.CSSProperties
       }
     >
-      <div className="hidden w-[var(--sidebar-w)] shrink-0 border-r border-line/70 bg-surface-1/50 transition-[width] duration-300 ease-[var(--ease-out-expo)] md:block">
-        <Sidebar />
-      </div>
-      <main className="relative isolate min-w-0 flex-1 overflow-hidden">
-        {siteBg ? <SiteBackground /> : <Aurora />}
-        <div className="absolute inset-x-0 top-0 z-20">
-          <Suspense>
-            <TopBar scrolled={scrolled} />
-          </Suspense>
+      <div className="flex min-h-0 flex-1">
+        <div className="hidden w-[var(--sidebar-w)] shrink-0 border-r border-line bg-surface-1 transition-[width] duration-200 ease-[var(--ease-standard)] md:block">
+          <Sidebar />
         </div>
+        <main className="relative isolate min-w-0 flex-1 overflow-hidden">
+          {siteBg ? <SiteBackground /> : null}
+          <div className="absolute inset-x-0 top-0 z-20">
+            <Suspense>
+              <TopBar scrolled={scrolled} />
+            </Suspense>
+          </div>
+          <div
+            ref={setScrollEl}
+            className="scroll-area relative z-10 h-full overflow-x-hidden overflow-y-auto"
+            id="main-scroll"
+          >
+            <ScrollProvider element={scrollEl}>
+              <div key={pathname} className="min-h-full pt-16 pb-40 md:pb-16">
+                {children}
+              </div>
+            </ScrollProvider>
+          </div>
+        </main>
         <div
-          ref={setScrollEl}
-          className="scroll-area relative z-10 h-full overflow-x-hidden overflow-y-auto"
-          id="main-scroll"
+          className={cn(
+            "hidden shrink-0 border-l border-line bg-surface-1 xl:block",
+            showRight ? "w-[var(--right-w)]" : "w-0 border-l-0",
+          )}
         >
-          <ScrollProvider element={scrollEl}>
-            {/* Новий шлях — нова сторінка з'являється з легким підйомом. */}
-            <div key={pathname} className="page-enter min-h-full pt-16 pb-40 md:pb-32">
-              {children}
-            </div>
-          </ScrollProvider>
+          {showRight ? <RightPanel panel={rightPanel} /> : null}
         </div>
-      </main>
-      <div
-        className={cn(
-          "hidden shrink-0 border-l border-line/70 bg-surface-1/50 xl:block",
-          showRight ? "w-[var(--right-w)]" : "w-0 border-l-0",
-        )}
-      >
-        {showRight ? <RightPanel panel={rightPanel} /> : null}
       </div>
 
       <div className="hidden md:block">

@@ -68,7 +68,7 @@ export function SleepTimerButton({ className }: { className?: string }) {
         }
       />
       {left ? (
-        <span className="pointer-events-none absolute -bottom-2 left-1/2 -translate-x-1/2 animate-pop rounded-full bg-accent px-1 text-[9px] leading-tight font-bold text-on-accent tabular-nums">
+        <span className="pointer-events-none absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-accent px-1 text-[9px] leading-tight font-bold text-on-accent tabular-nums">
           {left}
         </span>
       ) : null}

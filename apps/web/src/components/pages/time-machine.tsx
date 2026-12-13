@@ -93,15 +93,15 @@ function TimeMachine() {
             type="button"
             onClick={() => select({ decade: d.decade, year: null })}
             className={cn(
-              "flex shrink-0 flex-col items-start rounded-xl border px-4 py-2 text-left transition-[border-color,background-color,transform] duration-200 hover:-translate-y-0.5",
+              "flex shrink-0 flex-col items-start rounded-lg border px-4 py-2 text-left transition-[border-color,background-color,transform] duration-200 ",
               selection?.decade === d.decade
                 ? "border-accent bg-accent-soft"
-                : "border-line bg-surface-2/60 hover:border-accent/50",
+                : "border-line bg-surface-1 hover:border-fg/60",
             )}
           >
             <span
               className={cn(
-                "font-serif text-xl font-bold",
+                "font-display text-xl font-bold",
                 selection?.decade === d.decade ? "text-accent" : "text-fg",
               )}
             >
@@ -116,7 +116,7 @@ function TimeMachine() {
       {decadeInfo && selection ? (
         <Dial decade={decadeInfo} selection={selection} onSelect={select} />
       ) : (
-        <div className="skeleton mx-4 h-40 rounded-2xl sm:mx-6" />
+        <div className="skeleton mx-4 h-40 rounded-lg sm:mx-6" />
       )}
 
       {/* Рік */}
@@ -127,23 +127,19 @@ function TimeMachine() {
               <IconButton
                 label={t("timeMachine.prev")}
                 onClick={() => step(-1)}
-                className="mb-3 bg-surface-2/70"
+                className="mb-3 bg-surface-1"
               >
                 <ChevronLeft className="size-5" />
               </IconButton>
             ) : null}
-            <div key={label} className="animate-rise">
-              <div className="font-serif text-6xl leading-none font-bold text-fg sm:text-8xl">{label}</div>
+            <div key={label} className="">
+              <div className="font-display text-6xl leading-none font-bold text-fg sm:text-8xl">{label}</div>
               <div className="mt-2 text-sm text-muted">
                 {info ? t("release.songs", { count: info.trackCount }) : "…"}
               </div>
             </div>
             {selection.year ? (
-              <IconButton
-                label={t("timeMachine.next")}
-                onClick={() => step(1)}
-                className="mb-3 bg-surface-2/70"
-              >
+              <IconButton label={t("timeMachine.next")} onClick={() => step(1)} className="mb-3 bg-surface-1">
                 <ChevronRight className="size-5" />
               </IconButton>
             ) : null}
@@ -177,7 +173,7 @@ function TimeMachine() {
 
       {info?.tracks.length ? (
         <section className="mt-8 px-2 sm:px-4">
-          <h2 className="serif-title mb-2 px-2 text-2xl">{t("timeMachine.top", { period: label })}</h2>
+          <h2 className="title-display mb-2 px-2 text-2xl">{t("timeMachine.top", { period: label })}</h2>
           <TrackList
             items={info.tracks.slice(0, 20).map((track) => ({ track }))}
             context={{ type: "era", id: `${from}-${to}`, name: label }}
@@ -187,13 +183,13 @@ function TimeMachine() {
 
       {info?.genres.length ? (
         <section className="mt-8 px-4 sm:px-6">
-          <h2 className="serif-title mb-3 text-2xl">{t("timeMachine.genres")}</h2>
+          <h2 className="title-display mb-3 text-2xl">{t("timeMachine.genres")}</h2>
           <div className="grid gap-2 sm:grid-cols-2">
             {info.genres.map((g, i) => (
               <Link
                 key={g.id}
                 href={`/catalog?genre=${g.slug}&decade=${Math.floor((from ?? 0) / 10) * 10}`}
-                className="group relative overflow-hidden rounded-lg border border-line bg-surface-2/50 px-3 py-2 transition-colors hover:border-accent/50"
+                className="group relative overflow-hidden rounded-lg border border-line bg-surface-2/50 px-3 py-2 transition-colors hover:border-fg/60"
               >
                 <span
                   className="absolute inset-y-0 left-0 bg-accent-soft transition-[width] duration-700 ease-[var(--ease-out-expo)]"
@@ -214,7 +210,7 @@ function TimeMachine() {
 
       {info?.releases.length ? (
         <section className="mt-8">
-          <h2 className="serif-title mb-1 px-4 text-2xl sm:px-6">{t("timeMachine.albums")}</h2>
+          <h2 className="title-display mb-1 px-4 text-2xl sm:px-6">{t("timeMachine.albums")}</h2>
           <div className="grid grid-cols-2 px-2.5 sm:grid-cols-3 sm:px-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
             {info.releases.map((r) => (
               <ReleaseCard key={r.id} release={r} />
@@ -225,7 +221,7 @@ function TimeMachine() {
 
       {info?.artists.length ? (
         <section className="mt-8">
-          <h2 className="serif-title mb-1 px-4 text-2xl sm:px-6">{t("timeMachine.artists")}</h2>
+          <h2 className="title-display mb-1 px-4 text-2xl sm:px-6">{t("timeMachine.artists")}</h2>
           <div className="grid grid-cols-2 px-2.5 sm:grid-cols-3 sm:px-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
             {info.artists.slice(0, 6).map((a) => (
               <ArtistCard key={a.id} artist={a} />
@@ -258,15 +254,15 @@ function Dial({
     return () => cancelAnimationFrame(id);
   }, [decade.decade]);
   return (
-    <div className="mx-4 rounded-2xl border border-line bg-[linear-gradient(180deg,var(--n-surface-2),var(--n-surface-1))] px-3 pt-4 pb-3 sm:mx-6 sm:px-5">
-      <div className="mb-2 flex items-center justify-between text-[11px] font-bold tracking-[0.08em] text-muted uppercase">
+    <div className="mx-4 rounded-lg border border-line bg-[linear-gradient(180deg,var(--n-surface-2),var(--n-surface-1))] px-3 pt-4 pb-3 sm:mx-6 sm:px-5">
+      <div className="mb-2 flex items-center justify-between text-[11px] font-bold text-muted">
         <span>{t("timeMachine.scale")}</span>
         <button
           type="button"
           onClick={() => onSelect({ decade: decade.decade, year: null })}
           className={cn(
             "rounded-full px-2.5 py-1 normal-case tracking-normal transition-colors",
-            selection.year === null ? "bg-accent text-on-accent" : "text-fg-2 hover:text-accent",
+            selection.year === null ? "bg-fg text-bg" : "text-fg-2 hover:text-fg",
           )}
         >
           {t("timeMachine.wholeDecade")}
@@ -295,7 +291,7 @@ function Dial({
                 className={cn(
                   "w-full max-w-10 rounded-t-md transition-[height,background-color] duration-700 ease-[var(--ease-out-expo)]",
                   selection.year === year
-                    ? "bg-gradient-to-t from-accent-lo to-accent-strong shadow-[0_0_18px_color-mix(in_srgb,var(--n-accent)_45%,transparent)]"
+                    ? "bg-accent"
                     : active
                       ? "bg-accent/45 group-hover:bg-accent/70"
                       : "bg-surface-3 group-hover:bg-line-strong",

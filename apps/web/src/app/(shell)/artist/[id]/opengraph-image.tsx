@@ -15,8 +15,8 @@ export default async function Image({ params }: { params: Promise<{ id: string }
     subtitle: a.genres
       .slice(0, 3)
       .map((g) => g.name)
-      .join(" · "),
-    meta: [a.country, a.beginYear ? `з ${a.beginYear}` : null].filter(Boolean).join(" · "),
+      .join(", "),
+    meta: [a.country, a.beginYear ? `з ${a.beginYear}` : null].filter(Boolean).join(", "),
     image: a.imageUrl,
     round: true,
   });

@@ -123,12 +123,12 @@ export function BattleView() {
       />
 
       {saved ? (
-        <section className="mx-4 mb-4 flex animate-rise flex-wrap items-center gap-4 rounded-2xl border border-accent/50 bg-accent-soft p-4 sm:mx-6">
+        <section className="mx-4 mb-4 flex flex-wrap items-center gap-4 rounded-lg border border-accent/50 bg-accent-soft p-4 sm:mx-6">
           <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent">
             <Swords className="size-6" />
           </span>
           <div className="min-w-[200px] flex-1">
-            <strong className="block font-serif text-lg">{t("battle.resumeTitle")}</strong>
+            <strong className="block font-display text-lg">{t("battle.resumeTitle")}</strong>
             <span className="text-sm text-fg-2">
               {t("battle.resumeText", {
                 title: saved.title,
@@ -164,12 +164,12 @@ export function BattleView() {
         </section>
       ) : null}
 
-      <section className="mx-4 flex flex-wrap items-center gap-4 rounded-lg border border-line bg-surface-2/60 p-4 sm:mx-6">
+      <section className="mx-4 flex flex-wrap items-center gap-4 rounded-lg border border-line bg-surface-1 p-4 sm:mx-6">
         <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
           <Tags className="size-6" />
         </span>
         <div className="min-w-[200px] flex-1">
-          <strong className="block font-serif text-lg">{t("battle.genreHeading")}</strong>
+          <strong className="block font-display text-lg">{t("battle.genreHeading")}</strong>
           <span className="text-sm text-muted">{t("battle.genreHint")}</span>
         </div>
         {battleGenres.length ? (
@@ -178,7 +178,7 @@ export function BattleView() {
               value={genre?.id ?? ""}
               onChange={(e) => setGenreId(e.target.value)}
               aria-label={t("battle.genreHeading")}
-              className="h-10 min-w-0 flex-1 rounded-full border border-line bg-surface-2 px-3 text-sm outline-none focus:border-accent sm:w-56"
+              className="h-10 min-w-0 flex-1 rounded-md border border-line bg-surface-2 px-3 text-sm outline-none focus:border-fg/60 sm:w-56"
             >
               {battleGenres.map((g) => (
                 <option key={g.id} value={g.id}>
@@ -224,7 +224,7 @@ export function BattleView() {
                   <div className="truncate text-sm font-semibold">{w.title}</div>
                   <div className="truncate text-xs text-muted">{w.artists}</div>
                   <div className="truncate text-[11px] text-subtle">
-                    {w.pool} · {w.size}
+                    {w.pool}, {w.size}
                   </div>
                 </div>
               </Link>
@@ -307,7 +307,7 @@ export function BattleView() {
 function PlaylistSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="px-4 pt-8 sm:px-6">
-      <h2 className="serif-title mb-3 text-2xl">{title}</h2>
+      <h2 className="title-display mb-3 text-2xl">{title}</h2>
       {children}
     </section>
   );
@@ -341,13 +341,13 @@ function PlaylistGrid({
               seed={p.id}
               className="w-full shadow-md"
             />
-            <span className="accent-grad absolute right-2 bottom-2 flex size-10 translate-y-2 items-center justify-center rounded-full opacity-0 shadow-lg transition-all group-hover:translate-y-0 group-hover:opacity-100">
+            <span className="accent-grad absolute right-2 bottom-2 flex size-10 translate-y-2 items-center justify-center rounded-full opacity-0 transition-all group-hover:translate-y-0 group-hover:opacity-100">
               <Swords className="size-5" />
             </span>
           </div>
           <div className="mt-2 truncate text-sm font-semibold">{p.title}</div>
           <div className="truncate text-xs text-muted">
-            {showOwner ? `${p.owner.name} · ` : ""}
+            {showOwner ? `${p.owner.name}, ` : ""}
             {t("release.songs", { count: p.trackCount })}
           </div>
         </button>
