@@ -48,6 +48,8 @@ describe("ліміт змінюючих запитів", () => {
       expect((await guest.request("/v1/tracks")).status).toBe(200);
       expect((await post(guest, "/v1/auth/sign-in/email")).status).toBe(200);
     }
+    // Гість без IP (проксі не передав заголовок) — не обмежується, щоб не блокувати всіх гостей разом.
+    for (let i = 0; i < 5; i++) expect((await guest.request("/v1/plays", { method: "POST" })).status).toBe(200);
     const admin = app({ user: { id: "a", role: "admin" }, clock });
     for (let i = 0; i < 6; i++) expect((await post(admin)).status).toBe(200);
   });

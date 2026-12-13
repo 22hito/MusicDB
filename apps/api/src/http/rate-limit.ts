@@ -48,7 +48,10 @@ export function writeRateLimit(opts: RateLimitOptions): MiddlewareHandler<AppEnv
     const user = c.get("user");
     // Модерація й адмінка (масові правки каталогу) — без ліміту.
     if (user && (user.role === "admin" || user.role === "moderator")) return next();
-    const key = user ? `u:${user.id}` : `ip:${clientIp(c.req.raw.headers)}`;
+    const ip = clientIp(c.req.raw.headers);
+    // Без IP (проксі не передав заголовок) усі гості потрапили б в один лічильник і блокували б одне одного.
+    if (!user && ip === "unknown") return next();
+    const key = user ? `u:${user.id}` : `ip:${ip}`;
     const max = user ? opts.userMax : opts.ipMax;
     const t = now();
 
