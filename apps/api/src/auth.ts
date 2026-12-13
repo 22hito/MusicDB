@@ -10,6 +10,22 @@ import { admin, bearer } from "better-auth/plugins";
 import type { Env } from "./env";
 import { brandedMail, type Mailer } from "./services/mailer";
 
+/**
+ * Лист не має ламати реєстрацію чи запит на скидання: помилку провайдера записуємо в журнал, а людині
+ * відповідаємо як завжди (до того ж однакова відповідь не видає, чи існує акаунт).
+ */
+async function sendSafely(mailer: Mailer, mail: Parameters<Mailer["send"]>[0]) {
+  try {
+    await mailer.send(mail);
+  } catch (err) {
+    console.error("[mail] не вдалося надіслати лист", {
+      to: mail.to,
+      subject: mail.subject,
+      err: String(err),
+    });
+  }
+}
+
 export function createAuth(env: Env, db: Database, mailer: Mailer | null = null) {
   const socialProviders =
     env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
@@ -44,7 +60,8 @@ export function createAuth(env: Env, db: Database, mailer: Mailer | null = null)
       ...(mailer
         ? {
             sendResetPassword: async ({ user, url }: { user: { email: string }; url: string }) => {
-              await mailer.send(
+              await sendSafely(
+                mailer,
                 brandedMail({
                   to: user.email,
                   subject: "Відновлення пароля N'Owl",
@@ -66,7 +83,8 @@ export function createAuth(env: Env, db: Database, mailer: Mailer | null = null)
             autoSignInAfterVerification: true,
             expiresIn: 60 * 60 * 24,
             sendVerificationEmail: async ({ user, url }: { user: { email: string }; url: string }) => {
-              await mailer.send(
+              await sendSafely(
+                mailer,
                 brandedMail({
                   to: user.email,
                   subject: "Підтвердіть email у N'Owl",
