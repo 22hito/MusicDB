@@ -10,7 +10,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const p = await getPlaylist(id);
   if (!p) return {};
-  const image = p.coverUrl ?? p.mosaic[0];
   return {
     title: p.title,
     description: p.description ?? `${p.owner.name} · ${p.trackCount}`,
@@ -20,7 +19,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: p.title,
       type: "music.playlist",
       url: `/playlist/${p.id}`,
-      ...(image ? { images: [{ url: image }] } : {}),
     },
   };
 }

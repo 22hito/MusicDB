@@ -26,7 +26,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       url: `/artist/${a.slug}`,
       description,
       type: "profile",
-      ...(a.imageUrl ? { images: [{ url: a.imageUrl }] } : {}),
     },
   };
 }

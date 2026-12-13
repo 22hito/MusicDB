@@ -19,7 +19,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: tr.title,
       type: "music.song",
       url: `/track/${tr.id}`,
-      ...(tr.release?.coverUrl ? { images: [{ url: tr.release.coverUrl }] } : {}),
     },
   };
 }

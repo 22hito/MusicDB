@@ -28,6 +28,7 @@ const config: NextConfig = {
     // Шрифти карток прев'ю (lib/og.tsx читає їх з диска).
     "/opengraph-image*": ["./assets/og/**"],
     "/**/opengraph-image*": ["./assets/og/**"],
+    "/recap/[year]/card": ["./assets/og/**"],
   },
   experimental: {
     optimizePackageImports: ["lucide-react", "radix-ui"],

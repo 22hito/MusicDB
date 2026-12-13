@@ -10,7 +10,7 @@ import { siteUrl } from "./site";
 
 export const OG_SIZE = { width: 1200, height: 630 };
 
-const c = {
+export const c = {
   bg: "#090c14",
   surface: "#11131d",
   text: "#f1eee9",
@@ -22,16 +22,16 @@ const c = {
   vinyl: "#05060a",
 };
 
-const SANS = "Inter, InterCyr";
-const SERIF = "Playfair, PlayfairCyr";
+export const SANS = "Inter, InterCyr";
+export const SERIF = "Playfair, PlayfairCyr";
 
 const OWL = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#09090D"/><path d="M6 6.5 10.5 9a9.5 9.5 0 0 1 11 0L26 6.5V18a10 10 0 0 1-20 0V6.5Z" fill="#F5B83D"/><circle cx="12" cy="15.5" r="4.2" fill="#09090D"/><circle cx="20" cy="15.5" r="4.2" fill="#09090D"/><circle cx="12.6" cy="15.2" r="1.6" fill="#F5B83D"/><circle cx="20.6" cy="15.2" r="1.6" fill="#F5B83D"/><path d="M16 19.2 14.6 21.6h2.8L16 19.2Z" fill="#09090D"/></svg>`;
-const owlSrc = `data:image/svg+xml;base64,${Buffer.from(OWL).toString("base64")}`;
+export const owlSrc = `data:image/svg+xml;base64,${Buffer.from(OWL).toString("base64")}`;
 
 // process.cwd() — тека застосунку Next (apps/web); файли включені в збірку через outputFileTracingIncludes.
 const fontDir = join(process.cwd(), "assets", "og");
 let fontsPromise: Promise<NonNullable<ConstructorParameters<typeof ImageResponse>[1]>["fonts"]> | null = null;
-function fonts() {
+export function fonts() {
   fontsPromise ??= Promise.all(
     [
       // Підмножини шрифту — окремими іменами: satori не зливає однойменні файли, а йде по списку fontFamily.
@@ -55,7 +55,7 @@ function fonts() {
  * Завантажує зображення заздалегідь (з тайм-аутом) і вбудовує як data URI: якщо CDN обкладинок недоступний,
  * картка все одно згенерується — просто з заглушкою.
  */
-async function inlineImage(url: string | null | undefined): Promise<string | null> {
+export async function inlineImage(url: string | null | undefined): Promise<string | null> {
   if (!url) return null;
   // Власні зображення без CDN мають відносні адреси (/v1/media/…).
   const abs = url.startsWith("/") ? `${siteUrl}${url}` : url;

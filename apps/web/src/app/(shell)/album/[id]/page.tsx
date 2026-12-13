@@ -23,7 +23,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       url: `/album/${r.id}`,
       description,
       type: "music.album",
-      ...(r.coverUrl ? { images: [{ url: r.coverUrl }] } : {}),
     },
   };
 }

@@ -1,9 +1,9 @@
 "use client";
 import { endpoints, type Shelf } from "@musicdb/contracts/client";
 import { useEndpoint, useLibrary, useMe } from "@musicdb/sdk/react";
-import { Heart } from "lucide-react";
+import { CalendarHeart, Heart } from "lucide-react";
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { QuickTile, ShelfView } from "@/components/music/cards";
 import { Button } from "@/components/ui/button";
 import { Cover } from "@/components/ui/cover";
@@ -21,8 +21,19 @@ function greetingKey() {
   return "home.goodEvening" as const;
 }
 
+const noSubscribe = () => () => {};
+
+/** Рік, підсумки якого варто показати на головній: у грудні — поточний, у січні — щойно завершений. */
+function currentRecapYear(now = new Date()): number | null {
+  if (now.getMonth() === 11) return now.getFullYear();
+  if (now.getMonth() === 0) return now.getFullYear() - 1;
+  return null;
+}
+
 export function HomeView() {
   const t = useT();
+  const greeting = useSyncExternalStore(noSubscribe, greetingKey, () => null);
+  const recapYear = useSyncExternalStore(noSubscribe, currentRecapYear, () => null);
   const me = useMe();
   const library = useLibrary().data;
   const { data, isLoading, error, refetch } = useEndpoint(endpoints.discover.home, undefined, {
@@ -85,9 +96,28 @@ export function HomeView() {
           <Welcome />
         ) : (
           <h1 className="serif-title text-2xl sm:text-[32px]">
-            <HlText text={t(greetingKey())} />
+            {/* Привітання залежить від годинника пристрою — на сервері його не знаємо, тож до гідрації порожньо. */}
+            {greeting ? <HlText text={t(greeting)} /> : "\u00a0"}
           </h1>
         )}
+
+        {me.data && recapYear ? (
+          <Link
+            href={`/recap/${recapYear}`}
+            className="group relative flex items-center gap-4 overflow-hidden rounded-2xl border border-accent/40 bg-accent-soft px-5 py-4 transition-colors hover:border-accent"
+          >
+            <CalendarHeart className="size-8 shrink-0 text-accent" />
+            <span className="min-w-0 flex-1">
+              <span className="serif-title block text-lg sm:text-xl">
+                {t("recap.banner", { year: String(recapYear) })}
+              </span>
+              <span className="block text-sm text-muted">{t("explore.recapSub")}</span>
+            </span>
+            <span className="hidden rounded-full bg-accent px-4 py-1.5 text-sm font-bold text-on-accent transition-transform group-hover:scale-105 sm:block">
+              {t("recap.bannerCta")}
+            </span>
+          </Link>
+        ) : null}
 
         {me.data ? (
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">

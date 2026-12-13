@@ -39,6 +39,7 @@ import {
   UserCard,
   UserRef,
   Visibility,
+  YearRecap,
 } from "./models";
 import {
   AuditEntry,
@@ -150,6 +151,16 @@ const me = {
       tz: z.string().max(64).optional(),
     }),
     response: MyStats,
+  }),
+  recap: endpoint({
+    method: "GET",
+    path: "/v1/me/recap/:year",
+    summary: "Мій рік у N'Owl: підсумки календарного року",
+    tag: "me",
+    auth: "user",
+    params: z.object({ year: z.coerce.number().int().min(2020).max(2100) }),
+    query: z.object({ tz: z.string().max(64).optional() }),
+    response: YearRecap,
   }),
   revokeSession: endpoint({
     method: "DELETE",

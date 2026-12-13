@@ -10,7 +10,7 @@ import { artistColumns, loadTracks, rowsOf, toArtist } from "../catalog/hydrate"
 const DAYS = { week: 7, month: 30, year: 365, all: null } as const;
 
 /** Перевіряє назву часового поясу на боці Postgres; невідома — UTC. */
-async function safeZone(db: DbOrTx, tz: string | undefined): Promise<string> {
+export async function safeZone(db: DbOrTx, tz: string | undefined): Promise<string> {
   if (!tz || !/^[A-Za-z_]+(\/[A-Za-z0-9_+-]+){0,2}$/.test(tz)) return "UTC";
   try {
     await db.execute(sql`select now() at time zone ${tz}`);

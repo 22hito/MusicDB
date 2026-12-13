@@ -7,6 +7,7 @@ export const routes = {
     badges: { method: "GET", path: "/v1/me/badges" },
     sessions: { method: "GET", path: "/v1/me/sessions" },
     stats: { method: "GET", path: "/v1/me/stats" },
+    recap: { method: "GET", path: "/v1/me/recap/:year" },
     revokeSession: { method: "DELETE", path: "/v1/me/sessions/:id" },
     setCosmetic: { method: "PUT", path: "/v1/me/cosmetics" },
   },

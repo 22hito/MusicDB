@@ -477,6 +477,48 @@ export const MyStats = z
   .meta({ id: "MyStats" });
 export type MyStats = z.infer<typeof MyStats>;
 
+/**
+ * Характер слухача за рік — визначається з даних (див. apps/api/src/modules/me/recap.ts), назву й опис
+ * перекладає клієнт.
+ */
+export const RecapPersona = z.enum(["nightOwl", "earlyBird", "loyal", "explorer", "genreHopper", "steady"]);
+export type RecapPersona = z.infer<typeof RecapPersona>;
+
+/** «Мій рік у N'Owl»: підсумки календарного року в часовому поясі користувача. */
+export const YearRecap = z
+  .object({
+    year: z.number().int(),
+    totals: z.object({
+      plays: z.number().int(),
+      minutes: z.number().int(),
+      tracks: z.number().int(),
+      artists: z.number().int(),
+      genres: z.number().int(),
+      /** Скільки днів року слухали хоча б одну пісню. */
+      activeDays: z.number().int(),
+      /** Оцінок і рецензій, поставлених за рік. */
+      ratings: z.number().int(),
+    }),
+    topArtists: z.array(z.object({ artist: Artist, plays: z.number().int(), minutes: z.number().int() })),
+    topTracks: z.array(z.object({ track: Track, plays: z.number().int() })),
+    topGenres: z.array(z.object({ genre: GenreRef, plays: z.number().int() })),
+    /** Хвилини за місяцями (0 — січень). */
+    byMonth: z.array(z.number().int()),
+    peakDay: z.object({ date: z.string(), plays: z.number().int() }).nullable(),
+    /** Перша пісня року. */
+    firstTrack: z.object({ track: Track, playedAt: IsoDateTime }).nullable(),
+    /** Виконавці, яких цього року слухали вперше в житті (на N'Owl). */
+    newArtists: z.number().int(),
+    /** Частка прослуховувань 22:00–04:59 і 05:00–10:59, %. */
+    nightShare: z.number().int(),
+    morningShare: z.number().int(),
+    /** Частка улюбленого виконавця серед усіх прослуховувань, %. */
+    topArtistShare: z.number().int(),
+    persona: RecapPersona,
+  })
+  .meta({ id: "YearRecap" });
+export type YearRecap = z.infer<typeof YearRecap>;
+
 export const TasteMatch = z
   .object({
     user: UserRef,
