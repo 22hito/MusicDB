@@ -1,5 +1,5 @@
 "use client";
-import { endpoints, type Shelf } from "@musicdb/contracts/client";
+import { endpoints, type HomeFeed, type Shelf } from "@musicdb/contracts/client";
 import { useEndpoint, useLibrary, useMe } from "@musicdb/sdk/react";
 import { CalendarHeart, Heart } from "lucide-react";
 import Link from "next/link";
@@ -30,7 +30,7 @@ function currentRecapYear(now = new Date()): number | null {
   return null;
 }
 
-export function HomeView() {
+export function HomeView({ initial }: { initial?: HomeFeed }) {
   const t = useT();
   const greeting = useSyncExternalStore(noSubscribe, greetingKey, () => null);
   const recapYear = useSyncExternalStore(noSubscribe, currentRecapYear, () => null);
@@ -38,6 +38,8 @@ export function HomeView() {
   const library = useLibrary().data;
   const { data, isLoading, error, refetch } = useEndpoint(endpoints.discover.home, undefined, {
     staleTime: 60_000,
+    // Полиці приходять уже в HTML (SSR): головна відкривається без скелетонів і видима пошуковикам.
+    ...(initial ? { initialData: initial } : {}),
   });
 
   const quick = useMemo(() => {
