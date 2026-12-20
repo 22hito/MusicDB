@@ -82,6 +82,8 @@ export type ThreadDetail = z.infer<typeof ThreadDetail>;
 export const NotificationType = z.enum([
   "follow",
   "new_release",
+  /** Виконавець, за яким стежиш, анонсував реліз. */
+  "release_announced",
   "thread_reply",
   "post_reply",
   "submission_approved",

@@ -3,5 +3,13 @@
   "framework": "nextjs",
   "installCommand": "ELECTRON_SKIP_BINARY_DOWNLOAD=1 pnpm install --frozen-lockfile",
   "buildCommand": "pnpm run build:vercel",
-  "regions": ["fra1"]
+  "regions": [
+    "fra1"
+  ],
+  "crons": [
+    {
+      "path": "/v1/cron/release-sync",
+      "schedule": "17 5 * * *"
+    }
+  ]
 }

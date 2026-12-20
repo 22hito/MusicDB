@@ -10,6 +10,7 @@ import { moderationRoutes } from "./moderation/routes";
 import { playlistRoutes } from "./playlists/routes";
 import { premiumRoutes } from "./premium/routes";
 import { ratingRoutes } from "./ratings/routes";
+import { releasesFeedRoutes } from "./releases-feed/routes";
 import { conversationRoutes } from "./social/conversations";
 import { notificationRoutes, threadRoutes } from "./social/threads";
 import { uploadRoutes } from "./uploads/routes";
@@ -17,6 +18,8 @@ import { userRoutes } from "./users/routes";
 
 export const allRoutes: Implementation[] = [
   ...meRoutes,
+  // До каталогу: /v1/releases/calendar має збігтися раніше за /v1/releases/:id.
+  ...releasesFeedRoutes,
   ...catalogRoutes,
   ...discoverRoutes,
   ...libraryRoutes,

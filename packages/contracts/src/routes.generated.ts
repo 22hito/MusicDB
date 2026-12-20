@@ -25,6 +25,13 @@ export const routes = {
   releases: {
     get: { method: "GET", path: "/v1/releases/:id" },
     newReleases: { method: "GET", path: "/v1/releases" },
+    calendar: { method: "GET", path: "/v1/releases/calendar" },
+  },
+  announcements: {
+    list: { method: "GET", path: "/v1/announcements" },
+    get: { method: "GET", path: "/v1/announcements/:id" },
+    remind: { method: "PUT", path: "/v1/announcements/:id/reminder" },
+    unremind: { method: "DELETE", path: "/v1/announcements/:id/reminder" },
   },
   genres: {
     list: { method: "GET", path: "/v1/genres" },
@@ -140,6 +147,8 @@ export const routes = {
     users: { method: "GET", path: "/v1/admin/users" },
     setUser: { method: "PATCH", path: "/v1/admin/users/:id" },
     audit: { method: "GET", path: "/v1/admin/audit" },
+    releaseSync: { method: "POST", path: "/v1/admin/release-sync" },
+    releaseSyncRuns: { method: "GET", path: "/v1/admin/release-sync/runs" },
   },
   premium: {
     plans: { method: "GET", path: "/v1/premium/plans" },

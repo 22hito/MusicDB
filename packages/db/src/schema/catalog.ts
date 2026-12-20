@@ -67,6 +67,8 @@ export const artists = pgTable(
     managedBy: text("managed_by").references(() => users.id, { onDelete: "set null" }),
     followerCount: integer("follower_count").notNull().default(0),
     trackCount: integer("track_count").notNull().default(0),
+    /** Коли синхронізація востаннє перевіряла нові релізи й анонси виконавця. */
+    releasesSyncedAt: ts("releases_synced_at"),
     legacyId: integer("legacy_id"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

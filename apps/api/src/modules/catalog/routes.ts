@@ -34,6 +34,7 @@ import type { Deps } from "../../context";
 import { offsetPage, readOffset } from "../../http/cursor";
 import { implement } from "../../http/endpoint";
 import { ApiError, notFound } from "../../http/errors";
+import { upcomingForArtist } from "../releases-feed/routes";
 import { loadTrackDetail } from "./detail";
 import {
   artistColumns,
@@ -438,6 +439,7 @@ export const catalogRoutes = [
       releases: releaseList,
       appearsOn,
       related: related.map(toArtist),
+      upcoming: await upcomingForArtist(db, id, user?.id ?? null),
       monthlyListeners: listeners[0]?.n ?? 0,
       viewer: user ? { following: following.length > 0 } : null,
     };
@@ -530,6 +532,8 @@ export const catalogRoutes = [
           isNotNull(releases.releaseDate),
           sql`${releases.trackCount} > 0`,
           sql`${releases.releaseDate} <= current_date`,
+          query.type ? eq(releases.type, query.type) : undefined,
+          query.days ? sql`${releases.releaseDate} >= current_date - ${query.days}::int` : undefined,
         ),
       )
       .orderBy(desc(releases.releaseDate), asc(releases.id))

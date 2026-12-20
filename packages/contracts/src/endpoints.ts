@@ -6,8 +6,10 @@ import { z } from "zod";
 import { Id, IsoDate, IsoDateTime, Ok, PageQuery, page } from "./common";
 import { endpoint } from "./endpoint";
 import {
+  Announcement,
   Artist,
   ArtistDetail,
+  CalendarDay,
   CatalogStats,
   ChartEntry,
   CosmeticPreset,
@@ -28,6 +30,7 @@ import {
   Rating,
   Release,
   ReleaseDetail,
+  ReleaseType,
   Role,
   SearchResults,
   SearchType,
@@ -298,9 +301,71 @@ const releases = {
     summary: "Нові релізи",
     tag: "catalog",
     auth: "public",
-    query: PageQuery,
+    query: PageQuery.extend({
+      type: ReleaseType.optional(),
+      /** Лише за останні N днів. */
+      days: z.coerce.number().int().min(1).max(365).optional(),
+    }),
     response: page(Release),
     cacheSeconds: 120,
+  }),
+  calendar: endpoint({
+    method: "GET",
+    path: "/v1/releases/calendar",
+    summary: "Календар релізів: анонси й вихід по днях місяця",
+    tag: "catalog",
+    auth: "optional",
+    query: z.object({ month: z.string().regex(/^\d{4}-\d{2}$/) }),
+    response: z.object({
+      month: z.string(),
+      days: z.array(CalendarDay),
+      /** Анонси з датою «десь у цьому місяці» (точний день невідомий). */
+      monthOnly: z.array(Announcement),
+    }),
+  }),
+};
+
+const announcements = {
+  list: endpoint({
+    method: "GET",
+    path: "/v1/announcements",
+    summary: "Анонси: майбутні релізи (найближчі першими)",
+    tag: "catalog",
+    auth: "optional",
+    query: PageQuery.extend({
+      type: ReleaseType.optional(),
+      /** following — лише виконавці, за якими стежиш; reminded — лише з нагадуванням. */
+      scope: z.enum(["all", "following", "reminded"]).default("all"),
+      artistId: Id.optional(),
+    }),
+    response: page(Announcement),
+  }),
+  get: endpoint({
+    method: "GET",
+    path: "/v1/announcements/:id",
+    summary: "Анонс",
+    tag: "catalog",
+    auth: "optional",
+    params: IdParam,
+    response: Announcement.extend({ moreUpcoming: z.array(Announcement) }),
+  }),
+  remind: endpoint({
+    method: "PUT",
+    path: "/v1/announcements/:id/reminder",
+    summary: "Нагадати в день виходу",
+    tag: "catalog",
+    auth: "user",
+    params: IdParam,
+    response: z.object({ reminded: z.boolean(), reminderCount: z.number().int() }),
+  }),
+  unremind: endpoint({
+    method: "DELETE",
+    path: "/v1/announcements/:id/reminder",
+    summary: "Скасувати нагадування",
+    tag: "catalog",
+    auth: "user",
+    params: IdParam,
+    response: z.object({ reminded: z.boolean(), reminderCount: z.number().int() }),
   }),
 };
 
@@ -1100,6 +1165,40 @@ export type AdminTrackDetail = z.infer<typeof AdminTrackDetail>;
 /** Чого бракує пісні — фільтр для доведення каталогу до ладу. */
 export const AdminTrackMissing = z.enum(["video", "genres", "duration", "lyrics", "release", "date"]);
 
+/** Запуск автоматичної синхронізації: що перевірено й що додано. */
+export const ReleaseSyncRun = z
+  .object({
+    id: Id,
+    trigger: z.string(),
+    status: z.enum(["running", "done", "failed"]),
+    stats: z
+      .object({
+        artistsChecked: z.number().int(),
+        releasesImported: z.number().int(),
+        tracksImported: z.number().int(),
+        artistsCreated: z.number().int(),
+        announcementsCreated: z.number().int(),
+        announcementsReleased: z.number().int(),
+        notificationsSent: z.number().int(),
+        errors: z.number().int(),
+      })
+      .nullable(),
+    items: z.array(
+      z.object({
+        kind: z.enum(["release", "announcement", "released"]),
+        id: Id,
+        title: z.string(),
+        artist: z.string(),
+        date: IsoDate.nullable(),
+      }),
+    ),
+    error: z.string().nullable(),
+    startedAt: IsoDateTime,
+    finishedAt: IsoDateTime.nullable(),
+  })
+  .meta({ id: "ReleaseSyncRun" });
+export type ReleaseSyncRun = z.infer<typeof ReleaseSyncRun>;
+
 const admin = {
   stats: endpoint({
     method: "GET",
@@ -1302,6 +1401,22 @@ const admin = {
     query: PageQuery,
     response: page(AuditEntry),
   }),
+  releaseSync: endpoint({
+    method: "POST",
+    path: "/v1/admin/release-sync",
+    summary: "Запустити синхронізацію нових релізів і анонсів зараз",
+    tag: "admin",
+    auth: "admin",
+    response: z.object({ run: ReleaseSyncRun.nullable() }),
+  }),
+  releaseSyncRuns: endpoint({
+    method: "GET",
+    path: "/v1/admin/release-sync/runs",
+    summary: "Журнал автоматичної синхронізації релізів",
+    tag: "admin",
+    auth: "moderator",
+    response: z.object({ items: z.array(ReleaseSyncRun) }),
+  }),
 };
 
 const SubscriptionInfo = z
@@ -1434,6 +1549,7 @@ export const endpoints = {
   tracks,
   artists,
   releases,
+  announcements,
   genres,
   discover,
   library,

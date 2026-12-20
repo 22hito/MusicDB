@@ -33,7 +33,7 @@ export function parseYoutubeId(input: string | null | undefined): string | null 
   return m?.[1] ?? null;
 }
 
-async function uniqueArtistSlug(db: DbOrTx, name: string) {
+export async function uniqueArtistSlug(db: DbOrTx, name: string) {
   const base = slugify(name);
   const taken = await db
     .select({ slug: artists.slug })
@@ -127,7 +127,12 @@ async function audioAssetFor(db: DbOrTx, uploadId: string | undefined) {
   return asset;
 }
 
-async function refreshCounts(db: DbOrTx, artistIds: string[], genreIds: string[], releaseIds: string[]) {
+export async function refreshCounts(
+  db: DbOrTx,
+  artistIds: string[],
+  genreIds: string[],
+  releaseIds: string[],
+) {
   if (artistIds.length) {
     await db.execute(sql`update ${artists} a set track_count = (
       select count(distinct t.id) from ${trackArtists} ta join ${tracks} t on t.id = ta.track_id and t.status = 'published'

@@ -5,5 +5,6 @@ export * from "./jobs";
 export * from "./library";
 export * from "./moderation";
 export * from "./relations";
+export * from "./releases-feed";
 export * from "./search";
 export * from "./social";

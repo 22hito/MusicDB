@@ -17,6 +17,7 @@ import { youtubeSearch } from "./modules/catalog/hydrate";
 import { desktopClaim, desktopCode, desktopExchange } from "./modules/desktop/login";
 import { allRoutes } from "./modules/index";
 import { telegramWebhook } from "./modules/premium/telegram";
+import { cronReleaseSync } from "./modules/releases-feed/routes";
 import { LocalStorage } from "./services/storage";
 import { storageRoutes } from "./services/storage-routes";
 
@@ -97,6 +98,7 @@ export function createApp(deps: Deps) {
 
   // Вебхук Telegram-бота (оплата преміуму Stars); справжність — за секретом у заголовку.
   app.post("/v1/telegram/webhook", telegramWebhook(deps));
+  app.get("/v1/cron/release-sync", cronReleaseSync(deps));
 
   // Вхід у застосунок для Windows через системний браузер: одноразовий код → cookie сесії.
   app.post("/v1/desktop/code", desktopCode(deps));

@@ -239,3 +239,17 @@ WebView, який ніколи не перемонтовується й завж
   і повністю вимикаються в режимі «Анімації: зменшені» або системному «зменшити рух».
 - Фото — Wikimedia Commons (CC0 / CC BY / CC BY-SA / PD), `public/atlas/*.webp`, автори й ліцензії — `/atlas/credits`.
   Лише інструменти, сцени й предмети, без упізнаваних знаменитостей.
+
+## Нові релізи й анонси (автоматично)
+
+Модуль `apps/api/src/modules/releases-feed`. Синхронізація (`runReleaseSync`) щодня поповнює каталог без участі адміна:
+
+1. **Анонси, що вийшли.** Анонс із датою ≤ сьогодні шукається на Deezer, імпортується (реліз, треки, ISRC) і стає «вийшло»; підписники виконавця й усі, хто натиснув «Нагадати», отримують сповіщення `new_release`. Не з'явився за 14 днів — анонс знімається з майбутніх.
+2. **ListenBrainz.** `fresh-releases` (майбутні 90 днів і минулі 10): майбутнє виконавців каталогу (за MBID, інакше за назвою) → анонси. Світові новинки — свіжі альбоми зі світового чарту Deezer і релізи 1000 найпрослуханіших за місяць виконавців ListenBrainz (`stats/sitewide/artists`) → у каталог разом з новими виконавцями; майбутні релізи цих виконавців → анонси.
+3. **Виконавці каталогу по черзі** (`artists.releases_synced_at`, давно не перевірені першими): дискографія Deezer — нове за 45 днів імпортується (частково відкриті передзамовлення дописуються), дата в майбутньому — анонс; передзамовлення Apple Music (`itunes` в external_ids) — анонси. Немає id Deezer — шукається за точною назвою.
+
+Дублі між джерелами відсікає `dedupe_key` («виконавець|назва» без регістру, діакритики, «Deluxe», « - Single»). Новий анонс → сповіщення `release_announced` підписникам. Відтворення імпортованих треків — через YouTube (відео знаходиться під час першого прослуховування).
+
+Запуск: на Vercel — Cron Jobs (`apps/web/vercel.json`, щодня 05:17 UTC, `GET /v1/cron/release-sync` з `Authorization: Bearer $CRON_SECRET`; без змінної `CRON_SECRET` маршрут вимкнений); постійний сервер — сам кожні `RELEASE_SYNC_HOURS` (6) годин; адмін — `POST /v1/admin/release-sync`. Робота обмежена бюджетом часу, недоперевірене — наступного запуску. Журнал — таблиця `catalog_sync_runs` (`GET /v1/admin/release-sync/runs`).
+
+API: `GET /v1/announcements` (scope all/following/reminded, type, artistId), `GET /v1/announcements/:id`, `PUT|DELETE /v1/announcements/:id/reminder`, `GET /v1/releases/calendar?month=YYYY-MM`, `GET /v1/releases?type&days`; `ArtistDetail.upcoming`.

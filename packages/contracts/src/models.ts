@@ -144,6 +144,47 @@ export const Release = z
   .meta({ id: "Release" });
 export type Release = z.infer<typeof Release>;
 
+// ─── Анонси й календар релізів ────────────────────────────────────────────
+
+export const AnnouncementStatus = z.enum(["upcoming", "released", "cancelled"]);
+export const DatePrecision = z.enum(["day", "month", "year"]);
+export type DatePrecision = z.infer<typeof DatePrecision>;
+
+/** Анонсований реліз: дата в майбутньому, після виходу — посилання на реліз каталогу. */
+export const Announcement = z
+  .object({
+    id: Id,
+    title: z.string(),
+    type: ReleaseType,
+    releaseDate: IsoDate,
+    /** month / year — відома лише приблизна дата (тоді releaseDate — перший день місяця/року). */
+    datePrecision: DatePrecision,
+    coverUrl: z.string().nullable(),
+    /** Виконавці з каталогу (посилання) і як їх підписано в джерелі. */
+    artists: z.array(ArtistRef),
+    artistCredit: z.string(),
+    /** Фото першого виконавця — фон картки, коли обкладинки ще немає. */
+    artistImage: z.string().nullable(),
+    status: AnnouncementStatus,
+    release: ReleaseRef.nullable(),
+    source: z.string(),
+    sourceUrl: z.string().nullable(),
+    reminderCount: z.number().int(),
+    viewer: z.object({ reminded: z.boolean() }).nullable(),
+  })
+  .meta({ id: "Announcement" });
+export type Announcement = z.infer<typeof Announcement>;
+
+/** День календаря: анонси й релізи, що вийшли цього дня. */
+export const CalendarDay = z
+  .object({
+    date: IsoDate,
+    announcements: z.array(Announcement),
+    releases: z.array(Release),
+  })
+  .meta({ id: "CalendarDay" });
+export type CalendarDay = z.infer<typeof CalendarDay>;
+
 export const ArtistDetail = Artist.extend({
   bio: LocalizedText.nullable(),
   /** Сторінка-джерело біографії (Вікіпедія) для кожної мови. */
@@ -159,6 +200,8 @@ export const ArtistDetail = Artist.extend({
   releases: z.array(Release),
   appearsOn: z.array(Release),
   related: z.array(Artist),
+  /** Анонсовані релізи виконавця (найближчі першими). */
+  upcoming: z.array(Announcement),
   monthlyListeners: z.number().int(),
   viewer: z.object({ following: z.boolean() }).nullable(),
 }).meta({ id: "ArtistDetail" });

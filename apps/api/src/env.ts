@@ -52,6 +52,10 @@ const EnvSchema = z.object({
     .string()
     .regex(/^[\w-]{16,256}$/)
     .optional(),
+  /** Секрет Vercel Cron: щоденна синхронізація нових релізів і анонсів (GET /v1/cron/release-sync). */
+  CRON_SECRET: z.string().min(16).optional(),
+  /** Як часто постійний сервер сам запускає синхронізацію релізів (годин; 0 — не запускати). */
+  RELEASE_SYNC_HOURS: z.coerce.number().min(0).max(168).default(6),
   /** Ціна преміуму на місяць у Telegram Stars. */
   PREMIUM_PRICE_STARS: z.coerce.number().int().min(1).max(10000).default(150),
 });
