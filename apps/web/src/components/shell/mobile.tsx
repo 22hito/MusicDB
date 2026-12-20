@@ -10,6 +10,7 @@ import {
   Home,
   Library,
   ListMusic,
+  Map as MapIcon,
   Maximize2,
   MicVocal,
   Minimize2,
@@ -58,6 +59,7 @@ export function MobileNav() {
   ];
   const items: { href: string; label: string; icon: typeof Home; active: boolean; badge?: number }[] = [
     { href: "/", label: t("nav.home"), icon: Home, active: pathname === "/" },
+    { href: "/atlas", label: t("nav.atlasShort"), icon: MapIcon, active: pathname.startsWith("/atlas") },
     {
       href: "/search",
       label: t("nav.search"),

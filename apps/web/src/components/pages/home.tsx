@@ -4,6 +4,7 @@ import { useEndpoint, useLibrary, useMe } from "@musicdb/sdk/react";
 import { Heart } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
+import { AtlasTeaser } from "@/components/atlas/teaser";
 import { QuickTile, ShelfView } from "@/components/music/cards";
 import { Button } from "@/components/ui/button";
 import { Cover } from "@/components/ui/cover";
@@ -88,6 +89,8 @@ export function HomeView() {
             <HlText text={t(greetingKey())} />
           </h1>
         )}
+
+        <AtlasTeaser />
 
         {me.data ? (
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">

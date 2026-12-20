@@ -51,6 +51,8 @@ export const uk = {
     stats: "Моя статистика",
     timeMachine: "Машина часу",
     home: "Головна",
+    atlas: "Атлас жанрів",
+    atlasShort: "Атлас",
     search: "Пошук",
     library: "Бібліотека",
     community: "Ком'юніті",

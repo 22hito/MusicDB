@@ -6,6 +6,7 @@ import {
   FerrisWheel,
   Home,
   type LucideIcon,
+  Map as MapIcon,
   Mic2,
   Sparkles,
   Swords,
@@ -22,6 +23,7 @@ export type NavItem = { href: string; label: string; icon: LucideIcon; match: (p
 export function mainNav(t: T): NavItem[] {
   return [
     { href: "/", label: t("nav.home"), icon: Home, match: (p) => p === "/" },
+    { href: "/atlas", label: t("nav.atlas"), icon: MapIcon, match: (p) => p.startsWith("/atlas") },
     { href: "/explore", label: t("nav.explore"), icon: Compass, match: (p) => p === "/explore" },
     { href: "/top", label: t("nav.top"), icon: Trophy, match: (p) => p.startsWith("/top") },
     { href: "/catalog", label: t("nav.catalog"), icon: Table2, match: (p) => p.startsWith("/catalog") },

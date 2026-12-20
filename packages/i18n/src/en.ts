@@ -54,6 +54,8 @@ export const en: Shape<Messages> = {
     stats: "My stats",
     timeMachine: "Time machine",
     home: "Home",
+    atlas: "Genre atlas",
+    atlasShort: "Atlas",
     search: "Search",
     library: "Library",
     community: "Community",
