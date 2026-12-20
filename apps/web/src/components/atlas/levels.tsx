@@ -8,8 +8,20 @@ import { cn } from "@/lib/cn";
  * Перемикач рівнів пояснень. Активна «капсула» ковзає між кнопками (спільний layoutId motion),
  * а вибір запам'ятовується для всього атласу.
  */
-export function LevelSwitch({ className, name = "atlas-level-pill" }: { className?: string; name?: string }) {
-  const level = useLevel();
+export function LevelSwitch({
+  className,
+  name = "atlas-level-pill",
+  value,
+  onChange,
+}: {
+  className?: string;
+  name?: string;
+  /** Керований режим (демо): свій рівень, не глобальний. */
+  value?: Level;
+  onChange?: (l: Level) => void;
+}) {
+  const global = useLevel();
+  const level = value ?? global;
   return (
     <div
       role="radiogroup"
@@ -21,10 +33,11 @@ export function LevelSwitch({ className, name = "atlas-level-pill" }: { classNam
         return (
           <button
             key={l}
+            data-level={l}
             type="button"
             role="radio"
             aria-checked={on}
-            onClick={() => setLevel(l)}
+            onClick={() => (onChange ? onChange(l) : setLevel(l))}
             className={cn(
               "relative isolate rounded-full px-3.5 py-2 text-[13px] font-semibold transition-colors sm:px-4",
               on ? "text-on-accent" : "text-muted hover:text-fg",
@@ -48,8 +61,17 @@ export function LevelSwitch({ className, name = "atlas-level-pill" }: { classNam
 }
 
 /** Текст рівня: при зміні слова проявляються з розмиття хвилею зліва направо. */
-export function LevelText({ texts, className }: { texts: readonly string[]; className?: string }) {
-  const level = useLevel();
+export function LevelText({
+  texts,
+  className,
+  level: fixed,
+}: {
+  texts: readonly string[];
+  className?: string;
+  level?: Level;
+}) {
+  const global = useLevel();
+  const level = fixed ?? global;
   const calm = useCalm();
   const text = texts[level] ?? texts[1] ?? "";
   const words = text.split(" ");

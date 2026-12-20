@@ -2,15 +2,17 @@
 import { ArrowDown } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { allSubgenres, families, familyBySlug, levelInfo } from "@/atlas/data";
-import { useLevel } from "@/atlas/hooks";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { allSubgenres, families, familyBySlug, type Level, levelInfo } from "@/atlas/data";
+import { useCalm, useInView, useLevel } from "@/atlas/hooks";
 import { photos } from "@/atlas/photos";
 import { Constellation } from "@/components/atlas/constellation";
 import { FamilyGrid } from "@/components/atlas/family-grid";
 import { KineticTitle } from "@/components/atlas/kinetic-title";
 import { LevelSwitch, LevelText } from "@/components/atlas/levels";
+import { GenreMarquee } from "@/components/atlas/marquee";
 import { Owl } from "@/components/atlas/owl";
+import { Sequencer } from "@/components/atlas/sequencer";
 import { Spectrum } from "@/components/atlas/spectrum";
 import { Stave } from "@/components/atlas/stave";
 
@@ -33,11 +35,16 @@ function Section({
 }) {
   return (
     <section id={id} className="scroll-mt-20 px-4 sm:px-6">
-      <header className="sd-rise mb-6 max-w-3xl">
+      <header className="mb-6 max-w-3xl">
         <div className="mb-2 font-mono text-[11px] tracking-[0.18em] text-subtle uppercase">
           {n} — {eyebrow}
         </div>
-        <h2 className="serif-title text-[30px] leading-[1.08] sm:text-[42px]">{title}</h2>
+        <KineticTitle
+          as="h2"
+          onView
+          text={title}
+          className="serif-title text-[30px] leading-[1.08] sm:text-[42px]"
+        />
         {sub ? <p className="mt-3 text-[15px] text-muted sm:text-base">{sub}</p> : null}
       </header>
       {children}
@@ -84,13 +91,17 @@ function Hero() {
           </a>
         </div>
 
-        <div className="relative flex flex-col items-center">
-          <div className="relative">
-            <Owl level={level} size={250} className="drop-shadow-[0_30px_40px_rgba(0,0,0,0.45)]" />
+        <div className="relative mx-auto w-full max-w-md">
+          {/* Сова сидить на краю «пульта», а репліка — як чат-бульбашка */}
+          <div className="relative z-10 flex items-end justify-center gap-3">
+            <Owl level={level} size={190} className="-mb-6 drop-shadow-[0_24px_34px_rgba(0,0,0,0.5)]" />
+            <div className="mb-14 max-w-[13rem] rounded-2xl rounded-bl-sm bg-accent px-3.5 py-2.5 text-[13px] leading-snug font-semibold text-on-accent shadow-lg">
+              {levelInfo[level].who}
+              <div className="mt-1 text-[11px] font-bold opacity-75">— {levelInfo[level].owl}</div>
+            </div>
           </div>
-          <div className="mt-2 max-w-xs rounded-2xl border border-line/70 bg-surface-1/80 px-4 py-3 text-center backdrop-blur">
-            <div className="serif-title text-lg">{levelInfo[level].owl}</div>
-            <div className="text-[13px] text-muted">{levelInfo[level].who}</div>
+          <div className="relative rounded-2xl border border-line/70 bg-surface-1/80 p-4 pt-9 backdrop-blur sm:p-5 sm:pt-10">
+            <Sequencer />
           </div>
         </div>
       </div>
@@ -98,38 +109,125 @@ function Hero() {
   );
 }
 
+/**
+ * Демо рівнів: свій, незалежний від глобального рівень. Поки людина не торкнулася, рука-курсор
+ * сама «натискає» наступний рівень кожні 5 секунд (як інтерфейс, що демонструє себе сам).
+ */
 function LevelsDemo() {
-  const level = useLevel();
+  const global = useLevel();
+  const calm = useCalm();
+  const [level, setDemo] = useState<Level>(global);
+  const [touched, setTouched] = useState(false);
+  const [wrap, live] = useInView<HTMLDivElement>("-20% 0px");
+  const box = useRef<HTMLDivElement | null>(null);
+  const [hand, setHand] = useState<{ x: number; y: number; tap: boolean } | null>(null);
+  const auto = live && !touched && !calm;
+  const levelRef = useRef(level);
+  levelRef.current = level;
+
+  useEffect(() => {
+    if (!auto) {
+      setHand(null);
+      return;
+    }
+    let next = levelRef.current;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const tick = () => {
+      next = ((next + 1) % 4) as Level;
+      const root = box.current;
+      const btn = root?.querySelector<HTMLElement>(`[data-level="${next}"]`);
+      if (root && btn) {
+        const r = root.getBoundingClientRect();
+        const b = btn.getBoundingClientRect();
+        setHand({ x: b.left - r.left + b.width * 0.55, y: b.top - r.top + b.height * 0.6, tap: false });
+        timers.push(
+          setTimeout(() => {
+            setHand((h) => (h ? { ...h, tap: true } : h));
+            setDemo(next);
+          }, 750),
+        );
+        timers.push(setTimeout(() => setHand((h) => (h ? { ...h, tap: false } : h)), 1150));
+      }
+    };
+    const id = setInterval(tick, 5000);
+    timers.push(setTimeout(tick, 1600));
+    return () => {
+      clearInterval(id);
+      for (const t of timers) clearTimeout(t);
+    };
+  }, [auto]);
+
   const techno = familyBySlug("electronic");
   if (!techno) return null;
+  const pick = (l: Level) => {
+    setTouched(true);
+    setDemo(l);
+  };
   return (
-    <div className="grid gap-6 lg:grid-cols-[auto_1fr]">
+    <div ref={wrap} className="grid gap-6 lg:grid-cols-[auto_1fr]">
       <div className="sd-rise flex justify-center lg:block">
         <Owl level={level} size={170} />
       </div>
       <div className="sd-rise">
-        <LevelSwitch name="atlas-level-pill-demo" className="mb-5" />
+        <div ref={box} className="relative mb-5 inline-block">
+          <LevelSwitch name="atlas-level-pill-demo" value={level} onChange={pick} />
+          {hand ? (
+            <div
+              className="demo-hand pointer-events-none absolute top-0 left-0 z-10"
+              data-tap={hand.tap}
+              style={{ transform: `translate(${hand.x}px, ${hand.y}px)` }}
+              aria-hidden
+            >
+              <svg
+                width="30"
+                height="34"
+                viewBox="0 0 30 34"
+                aria-hidden="true"
+                className="drop-shadow-[0_6px_10px_rgba(0,0,0,0.5)]"
+              >
+                <path
+                  d="M9 2.5a2.5 2.5 0 0 1 5 0V14l1-.2V9.8a2.4 2.4 0 0 1 4.8 0v4.4l.9-.1v-2.6a2.3 2.3 0 0 1 4.6 0v9.4C25.3 27.7 21.4 32 15.6 32h-1.3c-3.3 0-5.6-1.4-7.4-4L2 20.6a2.4 2.4 0 0 1 3.6-3.1L9 20.6V2.5Z"
+                  fill="#fff"
+                  stroke="#111"
+                  strokeWidth="1.6"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </div>
+          ) : null}
+        </div>
         <div className="rounded-2xl border border-line/70 bg-surface-1/70 p-5 sm:p-7">
           <div className="mb-2 font-mono text-[11px] tracking-wider text-subtle uppercase">
             Електронна музика · рівень {level} «{levelInfo[level].title}»
           </div>
-          <LevelText texts={techno.levels} className="text-[17px] leading-relaxed sm:text-[19px]" />
+          <LevelText
+            texts={techno.levels}
+            level={level}
+            className="text-[17px] leading-relaxed sm:text-[19px]"
+          />
         </div>
         <div className="mt-4 grid gap-2 sm:grid-cols-4">
           {([0, 1, 2, 3] as const).map((l) => (
-            <div
+            <button
               key={l}
-              className={`rounded-xl border p-3 text-[12.5px] transition-colors ${
-                l === level ? "border-accent/60 bg-accent-soft" : "border-line/60"
+              type="button"
+              onClick={() => pick(l)}
+              className={`rounded-xl border p-3 text-left text-[12.5px] transition-colors ${
+                l === level ? "border-accent/60 bg-accent-soft" : "border-line/60 hover:border-line-strong"
               }`}
             >
               <div className="font-semibold text-fg">
                 {l} · {levelInfo[l].title}
               </div>
               <div className="mt-0.5 text-muted">{levelInfo[l].how}</div>
-            </div>
+            </button>
           ))}
         </div>
+        {!touched && !calm ? (
+          <p className="mt-3 text-[12px] text-subtle">
+            Сова гортає рівні сама — натисніть будь-який, щоб зупинити.
+          </p>
+        ) : null}
       </div>
     </div>
   );
@@ -138,7 +236,10 @@ function LevelsDemo() {
 export function AtlasView() {
   return (
     <div className="space-y-24 pb-10 sm:space-y-32">
-      <Hero />
+      <div>
+        <Hero />
+        <GenreMarquee />
+      </div>
 
       <Section
         id="pulse"

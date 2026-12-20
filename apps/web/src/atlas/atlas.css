@@ -514,3 +514,101 @@
     animation: none !important;
   }
 }
+
+/* ── Драм-секвенсор героя ──────────────────────────────────────────────────── */
+.seq-cell {
+  background: color-mix(in oklch, var(--n-surface-2) 70%, transparent);
+}
+.seq-cell.is-on {
+  background: oklch(0.74 0.16 var(--h) / 0.32);
+  border-color: oklch(0.74 0.16 var(--h) / 0.5);
+}
+[data-live="true"] .seq-cell.is-on {
+  animation: seq-hit var(--bar) linear infinite;
+  animation-delay: calc(var(--s) * var(--step));
+}
+@keyframes seq-hit {
+  0% {
+    background: var(--c);
+    box-shadow: 0 0 16px 1px var(--c);
+    transform: scale(1.12);
+  }
+  14% {
+    background: oklch(0.74 0.16 var(--h) / 0.32);
+    box-shadow: none;
+    transform: scale(1);
+  }
+}
+.seq-head {
+  background: linear-gradient(180deg, transparent, oklch(0.74 0.16 var(--h) / 0.16), transparent);
+  border-inline: 1px solid oklch(0.74 0.16 var(--h) / 0.45);
+  opacity: 0;
+}
+[data-live="true"] .seq-head {
+  opacity: 1;
+  animation: seq-head var(--bar) steps(16, end) infinite;
+}
+@keyframes seq-head {
+  to {
+    transform: translateX(1600%);
+  }
+}
+
+/* ── Нахилені стрічки з назвами піджанрів, що їдуть назустріч ──────────────── */
+.marquee {
+  --gap: 2.5rem;
+  display: flex;
+  overflow: hidden;
+  user-select: none;
+}
+.marquee-track {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--gap);
+  padding-right: var(--gap);
+  min-width: 100%;
+  animation: marquee var(--dur, 60s) linear infinite;
+}
+.marquee[data-reverse="true"] .marquee-track {
+  animation-direction: reverse;
+}
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+@keyframes marquee {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+/* ── Заголовки секцій: літери чекають, поки секція зайде в екран ───────────── */
+.kt[data-wait="true"] .kt-in {
+  animation-play-state: paused;
+}
+
+/* ── Рука-курсор, що сама демонструє перемикач ─────────────────────────────── */
+.demo-hand {
+  transition:
+    transform 700ms var(--ease-out-expo),
+    opacity 300ms var(--ease-standard);
+}
+.demo-hand[data-tap="true"] svg {
+  animation: tap 380ms var(--ease-standard);
+}
+@keyframes tap {
+  50% {
+    transform: scale(0.82) translateY(2px);
+  }
+}
+
+:root[data-motion="reduced"] :is(.seq-cell, .seq-head, .marquee-track) {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) :is(.seq-cell, .seq-head, .marquee-track) {
+    animation: none !important;
+  }
+}
+.marquee[data-live="false"] .marquee-track {
+  animation-play-state: paused;
+}

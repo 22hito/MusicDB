@@ -152,6 +152,23 @@
   }
 }
 
+@keyframes owl-tilt {
+  0%,
+  86%,
+  100% {
+    transform: rotate(0deg);
+  }
+  89% {
+    transform: rotate(-12deg);
+  }
+  93% {
+    transform: rotate(9deg);
+  }
+  96% {
+    transform: rotate(-3deg);
+  }
+}
+
 @keyframes eq {
   0%,
   100% {
@@ -433,6 +450,16 @@
     transform-box: fill-box;
     transform-origin: center;
     animation: blink 7s infinite;
+  }
+
+  /* Сова в логотипі зрідка з цікавістю нахиляє голову — коротко, раз на ~11 с. */
+  .owl-logo .owl-head {
+    transform-box: fill-box;
+    transform-origin: 50% 90%;
+    animation: owl-tilt 11s var(--ease-standard) infinite;
+  }
+  .owl-logo:hover .owl-head {
+    animation-duration: 1.4s;
   }
 
   /* П'єдестал: медалі. */

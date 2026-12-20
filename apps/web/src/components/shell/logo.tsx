@@ -44,7 +44,9 @@ export function Logo({ className, withText = true }: { className?: string; withT
       role="img"
       aria-label="N'Owl"
     >
-      <OwlShape gradientId={`owl-${id}`} />
+      <g className="owl-head">
+        <OwlShape gradientId={`owl-${id}`} />
+      </g>
       {withText ? (
         <text
           x="36"

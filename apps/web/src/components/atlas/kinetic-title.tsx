@@ -1,6 +1,6 @@
 "use client";
-import { type CSSProperties, type ElementType, useRef } from "react";
-import { useCalm } from "@/atlas/hooks";
+import { type CSSProperties, type ElementType, useEffect, useRef, useState } from "react";
+import { useCalm, useInView } from "@/atlas/hooks";
 import { cn } from "@/lib/cn";
 
 /**
@@ -14,14 +14,22 @@ export function KineticTitle({
   className,
   glow,
   delay = 0,
+  onView = false,
 }: {
   text: string;
   as?: ElementType;
   className?: string;
   glow?: string;
   delay?: number;
+  /** Літери «вмикаються», лише коли заголовок заходить в екран (для заголовків секцій). */
+  onView?: boolean;
 }) {
-  const ref = useRef<HTMLElement>(null);
+  const ref = useRef<HTMLElement | null>(null);
+  const [setView, visible] = useInView<HTMLElement>("-12% 0px");
+  const [played, setPlayed] = useState(!onView);
+  useEffect(() => {
+    if (visible) setPlayed(true);
+  }, [visible]);
   const calm = useCalm();
   const raf = useRef(0);
 
@@ -54,9 +62,13 @@ export function KineticTitle({
   const words = text.split(" ");
   return (
     <Tag
-      ref={ref}
+      ref={(el: HTMLElement | null) => {
+        ref.current = el;
+        if (onView) setView(el);
+      }}
       aria-label={text}
-      className={cn("select-none", className)}
+      data-wait={!played}
+      className={cn("kt select-none", className)}
       style={glow ? ({ "--kt-glow": glow } as CSSProperties) : undefined}
       onPointerMove={onMove}
       onPointerLeave={onLeave}

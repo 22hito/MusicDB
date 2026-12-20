@@ -10,7 +10,29 @@ import { IconButton } from "@/components/ui/button";
  * висота ноти — родина, тактові риски — десятиліття. Нота найближче до центру екрана найбільша
  * (scroll-driven view(inline)), ніби її зараз «грає» плейхед. Мишею стан можна тягнути.
  */
-const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX"];
+const ROMAN = [
+  "",
+  "I",
+  "II",
+  "III",
+  "IV",
+  "V",
+  "VI",
+  "VII",
+  "VIII",
+  "IX",
+  "X",
+  "XI",
+  "XII",
+  "XIII",
+  "XIV",
+  "XV",
+  "XVI",
+  "XVII",
+  "XVIII",
+  "XIX",
+  "XX",
+];
 
 /** Такт стану: до 1900 — століття (XVIII ст.), далі — десятиліття (1970-ті). */
 const barOf = (year: number) => (year < 1900 ? Math.floor(year / 100) * 100 : Math.floor(year / 10) * 10);
