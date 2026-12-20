@@ -1,5 +1,6 @@
 import type { Translate } from "@musicdb/i18n";
 import {
+  CalendarHeart,
   ChartColumn,
   Clock3,
   Compass,
@@ -24,6 +25,12 @@ export function mainNav(t: T): NavItem[] {
   return [
     { href: "/", label: t("nav.home"), icon: Home, match: (p) => p === "/" },
     { href: "/atlas", label: t("nav.atlas"), icon: MapIcon, match: (p) => p.startsWith("/atlas") },
+    {
+      href: "/releases",
+      label: t("nav.releases"),
+      icon: CalendarHeart,
+      match: (p) => p.startsWith("/releases"),
+    },
     { href: "/explore", label: t("nav.explore"), icon: Compass, match: (p) => p === "/explore" },
     { href: "/top", label: t("nav.top"), icon: Trophy, match: (p) => p.startsWith("/top") },
     { href: "/catalog", label: t("nav.catalog"), icon: Table2, match: (p) => p.startsWith("/catalog") },

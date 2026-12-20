@@ -1,16 +1,21 @@
 "use client";
-import { endpoints, type Shelf } from "@musicdb/contracts/client";
+import { endpoints } from "@musicdb/contracts/client";
 import { useEndpoint, useLibrary, useMe } from "@musicdb/sdk/react";
 import { Heart } from "lucide-react";
-import Link from "next/link";
 import { useMemo } from "react";
 import { AtlasTeaser } from "@/components/atlas/teaser";
 import { QuickTile, ShelfView } from "@/components/music/cards";
+import {
+  FreshHero,
+  JoinBand,
+  OnAirTicker,
+  UpcomingStrip,
+  useReleaseFeed,
+} from "@/components/releases/home-blocks";
 import { Button } from "@/components/ui/button";
 import { Cover } from "@/components/ui/cover";
 import { HlText } from "@/components/ui/heading";
 import { api } from "@/lib/api";
-import { useDominantColor } from "@/lib/color";
 import { useT } from "@/lib/i18n";
 import { playerStore } from "@/player/store";
 
@@ -66,31 +71,20 @@ export function HomeView() {
     return tiles.slice(0, 7);
   }, [library]);
 
-  const firstCover = useMemo(() => {
-    const shelf = data?.shelves.find((s): s is Extract<Shelf, { kind: "tracks" }> => s.kind === "tracks");
-    return shelf?.items[0]?.release?.coverUrl ?? null;
-  }, [data]);
-  const color = useDominantColor(firstCover, "home");
+  const feed = useReleaseFeed();
 
   return (
     <div className="relative">
-      <div
-        className="pointer-events-none absolute inset-x-0 -top-16 h-80 opacity-60 transition-[background] duration-1000"
-        style={{
-          background: `linear-gradient(180deg, color-mix(in srgb, ${color} 70%, transparent), transparent)`,
-        }}
-        aria-hidden
-      />
-      <div className="relative space-y-8 px-4 pt-4 sm:px-6">
-        {!me.isLoading && !me.data ? (
-          <Welcome />
-        ) : (
+      <OnAirTicker fresh={feed.fresh} upcoming={feed.upcoming} />
+      <div className="relative space-y-10 px-4 pt-5 sm:px-6">
+        {me.data ? (
           <h1 className="serif-title text-2xl sm:text-[32px]">
             <HlText text={t(greetingKey())} />
           </h1>
-        )}
+        ) : null}
 
-        <AtlasTeaser />
+        {feed.loading ? <div className="skeleton h-[340px] rounded-[26px]" /> : null}
+        <FreshHero fresh={feed.fresh} upcoming={feed.upcoming} />
 
         {me.data ? (
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
@@ -125,6 +119,8 @@ export function HomeView() {
           </div>
         ) : null}
 
+        <UpcomingStrip upcoming={feed.upcoming} index="01" />
+
         {isLoading ? <HomeSkeleton /> : null}
         {error ? (
           <div className="py-16 text-center">
@@ -137,31 +133,11 @@ export function HomeView() {
         {data?.shelves.map((shelf) => (
           <ShelfView key={shelf.id} shelf={shelf} />
         ))}
+
+        <AtlasTeaser />
+        {!me.isLoading && !me.data ? <JoinBand /> : null}
       </div>
     </div>
-  );
-}
-
-function Welcome() {
-  const t = useT();
-  return (
-    <section className="relative overflow-hidden rounded-xl bg-gradient-to-br from-accent/30 via-surface-2 to-surface-1 p-6 sm:p-10">
-      <div className="max-w-xl">
-        <h1 className="serif-title text-3xl text-balance sm:text-5xl">
-          <HlText text={t("home.welcomeTitle")} />
-        </h1>
-        <p className="mt-3 text-[15px] text-muted sm:text-lg">{t("home.welcomeText")}</p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Button variant="accent" size="lg" asChild>
-            <Link href="/signup">{t("common.signUp")}</Link>
-          </Button>
-          <Button variant="outline" size="lg" asChild>
-            <Link href="/login">{t("common.signIn")}</Link>
-          </Button>
-        </div>
-      </div>
-      <div className="pointer-events-none absolute -right-10 -bottom-16 hidden size-72 rounded-full bg-accent/20 blur-3xl sm:block" />
-    </section>
   );
 }
 

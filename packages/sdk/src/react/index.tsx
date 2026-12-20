@@ -184,6 +184,26 @@ export function useFollowArtist() {
   });
 }
 
+/** «Нагадати» про анонс: сповіщення в день виходу. */
+export function useRemindAnnouncement() {
+  const { call } = useClient();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, remind }: { id: string; remind: boolean }) =>
+      remind
+        ? call(endpoints.announcements.remind, { params: { id } })
+        : call(endpoints.announcements.unremind, { params: { id } }),
+    onSuccess: () =>
+      invalidate(
+        qc,
+        endpoints.announcements.list,
+        endpoints.announcements.get,
+        endpoints.releases.calendar,
+        endpoints.artists.get,
+      ),
+  });
+}
+
 export function useSaveRelease() {
   const { call } = useClient();
   const qc = useQueryClient();

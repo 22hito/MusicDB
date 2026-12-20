@@ -28,6 +28,13 @@
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-playfair), "Playfair Display", Georgia, serif;
+  --font-cond: var(--font-oswald), "Oswald", "Arial Narrow", sans-serif;
+
+  /* «Нічний ефір»: тепле минуле (бурштин сови), гаряче теперішнє (сигнал), місячне майбутнє (анонси). */
+  --color-signal: oklch(0.7 0.2 12);
+  --color-signal-2: oklch(0.76 0.16 52);
+  --color-moon: oklch(0.84 0.075 262);
+  --color-moon-deep: oklch(0.42 0.12 275);
 
   --radius-xs: 4px;
   --radius-sm: 8px;
@@ -564,4 +571,205 @@
     radial-gradient(36% 32% at 40% 55%, #ff5e1fbb, transparent 70%),
     radial-gradient(30% 28% at 65% 40%, #ffb02e99, transparent 70%),
     radial-gradient(40% 36% at 30% 30%, #b3122a88, transparent 70%);
+}
+
+/* ══ «Нічний ефір» ═══════════════════════════════════════════════════════════
+ * Мова N'Owl: нічне радіо, яке веде сова. Час має колір — минуле тепле (бурштин, очі сови),
+ * теперішнє гаряче (сигнал: малиновий → помаранчевий, як світло сцени крізь дим), майбутнє місячне
+ * (анонси). Афішна типографіка: серифні заголовки + вузький гротеск для дат, відліків і кікерів.
+ */
+@layer components {
+  .cond {
+    font-family: var(--font-cond);
+    font-feature-settings: "tnum";
+  }
+  .kicker {
+    font-family: var(--font-cond);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+  .signal-grad {
+    background: linear-gradient(100deg, var(--color-signal), var(--color-signal-2) 55%, var(--n-accent));
+  }
+  .signal-text {
+    background: linear-gradient(100deg, var(--color-signal), var(--color-signal-2) 55%, var(--n-accent));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .moon-grad {
+    background: linear-gradient(150deg, var(--color-moon-deep), oklch(0.62 0.1 245) 60%, var(--color-moon));
+  }
+
+  /* Плівкове зерно поверх фото й сцен. */
+  .grain {
+    position: relative;
+    isolation: isolate;
+  }
+  .grain::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    opacity: 0.16;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+
+  /* Дуотон: фото стає афішею — ч/б, а світло й тінь фарбуються кольором часу. */
+  .duotone {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: var(--duo-dark, oklch(0.16 0.05 300));
+  }
+  .duotone > img,
+  .duotone > picture img {
+    filter: grayscale(1) contrast(1.2) brightness(1.05);
+    mix-blend-mode: luminosity;
+    opacity: 0.85;
+  }
+  .duotone::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: var(
+      --duo-light,
+      linear-gradient(120deg, var(--color-signal), var(--color-signal-2) 60%, var(--n-accent))
+    );
+    mix-blend-mode: color;
+    opacity: 0.9;
+  }
+  .duotone[data-tone="moon"] {
+    --duo-dark: oklch(0.15 0.05 275);
+    --duo-light: linear-gradient(160deg, oklch(0.45 0.16 285), oklch(0.72 0.1 235));
+  }
+
+  /* Ефірна стрічка (бігучий рядок) — пауза під курсором, без руху при «зменшених анімаціях». */
+  .ticker {
+    overflow: hidden;
+    mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+  }
+  .ticker-track {
+    display: flex;
+    width: max-content;
+    animation: ticker var(--ticker-dur, 70s) linear infinite;
+  }
+  .ticker:hover .ticker-track,
+  .ticker:focus-within .ticker-track {
+    animation-play-state: paused;
+  }
+  @keyframes ticker {
+    to {
+      transform: translate3d(-50%, 0, 0);
+    }
+  }
+
+  /* «В ефірі»: пульсуюча точка. */
+  .onair-dot {
+    position: relative;
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--color-signal);
+  }
+  .onair-dot::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: inherit;
+    border: 2px solid var(--color-signal);
+    animation: onair 1.8s var(--ease-standard) infinite;
+  }
+  @keyframes onair {
+    from {
+      opacity: 0.9;
+      transform: scale(0.6);
+    }
+    to {
+      opacity: 0;
+      transform: scale(1.6);
+    }
+  }
+
+  /* Очі-відлік: кільце сплива, повіки кліпають раз на кілька секунд (сова чекає разом з тобою). */
+  .owl-eye-ring {
+    transition: stroke-dashoffset 1.2s var(--ease-out-expo);
+  }
+  .owl-lid {
+    transform-box: fill-box;
+    transform-origin: 50% 0;
+    transform: scaleY(0);
+    animation: owl-blink 6.5s var(--ease-standard) infinite;
+  }
+  .owl-eyes:nth-of-type(2n) .owl-lid {
+    animation-delay: 2.3s;
+  }
+  @keyframes owl-blink {
+    0%,
+    92%,
+    100% {
+      transform: scaleY(0);
+    }
+    95% {
+      transform: scaleY(1);
+    }
+  }
+  /* Сова спить — дата ще невідома: повіки опущені наполовину, повільне «дихання». */
+  .owl-eyes[data-sleep="true"] .owl-lid {
+    animation: owl-doze 4s ease-in-out infinite;
+  }
+  @keyframes owl-doze {
+    0%,
+    100% {
+      transform: scaleY(0.72);
+    }
+    50% {
+      transform: scaleY(0.86);
+    }
+  }
+
+  /* Лінія під заголовком секції розтягується, коли секція входить в екран. */
+  .rule-grow {
+    transform-origin: left center;
+  }
+  @supports (animation-timeline: view()) {
+    :root:not([data-motion="reduced"]) .rule-grow {
+      animation: rule-grow linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 30%;
+    }
+  }
+  @keyframes rule-grow {
+    from {
+      transform: scaleX(0.05);
+      opacity: 0.2;
+    }
+  }
+
+  /* Афішний рядок дати (анонси): велике число дня, при наведенні ряд «прокидається». */
+  .date-row {
+    transition: background-color 240ms var(--ease-standard);
+  }
+  .date-row .date-num {
+    transition:
+      transform 420ms var(--ease-out-expo),
+      color 240ms var(--ease-standard);
+  }
+  .date-row:hover .date-num {
+    transform: translate3d(4px, 0, 0);
+    color: var(--color-moon);
+  }
+  .date-row .date-cover {
+    transition: transform 520ms var(--ease-out-expo);
+  }
+  .date-row:hover .date-cover {
+    transform: rotate(-4deg) scale(1.06);
+  }
 }

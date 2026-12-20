@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useDeferredValue, useState } from "react";
 import { ArtistCard, GenreCard, PlaylistCard, ReleaseCard, Shelf } from "@/components/music/cards";
-import { ArtistLinks, PlayContextButton } from "@/components/music/common";
+import { ArtistLinks, PlayContextButton, SectionHeader } from "@/components/music/common";
 import { TrackList } from "@/components/music/track-list";
 import { Avatar, Cover } from "@/components/ui/cover";
 import { api } from "@/lib/api";
@@ -107,13 +107,13 @@ function AllResults({ data }: { data: SearchResults }) {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         {data.top ? (
           <section>
-            <h2 className="mb-3 serif-title text-[24px]">{t("search.topResult")}</h2>
+            <SectionHeader title={t("search.topResult")} />
             <TopCard top={data.top} />
           </section>
         ) : null}
         {data.tracks.length ? (
           <section className="min-w-0">
-            <h2 className="mb-3 serif-title text-[24px]">{t("search.songs")}</h2>
+            <SectionHeader title={t("search.songs")} />
             <div className="-mx-4">
               <TrackList
                 items={data.tracks.slice(0, 4).map((track) => ({ track }))}
@@ -154,7 +154,7 @@ function AllResults({ data }: { data: SearchResults }) {
       ) : null}
       {data.genres.length ? (
         <section>
-          <h2 className="mb-3 serif-title text-[24px]">{t("search.genres")}</h2>
+          <SectionHeader title={t("search.genres")} />
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-6">
             {data.genres.slice(0, 6).map((g) => (
               <GenreCard key={g.id} genre={g} />

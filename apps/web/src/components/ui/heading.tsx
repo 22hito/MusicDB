@@ -30,6 +30,8 @@ export function PageTitle({
         <h1 className="serif-title text-[32px] leading-[1.1] sm:text-[40px]">
           <HlText text={pre} accent={accent} />
         </h1>
+        {/* Підпис «Нічного ефіру» під кожною назвою розділу. */}
+        <span className="rule-grow mt-3 block h-[3px] w-16 rounded-full signal-grad" aria-hidden />
         {sub ? <p className="mt-2 max-w-2xl text-[15px] text-muted">{sub}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}

@@ -13,6 +13,12 @@ import { cn } from "@/lib/cn";
  * (реггі — 76 ударів за хвилину, метал — 168), експериментальна — без метра, хаотично.
  * Наведення: смуга розширюється, а біля курсора спливає фото родини.
  */
+/**
+ * Тип переходу для View Transitions. Через розгортання, бо настільний застосунок перевіряє цей файл зі
+ * старішими типами Next, де пропа ще немає (у вебі вона працює).
+ */
+const forwardNav = { transitionTypes: ["nav-forward"] } as Record<string, unknown>;
+
 export function Spectrum({ compact = false }: { compact?: boolean }) {
   const [ref, live] = useInView<HTMLDivElement>();
   const calm = useCalm();
@@ -43,7 +49,7 @@ export function Spectrum({ compact = false }: { compact?: boolean }) {
             <Link
               key={f.slug}
               href={`/atlas/${f.slug}`}
-              transitionTypes={["nav-forward"]}
+              {...forwardNav}
               onPointerEnter={() => setHover(f.slug)}
               onFocus={() => setHover(f.slug)}
               aria-label={`${f.name} — ${f.pulse ? `${f.pulse} BPM` : "вільний темп"}`}

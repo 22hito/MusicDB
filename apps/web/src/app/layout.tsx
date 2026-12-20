@@ -1,6 +1,6 @@
 import { normalizeAccent, themeCss } from "@musicdb/tokens";
 import type { Metadata, Viewport } from "next";
-import { Inter, Playfair_Display } from "next/font/google";
+import { Inter, Oswald, Playfair_Display } from "next/font/google";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { Providers } from "@/components/providers";
@@ -13,6 +13,14 @@ const playfair = Playfair_Display({
   weight: ["500", "600", "700"],
   style: ["normal", "italic"],
   variable: "--font-playfair",
+  display: "swap",
+});
+
+/** Вузький гротеск «Нічного ефіру»: дати, відліки, підписи-кікери (як афіші й ефірні табло). */
+const oswald = Oswald({
+  subsets: ["latin", "cyrillic"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-oswald",
   display: "swap",
 });
 
@@ -57,7 +65,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       data-theme={theme === "gray" || theme === "light" || theme === "system" ? theme : "dark"}
       data-accent={normalizeAccent(accent)}
       data-motion={motion === "full" || motion === "reduced" ? motion : "system"}
-      className={`${inter.variable} ${playfair.variable}`}
+      className={`${inter.variable} ${playfair.variable} ${oswald.variable}`}
       suppressHydrationWarning
     >
       <head>

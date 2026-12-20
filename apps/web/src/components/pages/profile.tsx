@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { CosmeticView } from "@/components/cosmetics";
 import { ArtistCard, PlaylistCard, Shelf } from "@/components/music/cards";
+import { SectionHeader } from "@/components/music/common";
 import { Dot } from "@/components/music/page-header";
 import { PlayCommonButton } from "@/components/music/play-common";
 import { TrackList } from "@/components/music/track-list";
@@ -213,7 +214,7 @@ export function ProfileView({ id, initial }: { id: string; initial: Profile }) {
 
         {data.recentlyPlayed.length ? (
           <section>
-            <h2 className="mb-3 serif-title text-[24px]">{t("profile.recentlyPlayed")}</h2>
+            <SectionHeader title={t("profile.recentlyPlayed")} />
             <div className="-mx-4">
               <TrackList
                 items={data.recentlyPlayed.slice(0, 5).map((track) => ({ track }))}

@@ -2,6 +2,7 @@
 import { useBadges, useMe } from "@musicdb/sdk/react";
 import { FEATURES } from "@musicdb/tokens";
 import {
+  CalendarHeart,
   ChevronDown,
   Clapperboard,
   Compass,
@@ -60,6 +61,12 @@ export function MobileNav() {
   const items: { href: string; label: string; icon: typeof Home; active: boolean; badge?: number }[] = [
     { href: "/", label: t("nav.home"), icon: Home, active: pathname === "/" },
     { href: "/atlas", label: t("nav.atlasShort"), icon: MapIcon, active: pathname.startsWith("/atlas") },
+    {
+      href: "/releases",
+      label: t("nav.releases"),
+      icon: CalendarHeart,
+      active: pathname.startsWith("/releases"),
+    },
     {
       href: "/search",
       label: t("nav.search"),

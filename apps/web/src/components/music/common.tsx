@@ -192,18 +192,23 @@ export function Equalizer({ paused }: { paused?: boolean }) {
 
 export function SectionHeader({ title, href, action }: { title: string; href?: string; action?: string }) {
   return (
-    <div className="mb-3 flex items-end justify-between gap-4">
+    <div className="mb-3 flex items-center gap-4">
       {href ? (
-        <Link href={href} className="serif-title text-[24px] leading-tight hover:underline">
+        <Link href={href} className="serif-title shrink-0 text-[24px] leading-tight hover:underline">
           <HlText text={title} />
         </Link>
       ) : (
-        <h2 className="serif-title text-[24px] leading-tight">
+        <h2 className="serif-title shrink-0 text-[24px] leading-tight">
           <HlText text={title} />
         </h2>
       )}
+      {/* Рубрика «Нічного ефіру»: тонка лінія від заголовка до посилання. */}
+      <span
+        className="rule-grow h-px min-w-6 flex-1 bg-gradient-to-r from-line-strong to-transparent"
+        aria-hidden
+      />
       {href && action ? (
-        <Link href={href} className="shrink-0 text-[13px] font-bold text-muted hover:text-fg hover:underline">
+        <Link href={href} className="kicker shrink-0 text-[12px] text-muted hover:text-fg">
           {action}
         </Link>
       ) : null}

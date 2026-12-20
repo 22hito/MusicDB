@@ -1,12 +1,21 @@
 "use client";
-import { type ArtistDetail, endpoints, type Release } from "@musicdb/contracts/client";
+import { type Announcement, type ArtistDetail, endpoints, type Release } from "@musicdb/contracts/client";
 import { useEndpoint, useFollowArtist } from "@musicdb/sdk/react";
 import { BadgeCheck, ExternalLink, Globe, Shuffle } from "lucide-react";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ArtistCard, GenreCard, ReleaseCard, Shelf } from "@/components/music/cards";
-import { PlayContextButton } from "@/components/music/common";
+import { PlayContextButton, SectionHeader } from "@/components/music/common";
 import { ActionBar } from "@/components/music/page-header";
 import { TrackList } from "@/components/music/track-list";
+import {
+  AnnouncementCover,
+  announcementHref,
+  DateRow,
+  RemindButton,
+} from "@/components/releases/announcement";
+import { formatLongDate } from "@/components/releases/dates";
+import { OwlCountdown } from "@/components/releases/owl-countdown";
 import { Button, IconButton } from "@/components/ui/button";
 import { Cover } from "@/components/ui/cover";
 import { cn } from "@/lib/cn";
@@ -159,9 +168,10 @@ export function ArtistView({ id, initial }: { id: string; initial: ArtistDetail 
         ) : null}
 
         <div className="space-y-10 px-4 sm:px-6">
+          {data.upcoming.length ? <ArtistUpcoming items={data.upcoming} /> : null}
           {data.topTracks.length ? (
             <section>
-              <h2 className="mb-3 serif-title text-[24px]">{t("artist.popular")}</h2>
+              <SectionHeader title={t("artist.popular")} />
               <div className="-mx-4">
                 <TrackList
                   items={(showAll ? data.topTracks : data.topTracks.slice(0, 5)).map((track) => ({ track }))}
@@ -186,7 +196,7 @@ export function ArtistView({ id, initial }: { id: string; initial: ArtistDetail 
 
           {tabs.length ? (
             <section>
-              <h2 className="mb-3 serif-title text-[24px]">{t("artist.discography")}</h2>
+              <SectionHeader title={t("artist.discography")} />
               <div className="no-scrollbar mb-2 flex gap-2 overflow-x-auto">
                 {tabs.map((k) => (
                   <button
@@ -248,7 +258,7 @@ export function ArtistView({ id, initial }: { id: string; initial: ArtistDetail 
 
           {bio ? (
             <section>
-              <h2 className="mb-3 serif-title text-[24px]">{t("artist.about")}</h2>
+              <SectionHeader title={t("artist.about")} />
               <div className="relative max-w-3xl overflow-hidden rounded-xl bg-surface-2">
                 {data.imageUrl ? (
                   <Cover
@@ -282,5 +292,51 @@ export function ArtistView({ id, initial }: { id: string; initial: ArtistDetail 
         </div>
       </div>
     </div>
+  );
+}
+
+/** «Скоро» на сторінці виконавця: найближчий анонс з відліком очима сови, решта — афішними рядками. */
+function ArtistUpcoming({ items }: { items: Announcement[] }) {
+  const { t, locale } = useI18n();
+  const [first, ...rest] = items;
+  if (!first) return null;
+  return (
+    <section>
+      <div className="mb-3 flex items-center gap-4">
+        <h2 className="serif-title shrink-0 text-[24px]">{t("releases.upcomingTitle")}</h2>
+        <span className="rule-grow h-px flex-1 moon-grad" />
+      </div>
+      <Link
+        href={announcementHref(first)}
+        className="group grid items-center gap-5 rounded-2xl border border-moon/25 bg-[color-mix(in_srgb,var(--color-moon-deep)_22%,var(--n-surface-1))] p-4 sm:grid-cols-[120px_1fr_auto] sm:p-5"
+      >
+        <div className="w-28 [container-type:inline-size] sm:w-[120px]">
+          <AnnouncementCover
+            a={first}
+            size={240}
+            className="w-full shadow-[0_16px_32px_-14px_rgba(0,0,0,0.9)]"
+          />
+        </div>
+        <div className="min-w-0">
+          <div className="kicker text-[11px] text-moon">
+            {t(`release.${first.type}`)} · {formatLongDate(first.releaseDate, locale, first.datePrecision)}
+          </div>
+          <div className="serif-title mt-1 text-[24px] leading-tight group-hover:text-moon sm:text-[30px]">
+            {first.title}
+          </div>
+          <div className="mt-3">
+            <RemindButton a={first} />
+          </div>
+        </div>
+        <OwlCountdown date={first.releaseDate} precision={first.datePrecision} className="w-40 sm:w-44" />
+      </Link>
+      {rest.length ? (
+        <div className="mt-2 -mx-2 sm:-mx-4">
+          {rest.slice(0, 4).map((a) => (
+            <DateRow key={a.id} a={a} />
+          ))}
+        </div>
+      ) : null}
+    </section>
   );
 }

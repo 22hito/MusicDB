@@ -3,7 +3,7 @@ import { endpoints, type Notification } from "@musicdb/contracts/client";
 import { formatRelative } from "@musicdb/i18n";
 import { invalidate, useApi, useInfiniteEndpoint, useMe } from "@musicdb/sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Bell, CheckCheck, Disc3, MessageSquareReply, UserPlus, XCircle } from "lucide-react";
+import { Bell, CalendarClock, CheckCheck, Disc3, MessageSquareReply, UserPlus, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,8 @@ import { useI18n } from "@/lib/i18n";
 
 function hrefOf(n: Notification) {
   if (n.entityType === "track" && n.entityId) return `/track/${n.entityId}`;
+  if (n.entityType === "release" && n.entityId) return `/album/${n.entityId}`;
+  if (n.entityType === "announcement" && n.entityId) return `/releases/upcoming/${n.entityId}`;
   if (n.entityType === "thread" && n.entityId) return `/community/${n.entityId}`;
   if (n.entityType === "user" && n.entityId) return `/user/${n.entityId}`;
   if (n.entityType === "playlist" && n.entityId) return `/playlist/${n.entityId}`;
@@ -23,6 +25,7 @@ function hrefOf(n: Notification) {
 const icons: Partial<Record<Notification["type"], React.ReactNode>> = {
   follow: <UserPlus className="size-4" />,
   new_release: <Disc3 className="size-4" />,
+  release_announced: <CalendarClock className="size-4" />,
   thread_reply: <MessageSquareReply className="size-4" />,
   post_reply: <MessageSquareReply className="size-4" />,
   submission_approved: <CheckCheck className="size-4" />,
