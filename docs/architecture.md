@@ -252,4 +252,6 @@ WebView, який ніколи не перемонтовується й завж
 
 Запуск: на Vercel — Cron Jobs (`apps/web/vercel.json`, щодня 05:17 UTC, `GET /v1/cron/release-sync` з `Authorization: Bearer $CRON_SECRET`; без змінної `CRON_SECRET` маршрут вимкнений); постійний сервер — сам кожні `RELEASE_SYNC_HOURS` (6) годин; адмін — `POST /v1/admin/release-sync`. Робота обмежена бюджетом часу, недоперевірене — наступного запуску. Журнал — таблиця `catalog_sync_runs` (`GET /v1/admin/release-sync/runs`).
 
+Вручну (локально, щоб наповнити порожню базу): `pnpm --filter @musicdb/api sync-releases` (`SYNC_MINUTES=10` — довше).
+
 API: `GET /v1/announcements` (scope all/following/reminded, type, artistId), `GET /v1/announcements/:id`, `PUT|DELETE /v1/announcements/:id/reminder`, `GET /v1/releases/calendar?month=YYYY-MM`, `GET /v1/releases?type&days`; `ArtistDetail.upcoming`.
