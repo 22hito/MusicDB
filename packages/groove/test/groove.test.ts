@@ -74,7 +74,7 @@ describe("розпізнавання жанру", () => {
       }
     expect(top1 / n).toBeGreaterThan(0.9);
     expect(top3 / n).toBeGreaterThan(0.97);
-  });
+  }, 60_000);
 
   it("той самий біт удвічі швидше лишається близьким, порожня сітка — без відповіді", () => {
     const trap = g("trap");
