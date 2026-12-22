@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { Providers } from "@/components/providers";
 import { getLocale } from "@/lib/server";
+import { siteUrl } from "@/lib/site";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin", "cyrillic"], variable: "--font-inter", display: "swap" });
@@ -23,13 +24,6 @@ const oswald = Oswald({
   variable: "--font-oswald",
   display: "swap",
 });
-
-/** Адреса сайту для посилань у превʼю (Open Graph): PUBLIC_URL, на Vercel — продакшн-домен (nowl.pp.ua). */
-const siteUrl =
-  process.env.PUBLIC_URL ??
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL
-    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-    : "http://localhost:3000");
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

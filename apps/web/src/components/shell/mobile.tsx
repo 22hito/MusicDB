@@ -2,7 +2,6 @@
 import { useBadges, useMe } from "@musicdb/sdk/react";
 import { FEATURES } from "@musicdb/tokens";
 import {
-  CalendarHeart,
   ChevronDown,
   Clapperboard,
   Compass,
@@ -18,7 +17,6 @@ import {
   Pause,
   Play,
   Search,
-  Users,
   Video,
   VideoOff,
 } from "lucide-react";
@@ -47,8 +45,14 @@ export function MobileNav() {
   const pathname = usePathname();
   const me = useMe().data;
   const badges = useBadges().data;
+  // П'ять розділів — стільки зручно влучати пальцем; решта — плитками в «Цікавому».
   const exploreRoutes = [
     "/explore",
+    "/releases",
+    "/community",
+    "/messages",
+    "/lab",
+    "/time-machine",
     "/top",
     "/catalog",
     "/wheel",
@@ -62,12 +66,6 @@ export function MobileNav() {
     { href: "/", label: t("nav.home"), icon: Home, active: pathname === "/" },
     { href: "/atlas", label: t("nav.atlasShort"), icon: MapIcon, active: pathname.startsWith("/atlas") },
     {
-      href: "/releases",
-      label: t("nav.releases"),
-      icon: CalendarHeart,
-      active: pathname.startsWith("/releases"),
-    },
-    {
       href: "/search",
       label: t("nav.search"),
       icon: Search,
@@ -78,19 +76,13 @@ export function MobileNav() {
       label: t("nav.explore"),
       icon: Compass,
       active: exploreRoutes.some((r) => pathname.startsWith(r)),
+      badge: me ? (badges?.messages ?? 0) + (badges?.messageRequests ?? 0) : 0,
     },
     {
       href: "/library",
       label: t("nav.library"),
       icon: Library,
       active: pathname.startsWith("/library") || pathname.startsWith("/collection"),
-    },
-    {
-      href: "/community",
-      label: t("nav.community"),
-      icon: Users,
-      active: pathname.startsWith("/community") || pathname.startsWith("/messages"),
-      badge: me ? (badges?.messages ?? 0) + (badges?.messageRequests ?? 0) : 0,
     },
   ];
   return (
@@ -103,7 +95,7 @@ export function MobileNav() {
           key={item.href}
           href={item.href}
           className={cn(
-            "relative flex flex-col items-center gap-0.5 pb-1.5 text-[10px] font-medium transition-colors",
+            "relative flex flex-col items-center gap-0.5 pb-1.5 text-[11px] font-medium transition-colors",
             item.active ? "text-fg" : "text-muted",
           )}
         >

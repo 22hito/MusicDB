@@ -162,6 +162,8 @@ export async function topTracks(
         // Коли є ключі YouTube, фільтр — константа true, а константу Postgres у ORDER BY не приймає.
         ...(deps.env.youtubeKeys.length ? [] : [desc(sql`${playableFilter(deps)}`)]),
         desc(tracks.ratingCount),
+        // Поки ніхто нічого не слухав, усі рівні — беремо по пісні з кожного релізу, а не один альбом цілком.
+        sql`row_number() over (partition by ${tracks.primaryReleaseId}, ${tracks.playCount} order by ${tracks.trackNumber})`,
         sql`${releases.coverUrl} is null`,
         sql`${tracks.releaseDate} desc nulls last`,
       )

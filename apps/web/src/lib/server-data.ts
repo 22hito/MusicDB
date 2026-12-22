@@ -28,6 +28,9 @@ export const getPlaylist = cache(async (id: string) =>
 export const getGenre = cache(async (id: string) =>
   orNull(async () => (await serverApi()).genres.get({ params: { id } })),
 );
+export const getAnnouncement = cache(async (id: string) =>
+  orNull(async () => (await serverApi()).announcements.get({ params: { id } })),
+);
 export const getProfile = cache(async (id: string) =>
   orNull(async () => (await serverApi()).users.get({ params: { id } })),
 );

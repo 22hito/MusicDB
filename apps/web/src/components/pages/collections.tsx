@@ -196,9 +196,9 @@ export function LibraryView() {
   if (!me) {
     return (
       <div className="px-4 py-24 text-center">
-        <p className="mb-2 text-xl font-bold">{t("library.emptyTitle")}</p>
-        <p className="mb-6 text-muted">{t("library.emptyText")}</p>
-        <Button asChild>
+        <h1 className="serif-title mb-3 text-3xl">{t("library.title")}</h1>
+        <p className="mx-auto mb-6 max-w-md text-muted">{t("library.guest")}</p>
+        <Button variant="accent" asChild>
           <Link href="/login?next=/library">{t("common.signIn")}</Link>
         </Button>
       </div>

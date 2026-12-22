@@ -48,6 +48,9 @@ export function SearchView() {
 
   return (
     <div className="space-y-6 px-4 pt-2 sm:px-6">
+      <h1 className="sr-only">
+        {t("common.search")}: {q}
+      </h1>
       <div className="no-scrollbar flex gap-2 overflow-x-auto">
         {filters.map((f) => (
           <button

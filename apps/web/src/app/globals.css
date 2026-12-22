@@ -31,9 +31,9 @@
   --font-cond: var(--font-oswald), "Oswald", "Arial Narrow", sans-serif;
 
   /* «Нічний ефір»: тепле минуле (бурштин сови), гаряче теперішнє (сигнал), місячне майбутнє (анонси). */
-  --color-signal: oklch(0.7 0.2 12);
-  --color-signal-2: oklch(0.76 0.16 52);
-  --color-moon: oklch(0.84 0.075 262);
+  --color-signal: var(--n-signal);
+  --color-signal-2: var(--n-signal-2);
+  --color-moon: var(--n-moon);
   --color-moon-deep: oklch(0.42 0.12 275);
 
   --radius-xs: 4px;

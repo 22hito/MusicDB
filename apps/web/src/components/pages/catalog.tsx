@@ -171,21 +171,6 @@ export function CatalogView() {
 
   return (
     <div className="pb-10">
-      <div className="grid grid-cols-2 gap-3 px-4 pt-4 sm:px-6 lg:grid-cols-4">
-        {statCards.map((s, i) => (
-          <div
-            key={s.kind}
-            className="animate-rise rounded-lg border border-line bg-surface-2/60 px-4 py-3"
-            style={{ animationDelay: `${i * 50}ms` }}
-          >
-            <div className="text-[13px] font-medium text-muted">{s.label}</div>
-            <div className="stat-num mt-0.5 text-3xl">
-              {s.value === undefined ? <span className="text-subtle">—</span> : <CountUp value={s.value} />}
-            </div>
-          </div>
-        ))}
-      </div>
-
       <div className="px-4 pt-5 sm:px-6">
         <Segmented
           value={source}
@@ -231,6 +216,21 @@ export function CatalogView() {
           : {})}
         className="pt-3 pb-3"
       />
+
+      <div className="grid grid-cols-2 gap-3 px-4 pb-5 sm:px-6 lg:grid-cols-4">
+        {statCards.map((s, i) => (
+          <div
+            key={s.kind}
+            className="animate-rise rounded-lg border border-line bg-surface-2/60 px-4 py-3"
+            style={{ animationDelay: `${i * 50}ms` }}
+          >
+            <div className="text-[13px] font-medium text-muted">{s.label}</div>
+            <div className="stat-num mt-0.5 text-3xl">
+              {s.value === undefined ? <span className="text-subtle">—</span> : <CountUp value={s.value} />}
+            </div>
+          </div>
+        ))}
+      </div>
 
       <div className="flex flex-wrap items-center gap-2 px-4 pb-3 sm:px-6">
         <label className="relative basis-full sm:min-w-[240px] sm:flex-[2] sm:basis-auto">

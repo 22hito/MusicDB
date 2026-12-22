@@ -68,7 +68,13 @@ function ThreadList() {
   const list = useInfiniteEndpoint(endpoints.threads.list, { query: { limit: 30 } });
   const threads = useMemo(() => list.data?.pages.flatMap((p) => p.items as Thread[]) ?? [], [list.data]);
   if (list.isLoading) return <div className="skeleton h-64 rounded-lg" />;
-  if (!threads.length) return <p className="py-16 text-center text-muted">{t("common.empty")}</p>;
+  if (!threads.length)
+    return (
+      <div className="rounded-xl border border-line border-dashed px-6 py-14 text-center">
+        <h2 className="serif-title text-2xl">{t("community.emptyThreads")}</h2>
+        <p className="mx-auto mt-2 max-w-md text-muted">{t("community.emptyThreadsText")}</p>
+      </div>
+    );
   return (
     <ul className="divide-y divide-line overflow-hidden rounded-xl bg-surface-2/60">
       {threads.map((th) => (

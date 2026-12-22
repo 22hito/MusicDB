@@ -81,6 +81,10 @@ export type Palette = {
   warning: string;
   info: string;
   focus: string;
+  /** «Нічний ефір»: гаряче теперішнє (сигнал, два кінці градієнта) і місячне майбутнє (анонси). */
+  signal: string;
+  signal2: string;
+  moon: string;
 };
 
 export function palette(theme: ThemeName, accent: AccentName = "amber"): Palette {
@@ -99,7 +103,7 @@ export function palette(theme: ThemeName, accent: AccentName = "amber"): Palette
       text: oklch(0.22, 0.03, 272),
       text2: oklch(0.37, 0.03, 272),
       textMuted: oklch(0.49, 0.025, 272),
-      textSubtle: oklch(0.6, 0.02, 272),
+      textSubtle: oklch(0.53, 0.022, 272),
       accent: accentBase,
       accentStrong: oklch(0.6, 0.13, ah - 10),
       accentLo: oklch(0.42, 0.1, ah - 23),
@@ -112,6 +116,9 @@ export function palette(theme: ThemeName, accent: AccentName = "amber"): Palette
       warning: oklch(0.55, 0.13, 70),
       info: oklch(0.5, 0.14, 250),
       focus: accentBase,
+      signal: oklch(0.55, 0.2, 12),
+      signal2: oklch(0.55, 0.15, 45),
+      moon: oklch(0.47, 0.13, 268),
     };
   }
   if (theme === "gray") {
@@ -141,6 +148,9 @@ export function palette(theme: ThemeName, accent: AccentName = "amber"): Palette
       warning: oklch(0.9, 0.1, 80),
       info: oklch(0.88, 0.07, 250),
       focus: accentBase,
+      signal: oklch(0.82, 0.11, 12),
+      signal2: oklch(0.86, 0.1, 52),
+      moon: oklch(0.9, 0.055, 262),
     };
   }
   const accentBase = oklch(0.82, 0.12, ah);
@@ -156,7 +166,7 @@ export function palette(theme: ThemeName, accent: AccentName = "amber"): Palette
     text: oklch(0.95, 0.008, 85),
     text2: oklch(0.82, 0.014, 270),
     textMuted: oklch(0.68, 0.02, 270),
-    textSubtle: oklch(0.55, 0.02, 270),
+    textSubtle: oklch(0.6, 0.02, 270),
     accent: accentBase,
     accentStrong: oklch(0.88, 0.1, ah + 6),
     accentLo: oklch(0.7, 0.13, ah - 10),
@@ -169,6 +179,9 @@ export function palette(theme: ThemeName, accent: AccentName = "amber"): Palette
     warning: oklch(0.82, 0.13, 78),
     info: oklch(0.72, 0.12, 250),
     focus: accentBase,
+    signal: oklch(0.7, 0.2, 12),
+    signal2: oklch(0.76, 0.16, 52),
+    moon: oklch(0.84, 0.075, 262),
   };
 }
 

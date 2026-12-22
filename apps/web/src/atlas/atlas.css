@@ -11,6 +11,15 @@
   --c-soft: oklch(0.74 0.16 var(--h) / 0.16);
   --c-deep: oklch(0.42 0.12 var(--h));
 }
+/* Світла тема: той самий відтінок темніший, інакше підписи родини губляться на кремовому. */
+:root[data-theme="light"] .atlas-hue {
+  --c: oklch(0.53 0.15 var(--h));
+}
+@media (prefers-color-scheme: light) {
+  :root[data-theme="system"] .atlas-hue {
+    --c: oklch(0.53 0.15 var(--h));
+  }
+}
 
 /* ── Зерно плівки поверх фото й героя ─────────────────────────────────────── */
 .atlas-grain::after {

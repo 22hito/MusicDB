@@ -99,6 +99,11 @@ export function TopView() {
           </>
         }
       />
+      {tracks.length && !value(tracks[0]!) ? (
+        <p className="mx-4 mb-4 rounded-xl border border-line bg-surface-2/60 px-4 py-3 text-sm text-fg-2 sm:mx-6">
+          {t("top.quiet")}
+        </p>
+      ) : null}
       <div className="flex flex-wrap items-center gap-2 px-4 pb-5 sm:px-6">
         <Segmented
           value={source}
@@ -276,9 +281,11 @@ function PodiumPlace({
         <span className="font-serif text-2xl font-bold sm:text-4xl" style={{ color: medal }}>
           {place + 1}
         </span>
-        <span className="text-[11px] text-fg-2 sm:text-xs">
-          {t("top.listeners", { count: track.listeners || track.plays })}
-        </span>
+        {track.listeners || track.plays ? (
+          <span className="text-[11px] text-fg-2 sm:text-xs">
+            {t("top.listeners", { count: track.listeners || track.plays })}
+          </span>
+        ) : null}
         <Movement track={track} />
       </div>
     </div>
@@ -475,10 +482,15 @@ export function RecommendationsView() {
       />
       {!me ? (
         <div className="px-6 py-16 text-center">
-          <p className="mb-4 text-muted">{t("taste.loginHint")}</p>
-          <Button asChild>
-            <Link href="/login?next=/recommendations">{t("common.signIn")}</Link>
-          </Button>
+          <p className="mx-auto mb-5 max-w-md text-muted">{t("rec.guest")}</p>
+          <div className="flex flex-wrap justify-center gap-3">
+            <Button variant="accent" asChild>
+              <Link href="/lab">{t("lab.cta")}</Link>
+            </Button>
+            <Button variant="outline" asChild>
+              <Link href="/login?next=/recommendations">{t("common.signIn")}</Link>
+            </Button>
+          </div>
         </div>
       ) : isLoading ? (
         <div className="mx-4 h-64 animate-pulse rounded-xl bg-surface-2/60 sm:mx-6" />

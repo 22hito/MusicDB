@@ -228,19 +228,25 @@ function Ratings({ trackId, myRating }: { trackId: string; myRating: number | nu
     <section>
       <h2 className="serif-title mb-4 text-[24px]">{t("track.reviews")}</h2>
       <div className="flex flex-wrap items-end gap-8 rounded-xl bg-surface-2 p-5">
-        <div>
-          <div className="text-5xl font-black tracking-tight">{summary?.average ?? "—"}</div>
-          <div className="mt-1 text-sm text-muted">{summary?.count ?? 0} ★</div>
-        </div>
-        <div className="flex h-16 flex-1 items-end gap-1" aria-hidden>
-          {(summary?.histogram ?? Array(10).fill(0)).map((n, i) => (
-            <div
-              key={i}
-              className="flex-1 rounded-t-sm bg-accent/70"
-              style={{ height: `${Math.max(4, (n / max) * 100)}%` }}
-            />
-          ))}
-        </div>
+        {summary?.count ? (
+          <>
+            <div>
+              <div className="text-5xl font-black tracking-tight">{summary.average ?? "—"}</div>
+              <div className="mt-1 text-sm text-muted">{summary.count} ★</div>
+            </div>
+            <div className="flex h-16 flex-1 items-end gap-1" aria-hidden>
+              {summary.histogram.map((n, i) => (
+                <div
+                  key={i}
+                  className="flex-1 rounded-t-sm bg-accent/70"
+                  style={{ height: `${Math.max(4, (n / max) * 100)}%` }}
+                />
+              ))}
+            </div>
+          </>
+        ) : (
+          <p className="flex-1 self-center text-muted">{t("track.noRatings")}</p>
+        )}
         {me ? (
           <Button variant="outline" onClick={() => setEditing(!editing)}>
             <Star className="size-4" /> {myRating != null ? `${myRating}` : t("track.rate")}
