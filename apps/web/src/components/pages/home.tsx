@@ -4,6 +4,7 @@ import { useEndpoint, useLibrary, useMe } from "@musicdb/sdk/react";
 import { Heart } from "lucide-react";
 import { useMemo } from "react";
 import { AtlasTeaser } from "@/components/atlas/teaser";
+import { EarShelf } from "@/components/lab/ear-shelf";
 import { QuickTile, ShelfView } from "@/components/music/cards";
 import {
   FreshHero,
@@ -85,6 +86,7 @@ export function HomeView() {
 
         {feed.loading ? <div className="skeleton h-[340px] rounded-[26px]" /> : null}
         <FreshHero fresh={feed.fresh} upcoming={feed.upcoming} />
+        <EarShelf />
 
         {me.data ? (
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">

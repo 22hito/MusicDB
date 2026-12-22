@@ -4,7 +4,7 @@ import { useEndpoint } from "@musicdb/sdk/react";
 import { ArrowLeft, ArrowRight, Loader2, Play, Search, Shuffle } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { type CSSProperties, useEffect, useMemo, useState, ViewTransition } from "react";
+import { type CSSProperties, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { type Example, type Family, families, familyBySlug, levelInfo, relations } from "@/atlas/data";
 import { useCalm, useInView, useLevel } from "@/atlas/hooks";
@@ -13,7 +13,9 @@ import { familyGenres, findExample, playFamily } from "@/atlas/play";
 import { KineticTitle } from "@/components/atlas/kinetic-title";
 import { LevelSwitch, LevelText } from "@/components/atlas/levels";
 import { Owl } from "@/components/atlas/owl";
+import { FamilyBeats } from "@/components/lab/family-beats";
 import { Button } from "@/components/ui/button";
+import { ViewTransition } from "@/components/ui/view-transition";
 import { cn } from "@/lib/cn";
 import { playerStore, usePlayer } from "@/player/store";
 
@@ -300,6 +302,8 @@ export function AtlasFamilyView({ slug }: { slug: string }) {
           </div>
           <SoundCard family={family} />
         </section>
+
+        <FamilyBeats family={family.slug} />
 
         {/* ── Піджанри як нотний запис ──────────────────────────────────────── */}
         <section>

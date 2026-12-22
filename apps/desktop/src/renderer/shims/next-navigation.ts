@@ -6,8 +6,9 @@ export function useRouter() {
   const navigate = useNavigate();
   return useMemo(
     () => ({
-      push: (href: string, _opts?: { scroll?: boolean }) => navigate(href),
-      replace: (href: string, _opts?: { scroll?: boolean }) => navigate(href, { replace: true }),
+      push: (href: string, _opts?: { scroll?: boolean; transitionTypes?: string[] }) => navigate(href),
+      replace: (href: string, _opts?: { scroll?: boolean; transitionTypes?: string[] }) =>
+        navigate(href, { replace: true }),
       back: () => navigate(-1),
       forward: () => navigate(1),
       refresh: () => {},

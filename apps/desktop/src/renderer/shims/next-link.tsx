@@ -11,6 +11,8 @@ type Props = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
   replace?: boolean;
   scroll?: boolean;
   prefetch?: boolean | null;
+  /** Типи переходів React — лише в Next. */
+  transitionTypes?: string[];
   children?: ReactNode;
 };
 
@@ -27,7 +29,7 @@ export function hrefToString(href: Href): string {
 }
 
 const Link = forwardRef<HTMLAnchorElement, Props>(function Link(
-  { href, replace, scroll: _scroll, prefetch: _prefetch, children, ...rest },
+  { href, replace, scroll: _scroll, prefetch: _prefetch, transitionTypes: _types, children, ...rest },
   ref,
 ) {
   const to = hrefToString(href);

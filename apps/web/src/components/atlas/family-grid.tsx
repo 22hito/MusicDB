@@ -1,9 +1,10 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { type CSSProperties, ViewTransition } from "react";
+import type { CSSProperties } from "react";
 import { type Family, families } from "@/atlas/data";
 import { photos } from "@/atlas/photos";
+import { ViewTransition } from "@/components/ui/view-transition";
 import { cn } from "@/lib/cn";
 
 /** Плитка родини: фото «проявляється» при прокрутці, підсвітка йде за курсором, кільце б'є в темпі жанру. */

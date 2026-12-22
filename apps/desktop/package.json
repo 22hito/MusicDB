@@ -19,6 +19,7 @@
     "@fontsource/playfair-display": "^5.2.8",
     "@musicdb/config": "workspace:*",
     "@musicdb/contracts": "workspace:*",
+    "@musicdb/groove": "workspace:*",
     "@musicdb/i18n": "workspace:*",
     "@musicdb/player": "workspace:*",
     "@musicdb/sdk": "workspace:*",

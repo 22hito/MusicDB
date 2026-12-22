@@ -1,5 +1,6 @@
 import type { Translate } from "@musicdb/i18n";
 import {
+  AudioLines,
   CalendarHeart,
   ChartColumn,
   Clock3,
@@ -8,6 +9,7 @@ import {
   Home,
   type LucideIcon,
   Map as MapIcon,
+  MessagesSquare,
   Mic2,
   Sparkles,
   Swords,
@@ -31,6 +33,7 @@ export function mainNav(t: T): NavItem[] {
       icon: CalendarHeart,
       match: (p) => p.startsWith("/releases"),
     },
+    { href: "/lab", label: t("nav.lab"), icon: AudioLines, match: (p) => p.startsWith("/lab") },
     { href: "/explore", label: t("nav.explore"), icon: Compass, match: (p) => p === "/explore" },
     { href: "/top", label: t("nav.top"), icon: Trophy, match: (p) => p.startsWith("/top") },
     { href: "/catalog", label: t("nav.catalog"), icon: Table2, match: (p) => p.startsWith("/catalog") },
@@ -49,6 +52,9 @@ export function mainNav(t: T): NavItem[] {
 /** Плитки хабу «Що послухати». */
 export function exploreTiles(t: T) {
   return [
+    { href: "/lab", title: t("nav.lab"), sub: t("explore.labSub"), icon: AudioLines },
+    { href: "/releases", title: t("nav.releases"), sub: t("explore.releasesSub"), icon: CalendarHeart },
+    { href: "/community", title: t("nav.community"), sub: t("explore.communitySub"), icon: MessagesSquare },
     { href: "/wheel", title: t("nav.wheel"), sub: t("explore.wheelSub"), icon: FerrisWheel },
     { href: "/battle", title: t("nav.battle"), sub: t("explore.battleSub"), icon: Swords },
     { href: "/top", title: t("nav.top"), sub: t("explore.topSub"), icon: Trophy },

@@ -3,15 +3,19 @@
  * виконавця тощо, які на сайті приходять із сервера, тут завантажуються перед показом.
  */
 import { endpoints } from "@musicdb/contracts/client";
+import { decodeGroove, decodeQuiz, presetById } from "@musicdb/groove";
 import type { Locale } from "@musicdb/i18n";
 import { useEndpoint } from "@musicdb/sdk/react";
 import type { ReactNode } from "react";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Outlet, Route, Routes, useParams } from "react-router";
+import { BrowserRouter, Outlet, Route, Routes, useParams, useSearchParams } from "react-router";
+import AtlasCreditsPage from "@/app/(shell)/atlas/credits/page";
 import { AdminView } from "@/components/pages/admin";
 import { AlbumView } from "@/components/pages/album";
 import { ArtistView } from "@/components/pages/artist";
+import { AtlasView } from "@/components/pages/atlas";
+import { AtlasFamilyView } from "@/components/pages/atlas-family";
 import { AuthForm } from "@/components/pages/auth";
 import { BattleView } from "@/components/pages/battle";
 import { CatalogView } from "@/components/pages/catalog";
@@ -20,11 +24,14 @@ import { CommunityView, ThreadView } from "@/components/pages/community";
 import { ArtistsView, ExploreView, RecommendationsView, TopView } from "@/components/pages/discover";
 import { FollowList } from "@/components/pages/follow-list";
 import { HomeView } from "@/components/pages/home";
+import { LabView } from "@/components/pages/lab";
+import { LabBeatView } from "@/components/pages/lab-beat";
 import { MessagesView } from "@/components/pages/messages";
 import { NotificationsView } from "@/components/pages/notifications";
 import { PlaylistView } from "@/components/pages/playlist";
 import { PremiumView } from "@/components/pages/premium";
 import { ProfileView } from "@/components/pages/profile";
+import { AnnouncementView, CalendarView, NewReleasesView, UpcomingView } from "@/components/pages/releases";
 import { SearchView } from "@/components/pages/search";
 import { SettingsView } from "@/components/pages/settings";
 import { StatsView } from "@/components/pages/stats";
@@ -90,6 +97,19 @@ function Id({ children }: { children: (id: string) => ReactNode }) {
   return <>{children(id)}</>;
 }
 
+function Lab() {
+  const [q] = useSearchParams();
+  return <LabView shared={decodeQuiz(q.get("r"))} />;
+}
+
+function LabBeat() {
+  const [q] = useSearchParams();
+  const sound = presetById(q.get("s"));
+  return (
+    <LabBeatView initial={decodeGroove(q.get("b")) ?? sound?.groove ?? null} sound={sound?.id ?? null} />
+  );
+}
+
 function App({ locale }: { locale: Locale }) {
   return (
     <Providers locale={locale}>
@@ -101,6 +121,15 @@ function App({ locale }: { locale: Locale }) {
         <Route element={<Shell />}>
           <Route index element={<HomeView />} />
           <Route path="search" element={<SearchView />} />
+          <Route path="atlas" element={<AtlasView />} />
+          <Route path="atlas/credits" element={<AtlasCreditsPage />} />
+          <Route path="atlas/:id" element={<Id>{(id) => <AtlasFamilyView key={id} slug={id} />}</Id>} />
+          <Route path="lab" element={<Lab />} />
+          <Route path="lab/beat" element={<LabBeat />} />
+          <Route path="releases" element={<NewReleasesView />} />
+          <Route path="releases/upcoming" element={<UpcomingView />} />
+          <Route path="releases/upcoming/:id" element={<Id>{(id) => <AnnouncementView id={id} />}</Id>} />
+          <Route path="releases/calendar" element={<CalendarView />} />
           <Route path="explore" element={<ExploreView />} />
           <Route path="top" element={<TopView />} />
           <Route path="artists" element={<ArtistsView />} />

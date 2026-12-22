@@ -102,6 +102,12 @@ function Hero() {
           </div>
           <div className="relative rounded-2xl border border-line/70 bg-surface-1/80 p-4 pt-9 backdrop-blur sm:p-5 sm:pt-10">
             <Sequencer />
+            <Link
+              href="/lab/beat"
+              className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-accent-soft px-4 py-2.5 text-[14px] font-semibold text-accent transition-colors hover:bg-accent hover:text-on-accent"
+            >
+              Почути й покрутити ритм самому <span aria-hidden>→</span>
+            </Link>
           </div>
         </div>
       </div>

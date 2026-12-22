@@ -44,6 +44,7 @@ const config: NextConfig = {
     "@musicdb/player",
     "@musicdb/tokens",
     "@musicdb/i18n",
+    "@musicdb/groove",
   ],
   // Пакети API з нативними файлами чи воркерами — не бандлити (ffmpeg-static — бінарник, pino — потоки).
   serverExternalPackages: ["ffmpeg-static", "pino", "thread-stream", "pino-pretty"],
