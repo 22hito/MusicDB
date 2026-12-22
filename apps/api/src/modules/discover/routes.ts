@@ -141,6 +141,13 @@ export async function topTracks(
   if (ranked.length < opts.limit) {
     // Добираємо за прослуховуваннями за весь час, далі — відтворювані й нові: чарт не буває порожнім.
     const taken = ranked.map((r) => r.id);
+    // Віконна функція нижче — лише по кандидатах: сортувати нею весь каталог задорого.
+    const candidates = db
+      .select({ id: tracks.id })
+      .from(tracks)
+      .where(scope)
+      .orderBy(desc(tracks.playCount), sql`${tracks.releaseDate} desc nulls last`)
+      .limit(4000 + taken.length);
     const rest = await db
       .select({ id: tracks.id, plays: sql<number>`${tracks.playCount}::int` })
       .from(tracks)
@@ -148,7 +155,7 @@ export async function topTracks(
       .leftJoin(releases, eq(releases.id, tracks.primaryReleaseId))
       .where(
         and(
-          scope,
+          inArray(tracks.id, candidates),
           taken.length
             ? sql`${tracks.id} not in (${sql.join(
                 taken.map((t) => sql`${t}`),
@@ -290,11 +297,11 @@ export async function recommend(
         and not exists (select 1 from track_likes l where l.user_id = ${user.id} and l.track_id = tracks.id)
         and not exists (select 1 from plays p where p.user_id = ${user.id} and p.track_id = tracks.id and p.played_at > now() - interval '30 days')
         and (
-          exists (select 1 from track_genres tg where tg.track_id = tracks.id and tg.genre_id in (${sql.join(
+          tracks.id in (select tg.track_id from track_genres tg where tg.genre_id in (${sql.join(
             (genreIds.length ? genreIds : ["-"]).map((id) => sql`${id}`),
             sql`, `,
-          )}))
-          or exists (select 1 from track_artists ta where ta.track_id = tracks.id and ta.artist_id in (${sql.join(
+          )}) order by random() limit 6000)
+          or tracks.id in (select ta.track_id from track_artists ta where ta.artist_id in (${sql.join(
             (artistIds.length ? artistIds : ["-"]).map((id) => sql`${id}`),
             sql`, `,
           )}))
@@ -346,7 +353,9 @@ export async function search(
   limit: number,
 ): Promise<SearchResults> {
   const db = deps.db;
-  const wanted = types?.length ? types : allTypes;
+  // Одна літера збігається з третиною каталогу: шукаємо її лише серед виконавців, альбомів і жанрів.
+  const short = q.trim().length < 2;
+  const wanted = types?.length ? types : short ? allTypes.filter((t) => t !== "track") : allTypes;
   const res = await db.execute(sql`
     with q as (select lower(immutable_unaccent(${q})) as n),
     words as (select w from regexp_split_to_table((select n from q), '[^[:alnum:]]+') w where w <> ''),

@@ -143,8 +143,6 @@ const sortOrder = {
 /** Вирази колонок таблиці каталогу для сортування в обидва боки. */
 const columnExpr = {
   title: sql`lower(${tracks.title})`,
-  artist: sql`(select lower(a.name) from track_artists ta join artists a on a.id = ta.artist_id
-    where ta.track_id = ${tracks.id} order by ta.position limit 1)`,
   release: sql`${tracks.releaseDate}`,
   duration: sql`${tracks.durationMs}`,
   album: sql`lower(${releases.title})`,
@@ -161,9 +159,11 @@ export function trackTextFilter(q: string): SQL[] {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 8);
   return words.map((w) => {
     const pattern = likePattern(w);
-    return sql`(exists (select 1 from search_documents sd where sd.entity_type = 'track' and sd.entity_id = ${tracks.id}
+    // Підзапити без прив'язки до рядка: Postgres рахує кожен один раз (за триграмним індексом), а не для кожної пісні.
+    return sql`(${tracks.id} in (select sd.entity_id from search_documents sd where sd.entity_type = 'track'
         and sd.normalized like lower(immutable_unaccent(${pattern})))
-      or lower(immutable_unaccent(coalesce(${releases.title}, ''))) like lower(immutable_unaccent(${pattern})))`;
+      or ${tracks.primaryReleaseId} in (select r.id from releases r
+        where lower(immutable_unaccent(r.title)) like lower(immutable_unaccent(${pattern}))))`;
   });
 }
 
@@ -198,6 +198,26 @@ export const catalogRoutes = [
       : query.sort === "random"
         ? [sql`md5(${tracks.id} || ${query.seed ?? "0"})`]
         : sortOrder[query.sort];
+    if (query.column === "artist") {
+      // За виконавцем — через з'єднання: підзапит на кожну з сотень тисяч пісень тривав би секунди.
+      const name = sql`lower(${artists.name}) ${sql.raw(query.dir)} nulls last`;
+      const ids = await deps.db
+        .select({ id: tracks.id })
+        .from(tracks)
+        .leftJoin(releases, eq(releases.id, tracks.primaryReleaseId))
+        .leftJoin(assets, eq(assets.id, tracks.audioAssetId))
+        .leftJoin(trackArtists, and(eq(trackArtists.trackId, tracks.id), eq(trackArtists.position, 0)))
+        .leftJoin(artists, eq(artists.id, trackArtists.artistId))
+        .where(and(...filters))
+        .orderBy(name, asc(tracks.id))
+        .limit(query.limit + 1)
+        .offset(offset);
+      const page = offsetPage(ids, offset, query.limit);
+      return {
+        items: await loadTracks(deps.db, [...new Set(page.items.map((r) => r.id))]),
+        nextCursor: page.nextCursor,
+      };
+    }
     const rows = await selectTracks(deps.db)
       .where(and(...filters))
       .orderBy(...order)
@@ -262,10 +282,8 @@ export const catalogRoutes = [
           or(
             inArray(
               tracks.id,
-              deps.db
-                .select({ id: trackGenres.trackId })
-                .from(trackGenres)
-                .where(inArray(trackGenres.genreId, seedGenres)),
+              // Випадкова вибірка жанру: у великому каталозі «рок» — сотня тисяч пісень, оцінювати всі зайве.
+              sql`(select track_id from ${trackGenres} where genre_id in (${seedGenres}) order by random() limit 3000)`,
             ),
             inArray(
               tracks.id,
@@ -302,8 +320,18 @@ export const catalogRoutes = [
 
   implement(endpoints.artists.list, async ({ deps, query }) => {
     const offset = readOffset(query.cursor);
-    const artistPlays = sql`(select coalesce(sum(t.play_count), 0) from track_artists ta
-      join tracks t on t.id = ta.track_id where ta.artist_id = ${artists.id})`;
+    // Слухали малу частину каталогу — рахуємо від прослуханих пісень, а не для кожного з тисяч виконавців.
+    const played = deps.db
+      .select({
+        artistId: trackArtists.artistId,
+        plays: sql<number>`sum(${tracks.playCount})`.as("artist_plays"),
+      })
+      .from(tracks)
+      .innerJoin(trackArtists, eq(trackArtists.trackId, tracks.id))
+      .where(sql`${tracks.playCount} > 0`)
+      .groupBy(trackArtists.artistId)
+      .as("played");
+    const artistPlays = sql`coalesce(${played.plays}, 0)`;
     const order = {
       popular: [desc(artistPlays), desc(artists.followerCount), desc(artists.trackCount)],
       tracks: [desc(artists.trackCount), desc(artists.followerCount)],
@@ -315,6 +343,7 @@ export const catalogRoutes = [
     const rows = await deps.db
       .select(artistColumns)
       .from(artists)
+      .leftJoin(played, eq(played.artistId, artists.id))
       .where(
         and(
           sql`${artists.trackCount} > 0`,

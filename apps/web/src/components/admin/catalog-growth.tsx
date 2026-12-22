@@ -43,7 +43,7 @@ export function CatalogGrowthCard() {
         setLast(r);
         if (r.stopped === "busy") await pause(60_000);
         else if (r.stopped) break;
-        else await pause(2000);
+        // Без паузи між запусками: таймери у вкладці на тлі браузер сповільнює до одного на хвилину.
       } catch {
         // Обірваний запуск ще хвилину-півтори вважається живим — чекаємо, доки його замок зніметься.
         if (++errors >= 5) {

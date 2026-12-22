@@ -8,6 +8,18 @@ export async function catalogStats(
   db: DbOrTx,
   opts: { source?: "catalog" | "community" | undefined; playable: "any" | "audio" },
 ): Promise<CatalogStats> {
+  // Увесь каталог: готові лічильники замість з'єднань на мільйони рядків.
+  if (!opts.source && opts.playable === "any") {
+    const [all] = rowsOf<CatalogStats>(
+      await db.execute(sql`select
+        (select count(*)::int from tracks where status = 'published') tracks,
+        (select count(*)::int from genres g where exists (select 1 from track_genres tg where tg.genre_id = g.id)) genres,
+        (select count(*)::int from releases where track_count > 0 and type = 'album') albums,
+        (select count(*)::int from releases where track_count > 0 and type in ('single', 'ep')) singles,
+        (select count(*)::int from artists where track_count > 0) artists`),
+    );
+    if (all) return all;
+  }
   const filter = sql`t.status = 'published'
     ${opts.source ? sql`and t.source = ${opts.source}` : sql``}
     ${opts.playable === "audio" ? sql`and exists (select 1 from assets a where a.id = t.audio_asset_id and a.status = 'ready')` : sql``}`;
