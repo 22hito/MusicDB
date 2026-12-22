@@ -60,7 +60,7 @@ export function PlayerDock() {
       className="pointer-events-none fixed right-[calc(var(--right-eff)+16px)] bottom-4 left-[calc(var(--sidebar-w)+16px)] z-30 flex animate-dock-in justify-center [--right-eff:0px] xl:[--right-eff:var(--right-w)]"
       aria-label={t("player.nowPlaying")}
     >
-      <div className="pointer-events-auto relative w-full max-w-[1080px] overflow-hidden rounded-[22px] border border-line/80 bg-elevated/88 shadow-[0_22px_60px_-24px_rgba(0,0,0,0.85)] backdrop-blur-xl">
+      <div className="pointer-events-auto relative w-full max-w-[1080px] overflow-hidden rounded-[22px] border border-line/80 bg-elevated/97 shadow-[0_22px_60px_-24px_rgba(0,0,0,0.85)] backdrop-blur-xl">
         <Scrubber />
         <div className="grid h-[72px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 pr-3 pl-2.5">
           <div className="flex min-w-0 items-center gap-3">
