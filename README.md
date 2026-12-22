@@ -37,7 +37,7 @@ pnpm dev:mobile                        # Expo (EXPO_PUBLIC_API_URL — адре�
 ```
 
 - Сайт: http://localhost:3000 · документація API: http://localhost:8787/docs
-- Адмін: email з `ADMIN_EMAILS` отримує роль admin при реєстрації.
+- Адмін: email з `ADMIN_EMAILS` отримує роль admin при першому вході через Google (реєстрація з паролем пошту не підтверджує, тому ролі не дає). Локально — `scripts/create-user.ts --role admin`.
 
 ## Перевірки
 

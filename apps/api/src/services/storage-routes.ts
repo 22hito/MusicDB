@@ -1,8 +1,8 @@
 /** Маршрути локального сховища: імітація підписаних посилань S3 (лише розробка). Підтримує Range. */
 import { createReadStream, createWriteStream } from "node:fs";
-import { mkdir, stat } from "node:fs/promises";
+import { mkdir, rm, stat } from "node:fs/promises";
 import { dirname } from "node:path";
-import { Readable } from "node:stream";
+import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { Hono } from "hono";
 import type { AppEnv } from "../context";
@@ -18,8 +18,23 @@ export function storageRoutes(storage: LocalStorage) {
     await mkdir(dirname(path), { recursive: true });
     const body = c.req.raw.body;
     if (!body) return c.json({ code: "empty_body" }, 400);
-    // biome-ignore lint/suspicious/noExplicitAny: web stream → node stream
-    await pipeline(Readable.fromWeb(body as any), createWriteStream(path));
+    // Не більше, ніж заявлено в квитку: інакше диск можна було б заповнити одним посиланням.
+    const max = token.sz ?? Number.POSITIVE_INFINITY;
+    let received = 0;
+    const guard = new Transform({
+      transform(chunk: Buffer, _enc, done) {
+        received += chunk.length;
+        done(received > max ? new Error("too_large") : null, chunk);
+      },
+    });
+    try {
+      // biome-ignore lint/suspicious/noExplicitAny: web stream → node stream
+      await pipeline(Readable.fromWeb(body as any), guard, createWriteStream(path));
+    } catch (err) {
+      await rm(path, { force: true });
+      if (received > max) return c.json({ code: "file_too_large" }, 413);
+      throw err;
+    }
     return c.body(null, 200);
   });
 
@@ -37,6 +52,7 @@ export function storageRoutes(storage: LocalStorage) {
       "accept-ranges": "bytes",
       "content-type": token.ct ?? "application/octet-stream",
       "cache-control": "private, max-age=3600",
+      "content-security-policy": "default-src 'none'; sandbox",
     };
     if (token.dn)
       headers["content-disposition"] = `attachment; filename*=UTF-8''${encodeURIComponent(token.dn)}`;

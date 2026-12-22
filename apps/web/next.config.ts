@@ -5,6 +5,30 @@ const apiOrigin = process.env.API_INTERNAL_URL ?? "http://localhost:8787";
 /** На Vercel API працює всередині сайту (app/v1/[...path]/route.ts), без окремого сервера. */
 const embeddedApi = !!process.env.EMBEDDED_API;
 
+const dev = process.env.NODE_ENV !== "production";
+
+/**
+ * Звідки сторінка може брати скрипти, вікна й дані. Скрипти — лише наші та програвач YouTube; картинки й
+ * аудіо — з будь-якого https (обкладинки з Deezer/Apple, сховище файлів). 'unsafe-inline' потрібен скриптам
+ * гідрації Next: nonce вимкнув би статичні сторінки. frame-ancestors — ніхто не вбудує сайт у свою сторінку.
+ */
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""} https://www.youtube.com https://s.ytimg.com`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  "media-src 'self' data: blob: https:",
+  `connect-src 'self' https: wss:${dev ? " http://localhost:* ws://localhost:*" : ""}`,
+  "frame-src https://www.youtube.com https://www.youtube-nocookie.com",
+  "worker-src 'self' blob:",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
 const config: NextConfig = {
   reactStrictMode: true,
   // Самодостатня збірка для Docker; корінь трасування — монорепо (спільні пакети).
@@ -70,6 +94,9 @@ const config: NextConfig = {
       {
         source: "/:path*",
         headers: [
+          { key: "Content-Security-Policy", value: csp },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Strict-Transport-Security", value: "max-age=31536000" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },

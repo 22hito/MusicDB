@@ -8,6 +8,22 @@
     {
       "path": "/v1/cron/release-sync",
       "schedule": "17 5 * * *"
+    },
+    {
+      "path": "/v1/cron/release-sync/artists",
+      "schedule": "17 9 * * *"
+    },
+    {
+      "path": "/v1/cron/release-sync/artists",
+      "schedule": "17 13 * * *"
+    },
+    {
+      "path": "/v1/cron/release-sync/artists",
+      "schedule": "17 17 * * *"
+    },
+    {
+      "path": "/v1/cron/release-sync/artists",
+      "schedule": "17 21 * * *"
     }
   ]
 }

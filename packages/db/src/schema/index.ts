@@ -4,6 +4,7 @@ export * from "./catalog";
 export * from "./jobs";
 export * from "./library";
 export * from "./moderation";
+export * from "./rate-limits";
 export * from "./relations";
 export * from "./releases-feed";
 export * from "./search";

@@ -16,7 +16,7 @@ import type { CosmeticMedia, CosmeticSlot, MyCosmetics, ProfileCosmetics } from 
 import { assets, type DbOrTx, type StoredCosmetic, type StoredCosmetics, users } from "@musicdb/db";
 import { eq, inArray } from "drizzle-orm";
 import type { Deps } from "../context";
-import { runFfmpeg } from "./audio";
+import { MEDIA_INPUT, runFfmpeg } from "./audio";
 
 type Variant = { suffix: string; w: number; h: number; fps: number; maxBytes: number };
 
@@ -148,6 +148,7 @@ async function encodeAnim(input: string, out: string, v: Variant) {
       "-y",
       "-t",
       String(MAX_SECONDS),
+      ...MEDIA_INPUT,
       "-i",
       input,
       "-vf",
@@ -173,6 +174,7 @@ async function encodeAnim(input: string, out: string, v: Variant) {
 async function encodePoster(input: string, out: string, v: Variant) {
   await runFfmpeg([
     "-y",
+    ...MEDIA_INPUT,
     "-i",
     input,
     "-frames:v",

@@ -189,7 +189,7 @@ export const userRoutes = [
             select track_id from (select track_id, max(played_at) last from plays where user_id = ${target.id} group by track_id) x
             order by last desc limit 10`)
         : Promise.resolve([]),
-      user && !isSelf ? tasteMatch(db, user.id, target.id) : Promise.resolve(null),
+      user && !isSelf && canSeeActivity ? tasteMatch(db, user.id, target.id) : Promise.resolve(null),
       user && !isSelf
         ? db
             .select({ x: userBlocks.blockerId })

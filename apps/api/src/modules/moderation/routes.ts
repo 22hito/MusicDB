@@ -534,6 +534,11 @@ export const moderationRoutes = [
         const author = await contentAuthor(tx, r.targetType, r.targetId);
         if (!author) throw badRequest("no_author", "Не вдалося визначити автора");
         if (author === user.id) throw badRequest("cannot_ban_self", "Не можна заблокувати себе");
+        // Модератор не може заблокувати іншого модератора чи адміна — це вирішує лише адмін.
+        const [target] = await tx.select({ role: users.role }).from(users).where(eq(users.id, author));
+        const staff = target?.role === "admin" || target?.role === "moderator";
+        if (staff && user.role !== "admin")
+          throw forbidden("cannot_ban_staff", "Заблокувати модератора чи адміна може лише адмін");
         await banUser(tx, author, body.note);
         await removeContent(tx, r.targetType, r.targetId);
       }

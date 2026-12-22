@@ -44,6 +44,18 @@ export function runFfmpeg(args: string[], opts: { collectStdout?: boolean } = {}
   });
 }
 
+/**
+ * Вхідні параметри для чужих файлів. ffmpeg сам визначає формат за вмістом, тож «аудіо» могло б виявитися
+ * плейлистом (HLS, concat), який змушує сервер читати свої файли чи ходити в мережу. Дозволяємо лише
+ * звичайні контейнери й лише локальний файл.
+ */
+export const MEDIA_INPUT = [
+  "-protocol_whitelist",
+  "file,pipe",
+  "-format_whitelist",
+  "mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,mp3,aac,ogg,wav,w64,flac,aiff,gif,png_pipe,jpeg_pipe,webp_pipe",
+];
+
 export function parseDuration(stderr: string): number | null {
   const m = stderr.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/);
   if (!m) return null;
@@ -103,18 +115,32 @@ export async function processAudioAsset(
     const output = join(dir, "audio.m4a");
     await pipeline(await deps.storage.get(asset.storageKey), createWriteStream(input));
 
-    const analysis = await runFfmpeg(["-i", input, "-vn", "-af", "ebur128=peak=true", "-f", "null", "-"]);
+    const analysis = await runFfmpeg([
+      ...MEDIA_INPUT,
+      "-i",
+      input,
+      "-vn",
+      "-af",
+      "ebur128=peak=true",
+      "-f",
+      "null",
+      "-",
+    ]);
     const durationMs = parseDuration(analysis.stderr);
     if (!durationMs) throw new Error("Файл не схожий на аудіо");
     const { lufs, peak } = parseLoudness(analysis.stderr);
 
-    const pcm = await runFfmpeg(["-i", input, "-vn", "-ac", "1", "-ar", "4000", "-f", "s16le", "-"], {
-      collectStdout: true,
-    });
+    const pcm = await runFfmpeg(
+      [...MEDIA_INPUT, "-i", input, "-vn", "-ac", "1", "-ar", "4000", "-f", "s16le", "-"],
+      {
+        collectStdout: true,
+      },
+    );
     const waveform = computeWaveform(pcm.stdout);
 
     await runFfmpeg([
       "-y",
+      ...MEDIA_INPUT,
       "-i",
       input,
       "-vn",

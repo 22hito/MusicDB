@@ -13,6 +13,7 @@ import { register } from "./http/endpoint";
 import { ApiError } from "./http/errors";
 import { clearMemo } from "./http/memo";
 import { buildOpenApi } from "./http/openapi";
+import { limitAuth } from "./http/rate-limit";
 import { youtubeSearch } from "./modules/catalog/hydrate";
 import { desktopClaim, desktopCode, desktopExchange } from "./modules/desktop/login";
 import { allRoutes } from "./modules/index";
@@ -74,7 +75,10 @@ export function createApp(deps: Deps) {
 
   app.get("/health", (c) => c.json({ ok: true }));
 
-  app.on(["GET", "POST"], "/v1/auth/*", (c) => deps.auth.handler(c.req.raw));
+  app.on(["GET", "POST"], "/v1/auth/*", async (c) => {
+    await limitAuth(deps, c);
+    return deps.auth.handler(c.req.raw);
+  });
 
   app.use("/v1/*", async (c, next) => {
     c.set("user", null);
@@ -99,6 +103,7 @@ export function createApp(deps: Deps) {
   // Вебхук Telegram-бота (оплата преміуму Stars); справжність — за секретом у заголовку.
   app.post("/v1/telegram/webhook", telegramWebhook(deps));
   app.get("/v1/cron/release-sync", cronReleaseSync(deps));
+  app.get("/v1/cron/release-sync/artists", cronReleaseSync(deps, true));
 
   // Вхід у застосунок для Windows через системний браузер: одноразовий код → cookie сесії.
   app.post("/v1/desktop/code", desktopCode(deps));

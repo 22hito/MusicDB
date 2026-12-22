@@ -65,7 +65,11 @@ export const uploadRoutes = [
     const key = `${rule.prefix}/${asset!.id}${extension(body.fileName)}`;
     await deps.db.update(assets).set({ storageKey: key }).where(eq(assets.id, asset!.id));
     const expiresIn = 15 * 60;
-    const signed = await deps.storage.presignPut(key, { contentType: mime, expiresIn });
+    const signed = await deps.storage.presignPut(key, {
+      contentType: mime,
+      expiresIn,
+      sizeBytes: body.sizeBytes,
+    });
     return {
       uploadId: asset!.id,
       method: "PUT" as const,

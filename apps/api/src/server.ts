@@ -6,6 +6,7 @@ import { loadEnv } from "./env";
 import { runReleaseSync } from "./modules/releases-feed/sync";
 import { createRuntime, jobHandlers } from "./runtime";
 import { Worker } from "./services/jobs";
+import { runMaintenance } from "./services/maintenance";
 import type { RealtimeSocket } from "./services/realtime";
 
 const env = loadEnv();
@@ -48,9 +49,9 @@ worker?.start();
 let syncTimer: ReturnType<typeof setInterval> | undefined;
 if (env.RELEASE_SYNC_HOURS > 0 && env.NODE_ENV !== "test") {
   const sync = () =>
-    runReleaseSync(deps, { trigger: "worker", budgetMs: 10 * 60_000, artistLimit: 600 }).catch((err) =>
-      log.error({ err }, "release sync failed"),
-    );
+    runMaintenance(deps)
+      .then(() => runReleaseSync(deps, { trigger: "worker", budgetMs: 10 * 60_000, artistLimit: 600 }))
+      .catch((err) => log.error({ err }, "release sync failed"));
   setTimeout(sync, 60_000);
   syncTimer = setInterval(sync, env.RELEASE_SYNC_HOURS * 3600_000);
 }

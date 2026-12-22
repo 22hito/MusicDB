@@ -7,13 +7,14 @@ import { Logo } from "@/components/shell/logo";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 import { useT } from "@/lib/i18n";
+import { safeNext } from "@/lib/safe-next";
 
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const t = useT();
   const router = useRouter();
   const params = useSearchParams();
   const qc = useQueryClient();
-  const next = params.get("next")?.startsWith("/") ? params.get("next")! : "/";
+  const next = safeNext(params.get("next"));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");

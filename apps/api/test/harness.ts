@@ -31,6 +31,7 @@ import { LocalStorage } from "../src/services/storage";
 import { noYoutube } from "../src/services/youtube";
 
 export const ORIGIN = "http://localhost:3000";
+export const ADMIN_EMAIL = "admin@test.dev";
 
 export async function createTestApp(envOverrides: Record<string, string> = {}) {
   const { db, close } = await createTestDb();
@@ -39,7 +40,7 @@ export async function createTestApp(envOverrides: Record<string, string> = {}) {
     API_URL: "http://localhost",
     WEB_ORIGINS: ORIGIN,
     AUTH_SECRET: "test-secret-test-secret-test-secret-123",
-    ADMIN_EMAILS: "admin@test.dev",
+    ADMIN_EMAILS: `${ADMIN_EMAIL},owner@test.dev`,
     LOG_LEVEL: "silent",
     ...envOverrides,
   });
@@ -91,6 +92,8 @@ export async function createTestApp(envOverrides: Record<string, string> = {}) {
       .map((c) => c.split(";")[0])
       .join("; ");
     const [u] = await db.select({ id: users.id }).from(users).where(eq(users.email, email));
+    // Реєстрація з паролем не дає роль (пошта не підтверджена) — тестовому адміну ставимо її в базі.
+    if (email === ADMIN_EMAIL) await db.update(users).set({ role: "admin" }).where(eq(users.id, u!.id));
     return { cookie, id: u!.id };
   }
 

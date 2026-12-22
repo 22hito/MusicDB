@@ -60,8 +60,10 @@ export function createAuth(env: Env, db: Database) {
     databaseHooks: {
       user: {
         create: {
+          // Роль адміна — лише коли адресу підтвердив Google. Реєстрація з паролем пошту не перевіряє,
+          // тож інакше будь-хто, хто знає адресу з ADMIN_EMAILS, зареєструвався б на неї й став адміном.
           before: async (user) =>
-            env.adminEmails.has(user.email.toLowerCase())
+            user.emailVerified && env.adminEmails.has(user.email.toLowerCase())
               ? { data: { ...user, role: "admin" } }
               : { data: user },
         },

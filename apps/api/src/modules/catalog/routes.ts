@@ -34,6 +34,7 @@ import type { Deps } from "../../context";
 import { offsetPage, readOffset } from "../../http/cursor";
 import { implement } from "../../http/endpoint";
 import { ApiError, notFound } from "../../http/errors";
+import { clientIp, hit } from "../../http/rate-limit";
 import { upcomingForArtist } from "../releases-feed/routes";
 import { loadTrackDetail } from "./detail";
 import {
@@ -71,6 +72,8 @@ export async function resolvePlayback(
   deps: Deps,
   trackId: string,
   prefer: "audio" | "youtube",
+  /** Викликається перед пошуком на YouTube: він коштує квоти, спільної для всіх (ліміт частоти). */
+  beforeSearch?: () => Promise<void>,
 ): Promise<PlaybackSource> {
   const [row] = await deps.db
     .select({
@@ -115,6 +118,7 @@ export async function resolvePlayback(
       .where(eq(trackArtists.trackId, trackId))
       .orderBy(asc(trackArtists.position));
     const query = `${credits.map((c) => c.name).join(" ")} ${row.title}`;
+    await beforeSearch?.();
     const videoId = await deps.youtube.search(query, row.durationMs);
     if (videoId) {
       await deps.db.update(tracks).set({ youtubeVideoId: videoId }).where(eq(tracks.id, trackId));
@@ -216,8 +220,11 @@ export const catalogRoutes = [
     return { trackId: params.id, plain, synced };
   }),
 
-  implement(endpoints.tracks.playback, async ({ deps, params, query }) =>
-    resolvePlayback(deps, params.id, query.prefer),
+  implement(endpoints.tracks.playback, async ({ c, deps, user, params, query }) =>
+    resolvePlayback(deps, params.id, query.prefer, async () => {
+      const who = user ? `u:${user.id}` : clientIp(c) ? `ip:${clientIp(c)}` : null;
+      if (who) await hit(deps, c, `youtube-search:${who}`, { max: 40, windowSeconds: 3600 });
+    }),
   ),
 
   implement(endpoints.tracks.radio, async ({ deps, params, query }) => {

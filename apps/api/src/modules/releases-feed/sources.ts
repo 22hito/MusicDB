@@ -9,8 +9,23 @@ import { normalizeName, type ReleaseTypeValue } from "./text";
 const TIMEOUT_MS = 8000;
 const USER_AGENT = "NOwl/2.0 ( https://nowl.pp.ua )";
 
+/**
+ * Deezer дозволяє 50 запитів за 5 с з однієї адреси; перевищення повертає помилку замість даних, і виконавець
+ * виглядав би як «без нових релізів». Тому запити до нього йдуть не частіше одного на 110 мс.
+ */
+const DEEZER_GAP_MS = 110;
+let deezerSlot = 0;
+async function pace(url: string) {
+  if (!url.startsWith("https://api.deezer.com/")) return;
+  const now = Date.now();
+  const at = Math.max(now, deezerSlot);
+  deezerSlot = at + DEEZER_GAP_MS;
+  if (at > now) await new Promise((r) => setTimeout(r, at - now));
+}
+
 export async function getJson<T>(url: string): Promise<T | null> {
   try {
+    await pace(url);
     const res = await fetch(url, {
       signal: AbortSignal.timeout(TIMEOUT_MS),
       headers: { accept: "application/json", "user-agent": USER_AGENT },
@@ -127,6 +142,7 @@ export function deezerType(recordType: string | undefined, title = ""): ReleaseT
 
 export type ItunesCollection = {
   wrapperType?: string;
+  artistId?: number;
   collectionId?: number;
   collectionName?: string;
   collectionViewUrl?: string;
@@ -137,12 +153,25 @@ export type ItunesCollection = {
 };
 
 export const itunes = {
-  /** Останні альбоми виконавця; передзамовлення мають дату в майбутньому. */
-  async artistAlbums(artistId: string | number): Promise<ItunesCollection[]> {
+  /**
+   * Останні альбоми кількох виконавців одним запитом (Apple дозволяє близько 20 запитів на хвилину);
+   * передзамовлення мають дату в майбутньому. У відповіді за кожним виконавцем ідуть його альбоми.
+   */
+  async artistAlbums(artistIds: (string | number)[]): Promise<Map<string, ItunesCollection[]>> {
+    const byArtist = new Map<string, ItunesCollection[]>();
+    if (artistIds.length === 0) return byArtist;
     const res = await getJson<{ results?: ItunesCollection[] }>(
-      `https://itunes.apple.com/lookup?id=${artistId}&entity=album&limit=25&sort=recent`,
+      `https://itunes.apple.com/lookup?id=${artistIds.join(",")}&entity=album&limit=25&sort=recent`,
     );
-    return (res?.results ?? []).filter((r) => r.wrapperType === "collection" && r.collectionName);
+    let current = String(artistIds[0]);
+    for (const r of res?.results ?? []) {
+      if (r.wrapperType === "artist" && r.artistId) current = String(r.artistId);
+      if (r.wrapperType !== "collection" || !r.collectionName) continue;
+      const list = byArtist.get(current) ?? [];
+      list.push(r);
+      byArtist.set(current, list);
+    }
+    return byArtist;
   },
 };
 

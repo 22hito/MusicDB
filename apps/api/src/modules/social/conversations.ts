@@ -6,6 +6,7 @@ import {
   conversations,
   type DbOrTx,
   messages,
+  tracks,
   users,
 } from "@musicdb/db";
 import { and, count, desc, eq, gt, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
@@ -13,6 +14,7 @@ import type { Deps, SessionUser } from "../../context";
 import { decodeCursor, encodeCursor } from "../../http/cursor";
 import { implement } from "../../http/endpoint";
 import { badRequest, forbidden, notFound } from "../../http/errors";
+import { untrustedFile } from "../../services/storage";
 import { iso, loadTracks, loadUserRefs } from "../catalog/hydrate";
 import { areFriends } from "../playlists/routes";
 import { isBlockedBetween } from "./notify";
@@ -51,7 +53,7 @@ async function hydrateMessages(deps: Deps, rows: MessageRow[]): Promise<Message[
               mimeType: attachment.mime,
               url: await deps.storage.presignGet(attachment.key, {
                 expiresIn: 3600,
-                contentType: attachment.mime,
+                ...untrustedFile(attachment.mime, attachment.name),
               }),
             }
           : null,
@@ -286,6 +288,13 @@ export const conversationRoutes = [
         size: asset.sizeBytes ?? 0,
         mime: asset.mimeType ?? "application/octet-stream",
       };
+    }
+    if (body.trackId) {
+      const [track] = await db
+        .select({ id: tracks.id })
+        .from(tracks)
+        .where(and(eq(tracks.id, body.trackId), eq(tracks.status, "published")));
+      if (!track) throw notFound("track");
     }
     const now = new Date();
     const [row] = await db

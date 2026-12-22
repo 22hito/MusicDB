@@ -54,6 +54,8 @@ const EnvSchema = z.object({
     .optional(),
   /** Секрет Vercel Cron: щоденна синхронізація нових релізів і анонсів (GET /v1/cron/release-sync). */
   CRON_SECRET: z.string().min(16).optional(),
+  /** Обмеження частоти запитів: без значення — увімкнене в production. */
+  RATE_LIMIT: z.enum(["on", "off"]).optional(),
   /** Як часто постійний сервер сам запускає синхронізацію релізів (годин; 0 — не запускати). */
   RELEASE_SYNC_HOURS: z.coerce.number().min(0).max(168).default(6),
   /** Ціна преміуму на місяць у Telegram Stars. */
@@ -66,6 +68,7 @@ export type Env = Omit<z.infer<typeof EnvSchema>, "PAYMENTS_MODE"> & {
   adminEmails: Set<string>;
   youtubeKeys: string[];
   isProd: boolean;
+  rateLimit: boolean;
 };
 
 export function loadEnv(source: Record<string, string | undefined> = process.env): Env {
@@ -99,6 +102,7 @@ export function loadEnv(source: Record<string, string | undefined> = process.env
     adminEmails: new Set(list(env.ADMIN_EMAILS).map((e) => e.toLowerCase())),
     youtubeKeys: [...new Set([...list(env.YOUTUBE_API_KEYS), ...keysFromFile(env.YOUTUBE_API_KEYS_FILE)])],
     isProd: env.NODE_ENV === "production",
+    rateLimit: env.RATE_LIMIT ? env.RATE_LIMIT === "on" : env.NODE_ENV === "production",
   };
 }
 

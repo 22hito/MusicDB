@@ -33,9 +33,12 @@ import {
   baseTitle,
   caaCover,
   type DeezerAlbum,
+  type DeezerAlbumHit,
+  type DeezerArtist,
   deezer,
   deezerType,
   type FreshRelease,
+  type ItunesCollection,
   itunes,
   itunesCover,
   itunesType,
@@ -61,6 +64,8 @@ export type SyncOptions = {
   today?: string;
   /** Скільки виконавців каталогу перевірити за запуск (максимум). */
   artistLimit?: number;
+  /** Лише виконавці каталогу, без світових новинок (додаткові денні запуски cron). */
+  artistsOnly?: boolean;
   /** Скільки світових новинок імпортувати за запуск. */
   worldImports?: number;
   /** Скільки світових анонсів перевірити на Deezer (кожен — запит пошуку). */
@@ -510,77 +515,89 @@ async function importListenBrainz(
 
 // ─── 3. Виконавці каталогу ─────────────────────────────────────────────────
 
-async function syncArtist(
-  ctx: Ctx,
-  artist: { id: string; name: string; externalIds: ExternalIds | null; imageUrl: string | null },
-) {
-  const db = ctx.db;
+type CatalogArtist = {
+  id: string;
+  name: string;
+  externalIds: ExternalIds | null;
+  imageUrl: string | null;
+};
+type ArtistNews = { found: DeezerArtist | null; albums: DeezerAlbumHit[] };
+
+/** Мережева частина перевірки виконавця: лише запити до Deezer, без бази — можна кілька водночас. */
+async function fetchArtist(artist: CatalogArtist): Promise<ArtistNews> {
   let deezerId = artist.externalIds?.deezer;
+  let found: DeezerArtist | null = null;
   if (!deezerId) {
     const norm = normalizeName(artist.name);
-    const best = (await deezer.searchArtist(artist.name))
-      .filter((c) => normalizeName(c.name) === norm)
-      .sort((a, b) => (b.nb_fan ?? 0) - (a.nb_fan ?? 0))[0];
-    if (best) {
-      deezerId = String(best.id);
-      await db
-        .update(artists)
-        .set({
-          externalIds: { ...(artist.externalIds ?? {}), deezer: deezerId },
-          imageUrl:
-            artist.imageUrl ??
-            (best.picture_xl && !/d41d8cd98f00b204e9800998ecf8427e|\/artist\/\//.test(best.picture_xl)
-              ? best.picture_xl
-              : null),
-        })
-        .where(eq(artists.id, artist.id));
-    }
+    found =
+      (await deezer.searchArtist(artist.name))
+        .filter((c) => normalizeName(c.name) === norm)
+        .sort((a, b) => (b.nb_fan ?? 0) - (a.nb_fan ?? 0))[0] ?? null;
+    if (found) deezerId = String(found.id);
   }
-  if (deezerId) {
-    for (const album of await deezer.artistAlbums(deezerId, 15)) {
-      const date = album.release_date;
-      if (!date || date === "0000-00-00") continue;
-      if (date > ctx.today) {
-        await upsertAnnouncement(ctx, {
-          title: album.title,
-          type: deezerType(album.record_type, album.title),
-          date,
-          precision: "day",
-          coverUrl: album.cover_xl ?? album.cover_big ?? null,
-          credit: album.artist?.name ?? artist.name,
-          artistIds: [artist.id],
-          source: "deezer",
-          sourceUrl: `https://www.deezer.com/album/${album.id}`,
-          externalIds: { deezer: String(album.id) },
-        });
-      } else if (date >= addDays(ctx.today, -FRESH_DAYS)) {
-        await afterImport(ctx, await safeImport(ctx, album.id, true));
-      }
-      if (left(ctx) < 3000) break;
-    }
+  return { found, albums: deezerId ? await deezer.artistAlbums(deezerId, 15) : [] };
+}
+
+/** Запис результату: анонси, свіжі релізи, позначка «перевірено». */
+async function applyArtist(ctx: Ctx, artist: CatalogArtist, news: ArtistNews, preorders: ItunesCollection[]) {
+  const db = ctx.db;
+  const best = news.found;
+  if (best) {
+    await db
+      .update(artists)
+      .set({
+        externalIds: { ...(artist.externalIds ?? {}), deezer: String(best.id) },
+        imageUrl:
+          artist.imageUrl ??
+          (best.picture_xl && !/d41d8cd98f00b204e9800998ecf8427e|\/artist\/\//.test(best.picture_xl)
+            ? best.picture_xl
+            : null),
+      })
+      .where(eq(artists.id, artist.id));
   }
-  const itunesId = artist.externalIds?.itunes;
-  if (itunesId) {
-    for (const c of await itunes.artistAlbums(itunesId)) {
-      const date = c.releaseDate?.slice(0, 10);
-      if (!date || date <= ctx.today || !c.collectionName) continue;
+  for (const album of news.albums) {
+    const date = album.release_date;
+    if (!date || date === "0000-00-00") continue;
+    if (date > ctx.today) {
       await upsertAnnouncement(ctx, {
-        title: c.collectionName.replace(/ - (Single|EP)$/i, ""),
-        type: itunesType(c.collectionName, c.trackCount),
+        title: album.title,
+        type: deezerType(album.record_type, album.title),
         date,
         precision: "day",
-        coverUrl: itunesCover(c.artworkUrl100),
-        credit: c.artistName ?? artist.name,
+        coverUrl: album.cover_xl ?? album.cover_big ?? null,
+        credit: album.artist?.name ?? artist.name,
         artistIds: [artist.id],
-        source: "itunes",
-        sourceUrl: c.collectionViewUrl ?? null,
-        externalIds: { itunes: String(c.collectionId) },
+        source: "deezer",
+        sourceUrl: `https://www.deezer.com/album/${album.id}`,
+        externalIds: { deezer: String(album.id) },
       });
+    } else if (date >= addDays(ctx.today, -FRESH_DAYS)) {
+      await afterImport(ctx, await safeImport(ctx, album.id, true));
     }
+    if (left(ctx) < 3000) break;
+  }
+  for (const c of preorders) {
+    const date = c.releaseDate?.slice(0, 10);
+    if (!date || date <= ctx.today || !c.collectionName) continue;
+    await upsertAnnouncement(ctx, {
+      title: c.collectionName.replace(/ - (Single|EP)$/i, ""),
+      type: itunesType(c.collectionName, c.trackCount),
+      date,
+      precision: "day",
+      coverUrl: itunesCover(c.artworkUrl100),
+      credit: c.artistName ?? artist.name,
+      artistIds: [artist.id],
+      source: "itunes",
+      sourceUrl: c.collectionViewUrl ?? null,
+      externalIds: { itunes: String(c.collectionId) },
+    });
   }
   await db.update(artists).set({ releasesSyncedAt: new Date() }).where(eq(artists.id, artist.id));
   ctx.stats.artistsChecked++;
 }
+
+/** Скільки виконавців питаємо водночас: увесь час перевірки — це очікування відповіді Deezer. */
+const ARTIST_BATCH = 10;
 
 async function syncArtists(ctx: Ctx, limit: number) {
   const list = await ctx.db
@@ -592,15 +609,29 @@ async function syncArtists(ctx: Ctx, limit: number) {
     })
     .from(artists)
     .where(gt(artists.trackCount, 0))
-    .orderBy(sql`${artists.releasesSyncedAt} asc nulls first`, desc(artists.followerCount))
+    // Виконавці, на яких хтось підписаний, — щодня (на них чекають сповіщення), решта — по черзі.
+    .orderBy(
+      sql`(${artists.followerCount} > 0 and coalesce(${artists.releasesSyncedAt}, 'epoch') < now() - interval '20 hours') desc`,
+      sql`${artists.releasesSyncedAt} asc nulls first`,
+      desc(artists.followerCount),
+    )
     .limit(limit);
-  for (const artist of list) {
+  for (let i = 0; i < list.length; i += ARTIST_BATCH) {
     if (left(ctx) < 4000) return;
-    try {
-      await syncArtist(ctx, artist);
-    } catch (err) {
-      ctx.stats.errors++;
-      ctx.deps.log.warn({ err, artist: artist.id }, "artist release sync failed");
+    const batch = list.slice(i, i + ARTIST_BATCH);
+    const [news, preorders] = await Promise.all([
+      Promise.all(batch.map(fetchArtist)),
+      itunes.artistAlbums(batch.flatMap((a) => a.externalIds?.itunes ?? [])),
+    ]);
+    // У базу — по одному: спільний реліз двох виконавців не створиться двічі.
+    for (const [n, artist] of batch.entries()) {
+      if (left(ctx) < 3000) return;
+      try {
+        await applyArtist(ctx, artist, news[n]!, preorders.get(artist.externalIds?.itunes ?? "") ?? []);
+      } catch (err) {
+        ctx.stats.errors++;
+        ctx.deps.log.warn({ err, artist: artist.id }, "artist release sync failed");
+      }
     }
   }
 }
@@ -609,6 +640,16 @@ async function syncArtists(ctx: Ctx, limit: number) {
 
 export async function runReleaseSync(deps: Deps, opts: SyncOptions) {
   const db = deps.db;
+  // Запуск, який обірвав ліміт часу платформи, сам себе не закриє — інакше в журналі він «триває» вічно.
+  await db
+    .update(catalogSyncRuns)
+    .set({ status: "failed", error: "Перервано: процес зупинили до завершення", finishedAt: new Date() })
+    .where(
+      and(
+        eq(catalogSyncRuns.status, "running"),
+        lte(catalogSyncRuns.startedAt, new Date(Date.now() - 15 * 60_000)),
+      ),
+    );
   // Інший запуск ще працює (cron і таймер збіглися) — не дублюємо.
   const [running] = await db
     .select({ id: catalogSyncRuns.id })
@@ -649,9 +690,13 @@ export async function runReleaseSync(deps: Deps, opts: SyncOptions) {
     const worldImports = opts.worldImports ?? 12;
     // Дешеве спершу (анонси виконавців каталогу зі світового списку), далі кожен виконавець каталогу,
     // а світові новинки — на залишок часу (близько 40 % бюджету).
-    const plan = await planListenBrainz(ctx, worldImports);
-    await syncArtists({ ...ctx, deadline: ctx.deadline - budget * 0.4 }, opts.artistLimit ?? 150);
-    await importListenBrainz(ctx, plan, { worldImports, worldLookups: opts.worldLookups ?? 15 });
+    const artistLimit = opts.artistLimit ?? 400;
+    if (opts.artistsOnly) await syncArtists(ctx, artistLimit);
+    else {
+      const plan = await planListenBrainz(ctx, worldImports);
+      await syncArtists({ ...ctx, deadline: ctx.deadline - budget * 0.4 }, artistLimit);
+      await importListenBrainz(ctx, plan, { worldImports, worldLookups: opts.worldLookups ?? 15 });
+    }
   } catch (err) {
     status = "failed";
     error = err instanceof Error ? err.message : String(err);

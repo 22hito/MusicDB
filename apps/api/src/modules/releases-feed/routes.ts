@@ -1,4 +1,5 @@
 /** Анонси, календар релізів, нагадування й журнал синхронізації. */
+import { timingSafeEqual } from "node:crypto";
 import { type Announcement, endpoints, type ReleaseSyncRun } from "@musicdb/contracts";
 import {
   announcementArtists,
@@ -16,6 +17,7 @@ import type { AppEnv, Deps } from "../../context";
 import { offsetPage, readOffset } from "../../http/cursor";
 import { implement } from "../../http/endpoint";
 import { forbidden, notFound } from "../../http/errors";
+import { runMaintenance } from "../../services/maintenance";
 import { group, hydrateReleases, iso, releaseColumns } from "../catalog/hydrate";
 import { runReleaseSync } from "./sync";
 import { isoDay } from "./text";
@@ -299,11 +301,18 @@ export const releasesFeedRoutes = [
  * Cron (Vercel Cron Jobs викликає GET з `Authorization: Bearer $CRON_SECRET`). Без секрету в
  * налаштуваннях маршрут вимкнений, щоб сторонні не запускали синхронізацію.
  */
-export function cronReleaseSync(deps: Deps) {
+function sameSecret(got: string, want: string) {
+  const a = Buffer.from(got);
+  const b = Buffer.from(want);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+export function cronReleaseSync(deps: Deps, artistsOnly = false) {
   return async (c: Context<AppEnv>) => {
     const secret = deps.env.CRON_SECRET;
-    if (!secret || c.req.header("authorization") !== `Bearer ${secret}`) throw forbidden();
-    const run = await runReleaseSync(deps, { trigger: "cron", budgetMs: 52_000 });
+    if (!secret || !sameSecret(c.req.header("authorization") ?? "", `Bearer ${secret}`)) throw forbidden();
+    await runMaintenance(deps);
+    const run = await runReleaseSync(deps, { trigger: "cron", budgetMs: 50_000, artistsOnly });
     return c.json({ run: run ? toRun(run) : null });
   };
 }

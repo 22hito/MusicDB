@@ -26,6 +26,11 @@ export interface EndpointDef {
   status?: 200 | 201 | 202;
   /** Скільки секунд відповідь можна кешувати публічно (CDN). */
   cacheSeconds?: number;
+  /**
+   * Обмеження частоти на людину (без входу — на IP-адресу). Без значення запити, що щось змінюють,
+   * мають спільний м'який ліміт, а читання не обмежене.
+   */
+  rateLimit?: { max: number; windowSeconds: number };
 }
 
 export const endpoint = <const E extends EndpointDef>(e: E): E => e;

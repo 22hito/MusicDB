@@ -18,10 +18,29 @@ import {
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import type { Env } from "../env";
 
+/**
+ * Типи, які браузер може показувати просто за посиланням. Решта (HTML, SVG, PDF, невідоме) лише
+ * завантажується: інакше надісланий у чаті файл виконував би скрипти з адреси сховища.
+ */
+const INLINE =
+  /^image\/(png|jpeg|webp|gif|avif)$|^audio\/(mpeg|mp3|mp4|x-m4a|aac|ogg|opus|webm|wav|x-wav|flac|x-flac)$|^video\/(mp4|webm|quicktime)$/;
+
+/** Параметри посилання на чужий файл: безпечний тип — у вікні, решта — завантаження як звичайні байти. */
+export function untrustedFile(mime: string | null | undefined, name: string | null | undefined) {
+  const type = (mime ?? "").toLowerCase();
+  return INLINE.test(type)
+    ? { contentType: type }
+    : { contentType: "application/octet-stream", downloadName: name || "file" };
+}
+
 export type PresignedUpload = { url: string; headers: Record<string, string> };
 
 export interface Storage {
-  presignPut(key: string, opts: { contentType: string; expiresIn: number }): Promise<PresignedUpload>;
+  /** sizeBytes — точний розмір файлу: сховище відхилить інший (підписаний content-length). */
+  presignPut(
+    key: string,
+    opts: { contentType: string; expiresIn: number; sizeBytes?: number },
+  ): Promise<PresignedUpload>;
   presignGet(
     key: string,
     opts: { expiresIn: number; downloadName?: string; contentType?: string },
@@ -51,11 +70,20 @@ export class S3Storage implements Storage {
     });
   }
 
-  async presignPut(key: string, opts: { contentType: string; expiresIn: number }) {
+  async presignPut(key: string, opts: { contentType: string; expiresIn: number; sizeBytes?: number }) {
     const url = await getSignedUrl(
       this.client,
-      new PutObjectCommand({ Bucket: this.bucket, Key: key, ContentType: opts.contentType }),
-      { expiresIn: opts.expiresIn },
+      new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        ContentType: opts.contentType,
+        ...(opts.sizeBytes ? { ContentLength: opts.sizeBytes } : {}),
+      }),
+      {
+        expiresIn: opts.expiresIn,
+        // Без цього content-type не входить у підпис, і файл можна залити з будь-яким типом і розміром.
+        signableHeaders: new Set(["host", "content-type", "content-length"]),
+      },
     );
     return { url, headers: { "content-type": opts.contentType } };
   }
@@ -108,7 +136,7 @@ export class S3Storage implements Storage {
 
 // ─── Локальна тека (розробка) ─────────────────────────────────────────────
 
-type LocalToken = { k: string; op: "get" | "put"; exp: number; ct?: string; dn?: string };
+type LocalToken = { k: string; op: "get" | "put"; exp: number; ct?: string; dn?: string; sz?: number };
 
 /**
  * Імітує підписані посилання S3: токен (HMAC) у шляху /v1/storage/:token веде на маршрут API,
@@ -144,12 +172,13 @@ export class LocalStorage implements Storage {
     return full;
   }
 
-  async presignPut(key: string, opts: { contentType: string; expiresIn: number }) {
+  async presignPut(key: string, opts: { contentType: string; expiresIn: number; sizeBytes?: number }) {
     const token = this.sign({
       k: key,
       op: "put",
       exp: Date.now() + opts.expiresIn * 1000,
       ct: opts.contentType,
+      ...(opts.sizeBytes ? { sz: opts.sizeBytes } : {}),
     });
     return { url: `${this.baseUrl}/v1/storage/${token}`, headers: { "content-type": opts.contentType } };
   }

@@ -64,6 +64,13 @@
       "when": 1797787752796,
       "tag": "0008_release_feed",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797940274659,
+      "tag": "0009_rate_limits",
+      "breakpoints": true
     }
   ]
 }

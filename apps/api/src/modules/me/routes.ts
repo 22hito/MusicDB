@@ -1,6 +1,7 @@
 import { endpoints, type Me } from "@musicdb/contracts";
 import {
   assets,
+  bugReports,
   conversationMembers,
   conversations,
   type DbOrTx,
@@ -16,11 +17,12 @@ import {
   threads,
   users,
 } from "@musicdb/db";
-import { and, count, desc, eq, gt, isNull, ne, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, gt, isNull, like, ne, or, sql } from "drizzle-orm";
 import type { Deps, SessionUser } from "../../context";
 import { implement } from "../../http/endpoint";
 import { ApiError, conflict, notFound } from "../../http/errors";
 import { myCosmetics, setPresetOrClear, startProcessing } from "../../services/cosmetics";
+import { deleteFiles } from "../../services/maintenance";
 import { iso, rowsOf } from "../catalog/hydrate";
 import { audit } from "../moderation/audit";
 import { uploadRules } from "../uploads/routes";
@@ -68,6 +70,15 @@ export async function imageUrlFromUpload(deps: Deps, user: SessionUser, uploadId
   }
   return deps.storage.publicUrl(asset.storageKey) ?? `${deps.env.API_URL}/v1/media/${asset.id}`;
 }
+
+const PERSONAL_FILES = [
+  uploadRules.avatar.prefix,
+  uploadRules.playlist_cover.prefix,
+  uploadRules.attachment.prefix,
+  uploadRules.screenshot.prefix,
+  uploadRules.cosmetic.prefix,
+  "images/cosmetics",
+];
 
 export const meRoutes = [
   implement(endpoints.me.get, async ({ deps, user }) => loadMe(deps.db, user.id)),
@@ -121,7 +132,15 @@ export const meRoutes = [
   implement(endpoints.me.delete, async ({ deps, user }) => {
     // Видалення акаунта (вимога Google Play): особисті дані стираються, публічний внесок
     // (пісні ком'юніті, дописи) лишається без автора.
+    // Файли, що належать лише людині: аватари, обкладинки плейлистів, вкладення, скріншоти, оформлення.
+    const files = await deps.db
+      .select({ id: assets.id, key: assets.storageKey })
+      .from(assets)
+      .where(
+        and(eq(assets.ownerId, user.id), or(...PERSONAL_FILES.map((p) => like(assets.storageKey, `${p}/%`)))),
+      );
     await deps.db.transaction(async (tx) => {
+      await tx.update(bugReports).set({ screenshots: [] }).where(eq(bugReports.userId, user.id));
       await tx.update(threads).set({ authorId: null }).where(eq(threads.authorId, user.id));
       await tx.update(posts).set({ authorId: null }).where(eq(posts.authorId, user.id));
       await tx
@@ -132,6 +151,7 @@ export const meRoutes = [
       await removeFromIndex(tx, "user", [user.id]);
       await audit(tx, { actorId: null, action: "account.deleted", entityType: "user", entityId: user.id });
     });
+    await deleteFiles(deps, files);
   }),
 
   implement(endpoints.me.badges, async ({ deps, user }) => {

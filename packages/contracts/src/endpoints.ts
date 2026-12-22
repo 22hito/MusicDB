@@ -582,6 +582,7 @@ const library = {
   reportPlay: endpoint({
     method: "POST",
     path: "/v1/plays",
+    rateLimit: { max: 60, windowSeconds: 60 },
     summary: "Зарахувати прослуховування",
     tag: "library",
     auth: "optional",
@@ -852,6 +853,7 @@ const conversations = {
   open: endpoint({
     method: "POST",
     path: "/v1/conversations",
+    rateLimit: { max: 20, windowSeconds: 3600 },
     summary: "Відкрити розмову з людиною",
     tag: "messages",
     auth: "user",
@@ -880,6 +882,7 @@ const conversations = {
   send: endpoint({
     method: "POST",
     path: "/v1/conversations/:id/messages",
+    rateLimit: { max: 40, windowSeconds: 60 },
     summary: "Надіслати повідомлення",
     tag: "messages",
     auth: "user",
@@ -936,6 +939,7 @@ const threads = {
   create: endpoint({
     method: "POST",
     path: "/v1/threads",
+    rateLimit: { max: 10, windowSeconds: 3600 },
     summary: "Нова гілка",
     tag: "community",
     auth: "user",
@@ -955,6 +959,7 @@ const threads = {
   reply: endpoint({
     method: "POST",
     path: "/v1/threads/:id/posts",
+    rateLimit: { max: 20, windowSeconds: 60 },
     summary: "Відповісти в гілці",
     tag: "community",
     auth: "user",
@@ -1023,6 +1028,7 @@ const uploads = {
   create: endpoint({
     method: "POST",
     path: "/v1/uploads",
+    rateLimit: { max: 60, windowSeconds: 3600 },
     summary: "Почати завантаження файлу",
     tag: "uploads",
     auth: "user",
@@ -1054,6 +1060,7 @@ const submissions = {
   lookup: endpoint({
     method: "GET",
     path: "/v1/lookup/tracks",
+    rateLimit: { max: 30, windowSeconds: 60 },
     summary: "Підказки для заявки: пісні з iTunes/Deezer і схожі пісні, що вже є в каталозі",
     tag: "submissions",
     auth: "user",
@@ -1097,6 +1104,7 @@ const reports = {
   create: endpoint({
     method: "POST",
     path: "/v1/reports",
+    rateLimit: { max: 20, windowSeconds: 3600 },
     summary: "Поскаржитися",
     tag: "safety",
     auth: "user",
@@ -1107,6 +1115,7 @@ const reports = {
   bug: endpoint({
     method: "POST",
     path: "/v1/bug-reports",
+    rateLimit: { max: 5, windowSeconds: 3600 },
     summary: "Повідомити про помилку",
     tag: "safety",
     auth: "optional",

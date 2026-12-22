@@ -7,6 +7,7 @@ import type { Context, Hono } from "hono";
 import type { z } from "zod";
 import type { AppEnv, Deps, SessionUser } from "../context";
 import { ApiError, forbidden, unauthorized } from "./errors";
+import { limitEndpoint } from "./rate-limit";
 
 type UserFor<E extends EndpointDef> = E["auth"] extends "public" | "optional"
   ? SessionUser | null
@@ -61,6 +62,7 @@ export function register(app: Hono<AppEnv>, deps: Deps, impls: Implementation[])
         if (e.auth === "moderator" && (roleRank[user.role] ?? 0) < 1) throw forbidden();
         if (e.auth === "admin" && (roleRank[user.role] ?? 0) < 2) throw forbidden();
       }
+      await limitEndpoint(deps, c, e);
 
       let params: unknown = {};
       if (e.params) {
