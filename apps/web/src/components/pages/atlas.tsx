@@ -191,7 +191,7 @@ export function AtlasView() {
         <Link href="/atlas/credits" className="underline underline-offset-2 hover:text-fg">
           {t("atlas.credits")}
         </Link>
-        . {t("atlas.footer")}
+        .
       </footer>
     </div>
   );

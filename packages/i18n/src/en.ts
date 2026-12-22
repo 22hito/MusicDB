@@ -1056,7 +1056,6 @@ export const en: Shape<Messages> = {
     later: "Later",
     decade: "{n}s",
     credits: "Authors and licences",
-    footer: "The atlas is part of the N'Owl diploma project; the texts are being reviewed and extended.",
     freeTempo: "free tempo",
     free: "free",
     sound: "Sound",
