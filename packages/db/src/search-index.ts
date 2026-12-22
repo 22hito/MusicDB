@@ -14,10 +14,12 @@ export type SearchEntity = "track" | "artist" | "release" | "playlist" | "user" 
 const trackArtistNames = sql`coalesce((select string_agg(a.name, ', ' order by ta.position) from track_artists ta join artists a on a.id = ta.artist_id where ta.track_id = t.id), '')`;
 const releaseArtistNames = sql`coalesce((select string_agg(a.name, ', ' order by ra.position) from release_artists ra join artists a on a.id = ra.artist_id where ra.release_id = r.id), '')`;
 
-const onConflict = sql`on conflict (entity_type, entity_id) do update set title = excluded.title, subtitle = excluded.subtitle,
-  image_url = excluded.image_url, normalized = excluded.normalized, document = excluded.document, popularity = excluded.popularity`;
+// subtitle і image_url лишаються порожніми: пошук читає лише id, а дублі тексту й посилань забирали б десяту
+// частину бази.
+const onConflict = sql`on conflict (entity_type, entity_id) do update set title = excluded.title, subtitle = null, image_url = null,
+  normalized = excluded.normalized, document = excluded.document, popularity = excluded.popularity`;
 
-const columns = sql`insert into search_documents (entity_type, entity_id, title, subtitle, image_url, normalized, document, popularity)`;
+const columns = sql`insert into search_documents (entity_type, entity_id, title, normalized, document, popularity)`;
 
 function idFilter(column: SQL, ids?: string[]) {
   if (!ids) return sql``;
@@ -31,29 +33,29 @@ function upsertSql(entity: SearchEntity, ids?: string[]): SQL {
   switch (entity) {
     case "track":
       return sql`${columns}
-        select 'track', t.id, t.title, ${trackArtistNames}, r.cover_url,
+        select 'track', t.id, t.title,
           ${norm(sql`t.title || ' ' || ${trackArtistNames}`)},
           ${doc(sql`t.title`, trackArtistNames)},
           least(1, ln(1 + t.play_count) / 12)
-        from tracks t left join releases r on r.id = t.primary_release_id
+        from tracks t
         where t.status = 'published' ${idFilter(sql`t.id`, ids)}
         ${onConflict}`;
     case "artist":
       return sql`${columns}
-        select 'artist', a.id, a.name, null, a.image_url, ${norm(sql`a.name`)}, ${doc(sql`a.name`, sql`''`)},
+        select 'artist', a.id, a.name, ${norm(sql`a.name`)}, ${doc(sql`a.name`, sql`''`)},
           least(1, ln(1 + a.follower_count * 5 + a.track_count) / 10)
         from artists a where true ${idFilter(sql`a.id`, ids)}
         ${onConflict}`;
     case "release":
       return sql`${columns}
-        select 'release', r.id, r.title, ${releaseArtistNames}, r.cover_url,
+        select 'release', r.id, r.title,
           ${norm(sql`r.title || ' ' || ${releaseArtistNames}`)}, ${doc(sql`r.title`, releaseArtistNames)},
           least(1, ln(1 + r.track_count) / 8)
         from releases r where true ${idFilter(sql`r.id`, ids)}
         ${onConflict}`;
     case "playlist":
       return sql`${columns}
-        select 'playlist', p.id, p.title, u.name, p.cover_url, ${norm(sql`p.title`)},
+        select 'playlist', p.id, p.title, ${norm(sql`p.title`)},
           ${doc(sql`p.title`, sql`coalesce(p.description, '')`)},
           least(1, ln(1 + p.follower_count * 3 + p.track_count) / 10)
         from playlists p join users u on u.id = p.owner_id
@@ -61,13 +63,13 @@ function upsertSql(entity: SearchEntity, ids?: string[]): SQL {
         ${onConflict}`;
     case "user":
       return sql`${columns}
-        select 'user', u.id, u.name, u.username, u.image, ${norm(sql`u.name || ' ' || coalesce(u.username, '')`)},
+        select 'user', u.id, u.name, ${norm(sql`u.name || ' ' || coalesce(u.username, '')`)},
           ${doc(sql`u.name`, sql`coalesce(u.username, '')`)}, least(1, ln(1 + u.follower_count) / 8)
         from users u where u.deleted_at is null and coalesce(u.banned, false) = false ${idFilter(sql`u.id`, ids)}
         ${onConflict}`;
     case "genre":
       return sql`${columns}
-        select 'genre', g.id, g.name, null, null, ${norm(sql`g.name`)}, ${doc(sql`g.name`, sql`''`)},
+        select 'genre', g.id, g.name, ${norm(sql`g.name`)}, ${doc(sql`g.name`, sql`''`)},
           least(1, ln(1 + g.track_count) / 9)
         from genres g where true ${idFilter(sql`g.id`, ids)}
         ${onConflict}`;

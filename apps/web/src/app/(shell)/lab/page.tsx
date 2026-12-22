@@ -1,7 +1,8 @@
 import { decodeQuiz, earGenre, tasteOf } from "@musicdb/groove";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { LabView } from "@/components/pages/lab";
-import { getLocale, getT } from "@/lib/server";
+import { getLocale, getT, isAdmin } from "@/lib/server";
 
 type Props = { searchParams: Promise<{ r?: string | string[] }> };
 
@@ -11,6 +12,7 @@ const readResult = async (props: Props) => {
 };
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
+  if (!(await isAdmin())) return {};
   const t = await getT();
   const played = await readResult(props);
   const description = t("lab.metaDescription");
@@ -22,5 +24,6 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 export default async function LabPage(props: Props) {
+  if (!(await isAdmin())) notFound();
   return <LabView shared={await readResult(props)} />;
 }

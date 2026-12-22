@@ -67,15 +67,14 @@ function Ukrainian() {
         не буде. Кошти за оплачений період не повертаються. Після закінчення підписки завантажене в застосунку
         блокується, але не видаляється.
       </p>
-      <h2>Каталог, YouTube і Deezer</h2>
+      <h2>Каталог і YouTube</h2>
       <p>
         Метадані каталогу (назви, дати, обкладинки, біографії) надаються для довідки. Відтворення пісень
         каталогу відбувається через офіційний вбудований плеєр YouTube відповідно до{" "}
         <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">
           Умов YouTube
         </a>
-        . Короткі уривки в «Жанрі на слух» і лабораторії біту — офіційні прев&apos;ю Deezer; N&apos;Owl їх не
-        зберігає.
+        .
       </p>
       <h2>Відповідальність</h2>
       <p>
@@ -141,15 +140,14 @@ function English() {
         further charges. Payments for a period already paid are not refunded. When the subscription ends,
         music downloaded in the app is locked but not deleted.
       </p>
-      <h2>Catalog, YouTube and Deezer</h2>
+      <h2>Catalog and YouTube</h2>
       <p>
         Catalog metadata (titles, dates, covers, biographies) is provided for reference. Catalog songs play
         through the official embedded YouTube player under the{" "}
         <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">
           YouTube Terms
         </a>
-        . The short clips in “Genre by ear” and the beat lab are official Deezer previews; N&apos;Owl does not
-        store them.
+        .
       </p>
       <h2>Liability</h2>
       <p>

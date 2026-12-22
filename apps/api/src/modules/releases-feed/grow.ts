@@ -20,8 +20,8 @@ const MAX_TRACKS_PER_ALBUM = 40;
 const BATCH = 6;
 /** Від скількох шанувальників схожий виконавець потрапляє в чергу. */
 const MIN_FANS = 20_000;
-/** Neon Free дає 1 ГБ на проєкт; далі запис зупиняється, тож лишаємо запас. */
-const MAX_DATABASE_MB = 700;
+/** Neon Free дає 1 ГБ на проєкт; далі записи падають, тож лишаємо запас на прослуховування й акаунти. */
+const MAX_DATABASE_MB = 850;
 
 const SKIP_ARTIST =
   /karaoke|tribute|lullab|white noise|sleep (music|sounds)|rain sounds|nature sounds|cover (band|version)|various artists|meditation|ringtone/i;

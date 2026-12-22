@@ -15,6 +15,7 @@ import { Owl } from "@/components/atlas/owl";
 import { FamilyBeats } from "@/components/lab/family-beats";
 import { Button } from "@/components/ui/button";
 import { ViewTransition } from "@/components/ui/view-transition";
+import { LabOnly } from "@/lab/access";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n";
 import { playerStore, usePlayer } from "@/player/store";
@@ -316,7 +317,9 @@ export function AtlasFamilyView({ slug }: { slug: string }) {
           <SoundCard family={family} />
         </section>
 
-        <FamilyBeats family={family.slug} />
+        <LabOnly>
+          <FamilyBeats family={family.slug} />
+        </LabOnly>
 
         {/* ── Піджанри як нотний запис ──────────────────────────────────────── */}
         <section>

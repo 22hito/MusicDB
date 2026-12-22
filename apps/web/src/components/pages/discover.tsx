@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Cover } from "@/components/ui/cover";
 import { PageTitle, Segmented } from "@/components/ui/heading";
 import { ContextMenu } from "@/components/ui/menu";
+import { useLabAccess } from "@/lab/access";
 import { cn } from "@/lib/cn";
 import { useI18n, useT } from "@/lib/i18n";
 import { exploreTiles } from "@/lib/nav";
@@ -24,11 +25,12 @@ import { playerStore, usePlayer } from "@/player/store";
 
 export function ExploreView() {
   const t = useT();
+  const lab = useLabAccess();
   return (
     <div className="pb-10">
       <PageTitle pre={t("explore.headingPre")} accent={t("explore.headingAccent")} />
       <div className="grid gap-3 px-4 sm:grid-cols-2 sm:px-6 xl:grid-cols-3 2xl:grid-cols-4">
-        {exploreTiles(t).map((tile, i) => (
+        {exploreTiles(t, lab).map((tile, i) => (
           <Link
             key={tile.href}
             href={tile.href}
@@ -485,7 +487,7 @@ export function RecommendationsView() {
           <p className="mx-auto mb-5 max-w-md text-muted">{t("rec.guest")}</p>
           <div className="flex flex-wrap justify-center gap-3">
             <Button variant="accent" asChild>
-              <Link href="/lab">{t("lab.cta")}</Link>
+              <Link href="/atlas">{t("atlas.open")}</Link>
             </Button>
             <Button variant="outline" asChild>
               <Link href="/login?next=/recommendations">{t("common.signIn")}</Link>

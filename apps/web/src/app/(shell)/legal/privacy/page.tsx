@@ -64,8 +64,7 @@ function Ukrainian() {
         <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">
           Політика конфіденційності Google
         </a>
-        . Уривки в «Жанрі на слух» і лабораторії біту ваш браузер вантажить напряму з Deezer — він бачить при
-        цьому вашу IP-адресу.
+        .
       </p>
       <h2>Cookies</h2>
       <p>
@@ -145,8 +144,7 @@ function English() {
         <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">
           Google Privacy Policy
         </a>
-        . The clips in “Genre by ear” and the beat lab are loaded by your browser directly from Deezer, which
-        sees your IP address when it does so.
+        .
       </p>
       <h2>Cookies</h2>
       <p>

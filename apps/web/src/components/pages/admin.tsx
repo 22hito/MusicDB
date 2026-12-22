@@ -13,6 +13,7 @@ import { Activity, Bug, ClipboardList, Flag, LayoutDashboard, Music, Users } fro
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { CatalogGrowthCard } from "@/components/admin/catalog-growth";
 import { TracksAdmin } from "@/components/admin/tracks-admin";
 import { Button } from "@/components/ui/button";
 import { confirm } from "@/components/ui/confirm";
@@ -81,6 +82,7 @@ export function AdminView() {
 
 function Overview() {
   const { t } = useI18n();
+  const me = useMe().data;
   const { data } = useEndpoint(endpoints.admin.stats);
   if (!data) return <div className="skeleton h-32 rounded-xl" />;
   const cards: [string, number][] = [
@@ -94,13 +96,16 @@ function Overview() {
     [t("admin.stats.bugs"), data.openBugReports],
   ];
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-      {cards.map(([label, value]) => (
-        <div key={label} className="rounded-xl bg-surface-2 p-5">
-          <div className="text-xs font-semibold tracking-wide text-muted uppercase">{label}</div>
-          <div className="mt-1 text-3xl font-black tabular-nums">{value.toLocaleString()}</div>
-        </div>
-      ))}
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {cards.map(([label, value]) => (
+          <div key={label} className="rounded-xl bg-surface-2 p-5">
+            <div className="text-xs font-semibold tracking-wide text-muted uppercase">{label}</div>
+            <div className="mt-1 text-3xl font-black tabular-nums">{value.toLocaleString()}</div>
+          </div>
+        ))}
+      </div>
+      {me?.role === "admin" ? <CatalogGrowthCard /> : null}
     </div>
   );
 }

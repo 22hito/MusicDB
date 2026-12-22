@@ -129,7 +129,7 @@ export function Sidebar() {
 
       <nav className="shrink-0 px-3" aria-label="N'Owl">
         <ul className="space-y-0.5">
-          {mainNav(t).map((item) => {
+          {mainNav(t, me?.role === "admin").map((item) => {
             const active = item.match(pathname);
             return (
               <li key={item.href}>

@@ -12,7 +12,6 @@ export default async function NotFound() {
   const links = [
     { href: "/", label: t("nav.home") },
     { href: "/atlas", label: t("nav.atlas") },
-    { href: "/lab", label: t("nav.lab") },
     { href: "/search", label: t("common.search") },
   ];
   return (

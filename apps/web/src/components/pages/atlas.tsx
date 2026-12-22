@@ -14,6 +14,7 @@ import { Owl } from "@/components/atlas/owl";
 import { Sequencer } from "@/components/atlas/sequencer";
 import { Spectrum } from "@/components/atlas/spectrum";
 import { Stave } from "@/components/atlas/stave";
+import { LabOnly } from "@/lab/access";
 import { useT } from "@/lib/i18n";
 
 function Section({
@@ -104,12 +105,14 @@ function Hero() {
           </div>
           <div className="relative rounded-2xl border border-line/70 bg-surface-1/80 p-4 pt-9 backdrop-blur sm:p-5 sm:pt-10">
             <Sequencer />
-            <Link
-              href="/lab/beat"
-              className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-accent-soft px-4 py-2.5 text-[14px] font-semibold text-accent transition-colors hover:bg-accent hover:text-on-accent"
-            >
-              {t("atlas.tryBeat")} <span aria-hidden>→</span>
-            </Link>
+            <LabOnly>
+              <Link
+                href="/lab/beat"
+                className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-accent-soft px-4 py-2.5 text-[14px] font-semibold text-accent transition-colors hover:bg-accent hover:text-on-accent"
+              >
+                {t("atlas.tryBeat")} <span aria-hidden>→</span>
+              </Link>
+            </LabOnly>
           </div>
         </div>
       </div>

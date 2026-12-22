@@ -32,3 +32,12 @@ export const serverApi = cache(async () => {
     headers: () => ({ cookie: jar.toString(), "accept-language": locale }),
   }).api;
 });
+
+/** Чи відвідувач — адмін (для розділів, які ще не відкриті всім). */
+export const isAdmin = cache(async () => {
+  try {
+    return (await (await serverApi()).me.get()).role === "admin";
+  } catch {
+    return false;
+  }
+});

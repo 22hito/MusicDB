@@ -1222,7 +1222,7 @@ export const CatalogGrowth = z
   .meta({ id: "CatalogGrowth" });
 export type CatalogGrowth = z.infer<typeof CatalogGrowth>;
 
-const GrowthTarget = z.object({ target: z.coerce.number().int().min(1000).max(250_000).default(100_000) });
+const GrowthTarget = z.object({ target: z.coerce.number().int().min(1000).max(1_000_000).default(500_000) });
 
 const admin = {
   growth: endpoint({
@@ -1609,7 +1609,7 @@ const lab = {
     path: "/v1/lab/excerpts",
     summary: "Уривки пісень-прикладів жанрів (30 с, Deezer) і ці пісні в каталозі",
     tag: "discover",
-    auth: "public",
+    auth: "admin",
     query: z.object({
       ids: z
         .string()

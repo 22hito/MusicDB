@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Cover } from "@/components/ui/cover";
 import { HlText } from "@/components/ui/heading";
+import { LabOnly } from "@/lab/access";
 import { api } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { playerStore } from "@/player/store";
@@ -86,7 +87,9 @@ export function HomeView() {
 
         {feed.loading ? <div className="skeleton h-[340px] rounded-[26px]" /> : null}
         <FreshHero fresh={feed.fresh} upcoming={feed.upcoming} />
-        <EarShelf />
+        <LabOnly>
+          <EarShelf />
+        </LabOnly>
 
         {me.data ? (
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
