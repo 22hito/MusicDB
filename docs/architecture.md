@@ -250,7 +250,7 @@ WebView, який ніколи не перемонтовується й завж
 
 Дублі між джерелами відсікає `dedupe_key` («виконавець|назва» без регістру, діакритики, «Deluxe», « - Single»). Новий анонс → сповіщення `release_announced` підписникам. Відтворення імпортованих треків — через YouTube (відео знаходиться під час першого прослуховування).
 
-Запуск: на Vercel — Cron Jobs (`apps/web/vercel.json`, щодня 05:17 UTC, `GET /v1/cron/release-sync` з `Authorization: Bearer $CRON_SECRET`; без змінної `CRON_SECRET` маршрут вимкнений); постійний сервер — сам кожні `RELEASE_SYNC_HOURS` (6) годин; адмін — `POST /v1/admin/release-sync`. Робота обмежена бюджетом часу, недоперевірене — наступного запуску. Журнал — таблиця `catalog_sync_runs` (`GET /v1/admin/release-sync/runs`).
+Запуск: на Vercel — Cron Jobs (`apps/web/vercel.json`, щодня 05:17 UTC — повний запуск `GET /v1/cron/release-sync`, ще чотири на день — лише виконавці каталогу `…/release-sync/artists`; з `Authorization: Bearer $CRON_SECRET`; без змінної `CRON_SECRET` маршрут вимкнений); постійний сервер — сам кожні `RELEASE_SYNC_HOURS` (6) годин; адмін — `POST /v1/admin/release-sync`. Робота обмежена бюджетом часу, недоперевірене — наступного запуску. Журнал — таблиця `catalog_sync_runs` (`GET /v1/admin/release-sync/runs`).
 
 Вручну (локально, щоб наповнити порожню базу): `pnpm --filter @musicdb/api sync-releases` (`SYNC_MINUTES=10` — довше).
 
