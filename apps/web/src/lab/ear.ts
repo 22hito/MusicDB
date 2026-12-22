@@ -3,10 +3,11 @@
  * Портрет слуху: відповіді тесту «Жанр на слух». Лежить лише в браузері людини — тест працює без акаунта, а
  * сайт одразу знає, що їй запропонувати.
  */
-import { decodeQuiz, encodeQuiz, type Played, type Taste, tasteOf } from "@musicdb/groove";
+import { decodeQuiz, EAR_SONG_IDS, encodeQuiz, type Played, type Taste, tasteOf } from "@musicdb/groove";
 import { useMemo, useSyncExternalStore } from "react";
 
 const KEY = "nowl-ear";
+const SONGS_KEY = "nowl-ear-songs";
 const listeners = new Set<() => void>();
 let memo: string | null | undefined;
 
@@ -31,8 +32,34 @@ function write(value: string | null) {
   for (const l of listeners) l();
 }
 
-export const saveEar = (played: Played[]) => write(encodeQuiz(played));
-export const clearEar = () => write(null);
+/** Зберігає відповіді й пісні, які людина обрала. */
+export function saveEar(played: Played[], songs: number[]) {
+  write(encodeQuiz(played));
+  try {
+    localStorage.setItem(SONGS_KEY, songs.join(","));
+  } catch {
+    /* приватний режим */
+  }
+}
+export function clearEar() {
+  write(null);
+  try {
+    localStorage.removeItem(SONGS_KEY);
+  } catch {
+    /* приватний режим */
+  }
+}
+/** id обраних пісень (Deezer); порожньо, якщо результат чужий або старий. */
+export function chosenSongs(): number[] {
+  try {
+    return (localStorage.getItem(SONGS_KEY) ?? "")
+      .split(",")
+      .map(Number)
+      .filter((id) => EAR_SONG_IDS.has(id));
+  } catch {
+    return [];
+  }
+}
 
 /** Збережений результат: undefined — ще не прочитано (сервер), null — тест не пройдено. */
 export function useEar(): { played: Played[]; taste: Taste } | null | undefined {

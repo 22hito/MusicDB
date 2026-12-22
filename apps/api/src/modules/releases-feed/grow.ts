@@ -293,3 +293,22 @@ export async function growCatalog(deps: Deps, opts: { target: number; budgetMs?:
   const now = await measure(deps);
   return status(now.tracks >= opts.target ? "target" : now.queued === 0 ? "empty" : null, now, added);
 }
+
+/** Імпорт названих альбомів поза чергою. */
+export async function growAlbums(deps: Deps, target: number, ids: number[]) {
+  const bundles = await Promise.all(
+    ids.map(async (id): Promise<AlbumBundle | null> => {
+      const [album, list] = await Promise.all([deezer.album(id), deezer.albumTracks(id)]);
+      const playable = list.filter((t) => t.duration >= 30 && t.artist);
+      return album?.title && album.artist && playable.length ? { album, tracks: playable } : null;
+    }),
+  );
+  const { genreIds, ...added } = await importBundles(
+    deps.db,
+    bundles.filter((b): b is AlbumBundle => !!b),
+    new Map(),
+  );
+  if (genreIds.length) await refreshCounts(deps.db, [], genreIds, []);
+  clearMemo();
+  return { ...(await measure(deps)), target, added, stopped: null as Stopped };
+}

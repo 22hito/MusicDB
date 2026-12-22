@@ -1,7 +1,7 @@
 "use client";
 /** Картка результату для сторіз (1080×1350 PNG): малюється в браузері, нікуди не надсилається. */
-import type { GenreId, Groove } from "@musicdb/groove";
-import { presetById } from "@musicdb/groove";
+import type { EarId, Groove } from "@musicdb/groove";
+import { grooveFor } from "./hooks";
 
 const W = 1080;
 const H = 1350;
@@ -55,7 +55,7 @@ function eye(c: CanvasRenderingContext2D, cx: number, cy: number, scale: number,
 }
 
 /** Найбільший кегль, за якого текст уміщується в ширину. */
-function fit(
+function fitText(
   c: CanvasRenderingContext2D,
   text: string,
   font: (px: number) => string,
@@ -73,7 +73,7 @@ function fit(
 
 export async function drawCard(opts: {
   kicker: string;
-  genres: { id: GenreId; name: string; share: number }[];
+  genres: { id: EarId; name: string; share: number }[];
   site: string;
 }): Promise<Blob> {
   await document.fonts.ready;
@@ -105,8 +105,8 @@ export async function drawCard(opts: {
       "M62 12 C104 40 150 50 196 46 C244 38 296 38 344 46 C390 50 436 40 478 12 C486 58 508 96 516 146 C530 246 446 322 270 322 C94 322 10 246 24 146 C32 96 54 58 62 12 Z",
     ),
   );
-  eye(c, 150, 172, 1, presetById(opts.genres[0]!.id)!.groove);
-  eye(c, 390, 172, 1, presetById(opts.genres[1]!.id)!.groove);
+  eye(c, 150, 172, 1, grooveFor(opts.genres[0]!.id));
+  eye(c, 390, 172, 1, grooveFor(opts.genres[1]!.id));
   c.fillStyle = "#d97324";
   c.fill(new Path2D("M270 214 L292 244 L270 286 L248 244 Z"));
   c.restore();
@@ -116,7 +116,7 @@ export async function drawCard(opts: {
   c.font = `500 34px ${cond}`;
   c.fillText(opts.kicker.toUpperCase(), W / 2, 700);
   c.fillStyle = "#f4efe4";
-  const size = fit(c, opts.genres[0]!.name, (px) => `700 ${px}px ${serif}`, W - 160, 132);
+  const size = fitText(c, opts.genres[0]!.name, (px) => `700 ${px}px ${serif}`, W - 160, 132);
   c.fillText(opts.genres[0]!.name, W / 2, 740 + size * 0.85);
 
   let y = 960;

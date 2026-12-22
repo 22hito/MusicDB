@@ -19,7 +19,7 @@ import { implement } from "../../http/endpoint";
 import { forbidden, notFound } from "../../http/errors";
 import { runMaintenance } from "../../services/maintenance";
 import { group, hydrateReleases, iso, releaseColumns } from "../catalog/hydrate";
-import { growCatalog, growthStatus } from "./grow";
+import { growAlbums, growCatalog, growthStatus } from "./grow";
 import { runReleaseSync } from "./sync";
 import { isoDay } from "./text";
 
@@ -285,7 +285,11 @@ export const releasesFeedRoutes = [
 
   implement(endpoints.admin.growth, async ({ deps, query }) => growthStatus(deps, query.target)),
 
-  implement(endpoints.admin.grow, async ({ deps, body }) => growCatalog(deps, { target: body.target })),
+  implement(endpoints.admin.grow, async ({ deps, body }) =>
+    body.albums?.length
+      ? growAlbums(deps, body.target, body.albums)
+      : growCatalog(deps, { target: body.target }),
+  ),
 
   implement(endpoints.admin.releaseSync, async ({ deps }) => {
     const run = await runReleaseSync(deps, { trigger: "admin" });

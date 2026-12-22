@@ -1,8 +1,9 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
-import { LEVELS, type Level, levelInfo } from "@/atlas/data";
-import { setLevel, useCalm, useLevel } from "@/atlas/hooks";
+import { LEVELS, type Level } from "@/atlas/data";
+import { setLevel, useAtlas, useCalm, useLevel } from "@/atlas/hooks";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n";
 
 /**
  * Перемикач рівнів пояснень. Активна «капсула» ковзає між кнопками (спільний layoutId motion),
@@ -22,10 +23,12 @@ export function LevelSwitch({
 }) {
   const global = useLevel();
   const level = value ?? global;
+  const t = useT();
+  const { levelInfo } = useAtlas();
   return (
     <div
       role="radiogroup"
-      aria-label="Рівень пояснень"
+      aria-label={t("atlas.levelAria")}
       className={cn("inline-flex flex-wrap gap-1 rounded-full bg-surface-2/80 p-1 backdrop-blur", className)}
     >
       {LEVELS.map((l) => {
@@ -103,7 +106,7 @@ export function LevelText({
 }
 
 export function LevelCaption({ level }: { level: Level }) {
-  const info = levelInfo[level];
+  const info = useAtlas().levelInfo[level];
   return (
     <div className="text-[13px] text-muted">
       <span className="font-semibold text-fg">{info.owl}</span> · {info.how}

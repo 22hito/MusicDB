@@ -1,26 +1,43 @@
 /**
- * «Знайди свій жанр»: кілька пар бітів — «що ближче?». Після кожної відповіді оцінюються всі жанри, і
- * наступна пара обирається так, щоб відповідь розділила ще ймовірних кандидатів якомога рівніше.
+ * «Жанр на слух»: пари уривків — «що ближче?». Після кожної відповіді оцінюються всі жанри, і наступна пара
+ * обирається так, щоб відповідь розділила ще ймовірних кандидатів якомога рівніше.
  *
- * Модель: у людини є точка в просторі ритму; ймовірність обрати A замість B тим більша, чим ближче A до
- * цієї точки (логіт від різниці відстаней). Кожен жанр — гіпотеза про цю точку, відповіді — свідчення.
+ * Модель: у людини є точка в просторі характеру музики (ear.ts); ймовірність обрати A замість B тим більша,
+ * чим ближче A до цієї точки (логіт від різниці відстаней). Кожен жанр — гіпотеза про цю точку, відповіді —
+ * свідчення.
  */
-import { distance } from "./classify";
-import type { Groove } from "./groove";
-import { type GenreId, PRESETS, presetById } from "./presets";
-import { type TraitId, traitsOf } from "./traits";
+import { EAR_AXES, EAR_GENRES, type EarAxis, type EarGenre, type EarId, earGenre } from "./ear";
 
 export type Answer = "a" | "b" | "both" | "none";
-export type Round = { a: GenreId; b: GenreId };
+export type Round = { a: EarId; b: EarId };
 export type Played = Round & { answer: Answer };
 
-export const ROUNDS = 8;
+export const ROUNDS = 10;
 
-const N = PRESETS.length;
-const index = new Map(PRESETS.map((p, i) => [p.id, i]));
-/** Попарні відстані між еталонами, нормовані до середньої. */
+const N = EAR_GENRES.length;
+const index = new Map(EAR_GENRES.map((g, i) => [g.id, i]));
+
+/** Темп, шорсткість і електронність чути одразу; складність — менш очевидна. */
+const WEIGHT: Record<EarAxis, number> = {
+  tempo: 0.8,
+  energy: 1.1,
+  electronic: 1.1,
+  dance: 1,
+  dark: 0.8,
+  rough: 1.1,
+  voice: 0.7,
+  complexity: 0.6,
+};
+export function earDistance(a: EarGenre, b: EarGenre): number {
+  if (a === b) return 0;
+  const d = EAR_AXES.reduce((s, k) => s + WEIGHT[k] * (a.axes[k] - b.axes[k]) ** 2, 0);
+  // Спільна родина — спільні інструменти й голос, яких шкали не ловлять.
+  return Math.sqrt(d) + (a.family === b.family ? 0 : 0.18);
+}
+
+/** Попарні відстані між жанрами, нормовані до середньої. */
 const D: number[][] = (() => {
-  const raw = PRESETS.map((a) => PRESETS.map((b) => distance(a.groove, b.groove)));
+  const raw = EAR_GENRES.map((a) => EAR_GENRES.map((b) => earDistance(a, b)));
   const mean = raw.flat().reduce((s, x) => s + x, 0) / (N * N - N);
   return raw.map((r) => r.map((x) => x / mean));
 })();
@@ -29,17 +46,26 @@ const D: number[][] = (() => {
 const SHARPNESS = 3.2;
 const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
 
+/** P(обрати a замість b | людині найближчий жанр g) — наперед для всіх трійок: тест перебирає їх щораунду. */
+const PREFER_A = (() => {
+  const t = new Float64Array(N * N * N);
+  for (let a = 0; a < N; a++)
+    for (let b = 0; b < N; b++)
+      for (let g = 0; g < N; g++)
+        t[(a * N + b) * N + g] = 0.05 + 0.9 * sigmoid(SHARPNESS * (D[g]![b]! - D[g]![a]!));
+  return t;
+})();
+
 /** P(відповідь | людині найближчий жанр g). */
 function likelihood(g: number, a: number, b: number, answer: Answer): number {
-  const pa = sigmoid(SHARPNESS * (D[g]![b]! - D[g]![a]!));
+  if (answer === "a") return PREFER_A[(a * N + b) * N + g]!;
+  if (answer === "b") return 1 - PREFER_A[(a * N + b) * N + g]!;
   // «Обидва» і «жоден» — про спільну відстань до пари: близько до обох чи далеко від обох.
   const near = sigmoid(SHARPNESS * (0.85 - (D[g]![a]! + D[g]![b]!) / 2));
-  if (answer === "a") return 0.05 + 0.9 * pa;
-  if (answer === "b") return 0.05 + 0.9 * (1 - pa);
   return 0.05 + 0.9 * (answer === "both" ? near : 1 - near);
 }
 
-/** Ймовірність кожного жанру після відповідей (сума 1, порядок — як у PRESETS). */
+/** Ймовірність кожного жанру після відповідей (сума 1, порядок — як у EAR_GENRES). */
 export function posterior(played: Played[]): number[] {
   const p = new Array<number>(N).fill(1 / N);
   for (const r of played) {
@@ -55,17 +81,24 @@ export function posterior(played: Played[]): number[] {
   return p;
 }
 
-const entropy = (p: number[]) => -p.reduce((s, x) => s + (x > 0 ? x * Math.log2(x) : 0), 0);
-
-/** Очікувана невизначеність після запитання про пару (менше — корисніша пара). */
+/** Очікувана невизначеність після запитання про пару (менше — корисніша пара). Гарячий цикл: 2000+ пар. */
 function expectedEntropy(p: number[], a: number, b: number): number {
-  let total = 0;
-  for (const answer of ["a", "b"] as const) {
-    const joint = p.map((x, g) => x * likelihood(g, a, b, answer));
-    const mass = joint.reduce((s, x) => s + x, 0);
-    total += mass * entropy(joint.map((x) => x / mass));
+  let massA = 0;
+  let massB = 0;
+  let sumA = 0;
+  let sumB = 0;
+  const at = (a * N + b) * N;
+  for (let g = 0; g < N; g++) {
+    const pa = PREFER_A[at + g]!;
+    const x = p[g]! * pa;
+    const y = p[g]! * (1 - pa);
+    massA += x;
+    massB += y;
+    if (x > 0) sumA += x * Math.log2(x);
+    if (y > 0) sumB += y * Math.log2(y);
   }
-  return total;
+  // Σ m·H(x/m) = m·log₂m − Σ x·log₂x для кожної з двох відповідей.
+  return massA * Math.log2(massA) - sumA + massB * Math.log2(massB) - sumB;
 }
 
 /**
@@ -75,8 +108,8 @@ function expectedEntropy(p: number[], a: number, b: number): number {
 export function nextRound(played: Played[], rnd: () => number = Math.random): Round {
   const p = posterior(played);
   const heard = new Set(played.flatMap((r) => [r.a, r.b]));
-  const fresh = PRESETS.map((_, i) => i).filter((i) => !heard.has(PRESETS[i]!.id));
-  const pool = fresh.length >= 4 ? fresh : PRESETS.map((_, i) => i);
+  const fresh = EAR_GENRES.map((_, i) => i).filter((i) => !heard.has(EAR_GENRES[i]!.id));
+  const pool = fresh.length >= 4 ? fresh : EAR_GENRES.map((_, i) => i);
   const pairs: { a: number; b: number; e: number }[] = [];
   for (let x = 0; x < pool.length; x++)
     for (let y = x + 1; y < pool.length; y++) {
@@ -90,91 +123,47 @@ export function nextRound(played: Played[], rnd: () => number = Math.random): Ro
   const pick = pairs[Math.floor(rnd() * Math.min(6, pairs.length))]!;
   const flip = rnd() < 0.5;
   return {
-    a: PRESETS[flip ? pick.b : pick.a]!.id,
-    b: PRESETS[flip ? pick.a : pick.b]!.id,
+    a: EAR_GENRES[flip ? pick.b : pick.a]!.id,
+    b: EAR_GENRES[flip ? pick.a : pick.b]!.id,
   };
 }
 
 export type Taste = {
   /** Жанри від найближчого; share — ймовірність. */
-  genres: { id: GenreId; share: number }[];
+  genres: { id: EarId; share: number }[];
   /** Родини атласу: сума по жанрах, від найбільшої. */
   families: { slug: string; share: number }[];
   /** Портрет слуху 0–1. */
-  axes: { tempo: number; swing: number; syncopation: number; density: number; drive: number; space: number };
-};
-
-/** Частка ударів, що падають повз долі, зважена силою (0 — марш, 1 — усе між долями). */
-export function syncopation(g: Groove): number {
-  let off = 0;
-  let total = 0;
-  for (const r of ["kick", "snare", "bass", "chord"] as const)
-    for (const [i, h] of g.rows[r].entries()) {
-      total += h;
-      if (i % 4 !== 0) off += h * (i % 2 ? 1 : 0.7);
-    }
-  return total ? off / total : 0;
-}
-
-export function density(g: Groove): number {
-  let n = 0;
-  for (const r of ["kick", "snare", "hat", "perc", "bass"] as const)
-    n += g.rows[r].filter((h) => h > 0).length;
-  return Math.min(1, n / 44);
-}
-
-const AXES: Record<keyof Taste["axes"], (g: Groove) => number> = {
-  tempo: (g) => Math.min(1, Math.max(0, Math.log2(g.bpm / 60) / 2)),
-  swing: (g) => g.swing,
-  syncopation,
-  density,
-  drive: (g) => g.drive,
-  space: (g) => g.space,
+  axes: Record<EarAxis, number>;
 };
 
 export function tasteOf(played: Played[]): Taste {
   const p = posterior(played);
-  const genres = PRESETS.map((x, i) => ({ id: x.id, share: p[i]! })).sort((a, b) => b.share - a.share);
+  const genres = EAR_GENRES.map((x, i) => ({ id: x.id, share: p[i]! })).sort((a, b) => b.share - a.share);
   const fam = new Map<string, number>();
-  for (const [i, x] of PRESETS.entries()) fam.set(x.family, (fam.get(x.family) ?? 0) + p[i]!);
-  const axes = Object.fromEntries(
-    Object.entries(AXES).map(([k, f]) => [k, PRESETS.reduce((s, x, i) => s + p[i]! * f(x.groove), 0)]),
-  ) as Taste["axes"];
+  for (const [i, x] of EAR_GENRES.entries()) fam.set(x.family, (fam.get(x.family) ?? 0) + p[i]!);
   return {
     genres,
     families: [...fam].map(([slug, share]) => ({ slug, share })).sort((a, b) => b.share - a.share),
-    axes,
+    axes: Object.fromEntries(
+      EAR_AXES.map((k) => [k, EAR_GENRES.reduce((s, x, i) => s + p[i]! * x.axes[k], 0)]),
+    ) as Taste["axes"],
   };
 }
 
-/**
- * Ознаки, які людина обирала частіше, ніж їх узагалі трапляється серед жанрів, — відповідь на «чому саме це».
- */
-export function tasteTraits(taste: Taste, n = 3): TraitId[] {
-  const share = new Map(taste.genres.map((g) => [g.id, g.share]));
-  const mine = new Map<TraitId, number>();
-  const common = new Map<TraitId, number>();
-  for (const p of PRESETS)
-    for (const t of traitsOf(p.groove)) {
-      mine.set(t, (mine.get(t) ?? 0) + (share.get(p.id) ?? 0));
-      common.set(t, (common.get(t) ?? 0) + 1 / N);
-    }
-  const tempo = new Set<TraitId>(["very-slow", "slow", "medium", "dance-tempo", "fast", "very-fast"]);
-  let hasTempo = false;
-  return (
-    [...mine]
-      .filter(([, w]) => w > 0.35)
-      .sort((a, b) => b[1] * Math.log(b[1] / common.get(b[0])!) - a[1] * Math.log(a[1] / common.get(a[0])!))
-      .map(([t]) => t)
-      // Про швидкість — лише раз: сусідні темпи поруч («швидко» й «шалено швидко») нічого не додають.
-      .filter((t) => {
-        if (!tempo.has(t)) return true;
-        if (hasTempo) return false;
-        hasTempo = true;
-        return true;
-      })
-      .slice(0, n)
-  );
+export type EarTrait = { axis: EarAxis; high: boolean };
+
+/** Чим слух людини відрізняється від середнього жанру — відповідь на «чому саме це». */
+export function tasteTraits(taste: Taste, n = 3): EarTrait[] {
+  return EAR_AXES.map((axis) => {
+    const values = EAR_GENRES.map((g) => g.axes[axis]);
+    const mean = values.reduce((s, x) => s + x, 0) / N;
+    const spread = Math.sqrt(values.reduce((s, x) => s + (x - mean) ** 2, 0) / N);
+    return { axis, z: (taste.axes[axis] - mean) / spread };
+  })
+    .sort((a, b) => Math.abs(b.z) - Math.abs(a.z))
+    .slice(0, n)
+    .map(({ axis, z }) => ({ axis, high: z > 0 }));
 }
 
 // ─── Посилання на результат ────────────────────────────────────────────────
@@ -192,8 +181,8 @@ export function decodeQuiz(text: string | null | undefined): Played[] | null {
   for (const part of text.split(".")) {
     const [a, b, k] = part.split("~");
     const answer = ANSWER[k ?? ""];
-    const pa = presetById(a);
-    const pb = presetById(b);
+    const pa = earGenre(a);
+    const pb = earGenre(b);
     if (!pa || !pb || pa === pb || !answer) return null;
     out.push({ a: pa.id, b: pb.id, answer });
   }

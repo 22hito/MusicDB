@@ -6,9 +6,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { type CSSProperties, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { type Example, type Family, families, familyBySlug, levelInfo, relations } from "@/atlas/data";
-import { useCalm, useInView, useLevel } from "@/atlas/hooks";
-import { photos } from "@/atlas/photos";
+import type { Example, Family } from "@/atlas/data";
+import { useAtlas, useCalm, useInView, useLevel } from "@/atlas/hooks";
 import { familyGenres, findExample, playFamily } from "@/atlas/play";
 import { KineticTitle } from "@/components/atlas/kinetic-title";
 import { LevelSwitch, LevelText } from "@/components/atlas/levels";
@@ -17,6 +16,7 @@ import { FamilyBeats } from "@/components/lab/family-beats";
 import { Button } from "@/components/ui/button";
 import { ViewTransition } from "@/components/ui/view-transition";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n";
 import { playerStore, usePlayer } from "@/player/store";
 
 const SCALE: [number, number] = [40, 260];
@@ -25,6 +25,7 @@ const pct = (bpm: number) => ((bpm - SCALE[0]) / (SCALE[1] - SCALE[0])) * 100;
 function Metronome({ family }: { family: Family }) {
   const [ref, live] = useInView<HTMLDivElement>();
   const calm = useCalm();
+  const t = useT();
   return (
     <div
       ref={ref}
@@ -32,7 +33,7 @@ function Metronome({ family }: { family: Family }) {
       className="inline-flex items-center gap-2.5 font-mono text-[12px] tracking-wider text-white/80 uppercase"
     >
       <span className="metronome-dot inline-block size-2.5 rounded-full" />
-      {family.pulse ? `♩ = ${family.pulse}` : "без метра"}
+      {family.pulse ? `♩ = ${family.pulse}` : t("atlas.noMetre")}
       {family.bpm ? (
         <span className="text-white/55">
           · {family.bpm[0]}–{family.bpm[1]} BPM
@@ -43,10 +44,13 @@ function Metronome({ family }: { family: Family }) {
 }
 
 function SoundCard({ family }: { family: Family }) {
+  const t = useT();
   return (
     <aside className="sd-rise space-y-5 rounded-2xl border border-line/70 bg-surface-1/70 p-5">
       <div>
-        <div className="mb-2 text-[11px] font-bold tracking-[0.14em] text-subtle uppercase">Звучання</div>
+        <div className="mb-2 text-[11px] font-bold tracking-[0.14em] text-subtle uppercase">
+          {t("atlas.sound")}
+        </div>
         <div className="flex flex-wrap gap-1.5">
           {family.instruments.map((x) => (
             <span key={x} className="rounded-full bg-[var(--c-soft)] px-2.5 py-1 text-[12.5px] text-fg">
@@ -56,18 +60,22 @@ function SoundCard({ family }: { family: Family }) {
         </div>
       </div>
       <div>
-        <div className="mb-1 text-[11px] font-bold tracking-[0.14em] text-subtle uppercase">Ритм</div>
+        <div className="mb-1 text-[11px] font-bold tracking-[0.14em] text-subtle uppercase">
+          {t("atlas.rhythm")}
+        </div>
         <div className="text-[14px]">{family.rhythm}</div>
       </div>
       <div>
-        <div className="mb-1 text-[11px] font-bold tracking-[0.14em] text-subtle uppercase">Настрій</div>
+        <div className="mb-1 text-[11px] font-bold tracking-[0.14em] text-subtle uppercase">
+          {t("atlas.mood")}
+        </div>
         <div className="text-[14px]">{family.mood.join(" · ")}</div>
       </div>
       <div>
         <div className="mb-2 flex items-baseline justify-between text-[11px] font-bold tracking-[0.14em] text-subtle uppercase">
-          <span>Темп</span>
+          <span>{t("atlas.tempo")}</span>
           <span className="font-mono tracking-normal normal-case">
-            {family.bpm ? `${family.bpm[0]}–${family.bpm[1]} уд/хв` : "вільний"}
+            {family.bpm ? t("atlas.bpm", { from: family.bpm[0], to: family.bpm[1] }) : t("atlas.free")}
           </span>
         </div>
         <div className="relative h-2.5 rounded-full bg-surface-3">
@@ -82,7 +90,7 @@ function SoundCard({ family }: { family: Family }) {
         </div>
         <div className="mt-1 flex justify-between font-mono text-[10px] text-subtle">
           <span>40</span>
-          <span>повільно → швидко</span>
+          <span>{t("atlas.slowFast")}</span>
           <span>260</span>
         </div>
       </div>
@@ -91,6 +99,7 @@ function SoundCard({ family }: { family: Family }) {
 }
 
 function ExampleRow({ ex, family, index }: { ex: Example; family: Family; index: number }) {
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [missing, setMissing] = useState(false);
   const currentId = usePlayer((s) => s.current?.track.id ?? null);
@@ -104,9 +113,9 @@ function ExampleRow({ ex, family, index }: { ex: Example; family: Family; index:
       const track = await findExample(ex);
       if (!track) {
         setMissing(true);
-        toast(`«${ex.title}» поки немає в каталозі N'Owl`, {
+        toast(t("atlas.notInCatalog", { title: ex.title }), {
           action: {
-            label: "Шукати",
+            label: t("atlas.search"),
             onClick: () =>
               window.open(`/search?q=${encodeURIComponent(`${ex.artist} ${ex.title}`)}`, "_self"),
           },
@@ -116,7 +125,7 @@ function ExampleRow({ ex, family, index }: { ex: Example; family: Family; index:
       setFoundId(track.id);
       playerStore.getState().playTrack(track, { type: "genre", name: family.name });
     } catch {
-      toast("Не вдалося знайти пісню");
+      toast(t("atlas.playFailed"));
     } finally {
       setBusy(false);
     }
@@ -128,7 +137,7 @@ function ExampleRow({ ex, family, index }: { ex: Example; family: Family; index:
         <button
           type="button"
           onClick={play}
-          aria-label={`Відтворити: ${ex.artist} — ${ex.title}`}
+          aria-label={t("atlas.playExample", { song: `${ex.artist} — ${ex.title}` })}
           className={cn(
             "flex size-10 items-center justify-center rounded-full border transition-[transform,background-color,border-color] duration-200 hover:scale-110 sm:size-11",
             playing
@@ -181,6 +190,8 @@ function ExampleRow({ ex, family, index }: { ex: Example; family: Family; index:
 }
 
 export function AtlasFamilyView({ slug }: { slug: string }) {
+  const t = useT();
+  const { families, familyBySlug, levelInfo, relations, photos } = useAtlas();
   const family = familyBySlug(slug);
   const level = useLevel();
   const genres = useEndpoint(endpoints.genres.list, undefined, { staleTime: 300_000 }).data?.items;
@@ -214,7 +225,7 @@ export function AtlasFamilyView({ slug }: { slug: string }) {
     setStarting(true);
     try {
       const ok = await playFamily(family, genres);
-      if (!ok) toast("У каталозі поки немає пісень цієї родини");
+      if (!ok) toast(t("atlas.familyEmpty"));
     } finally {
       setStarting(false);
     }
@@ -244,7 +255,7 @@ export function AtlasFamilyView({ slug }: { slug: string }) {
               transitionTypes={["nav-back"]}
               className="inline-flex items-center gap-1.5 rounded-full bg-black/40 px-3 py-1.5 text-[13px] font-semibold text-white/90 backdrop-blur transition-colors hover:bg-black/60"
             >
-              <ArrowLeft className="size-4" /> Атлас
+              <ArrowLeft className="size-4" /> {t("atlas.back")}
             </Link>
           </div>
           <div className="absolute inset-x-0 bottom-0 p-5 sm:p-8">
@@ -269,7 +280,9 @@ export function AtlasFamilyView({ slug }: { slug: string }) {
             <div className="mb-5 flex flex-wrap items-center gap-4">
               <Owl level={level} size={84} />
               <div>
-                <div className="serif-title text-xl">{levelInfo[level].owl} пояснює</div>
+                <div className="serif-title text-xl">
+                  {t("atlas.explains", { owl: levelInfo[level].owl })}
+                </div>
                 <div className="text-[13px] text-muted">{levelInfo[level].how}</div>
               </div>
             </div>
@@ -278,11 +291,11 @@ export function AtlasFamilyView({ slug }: { slug: string }) {
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Button variant="accent" size="lg" onClick={listen} loading={starting} disabled={!genres}>
-                <Shuffle className="size-4" /> Слухати родину
+                <Shuffle className="size-4" /> {t("atlas.listenFamily")}
               </Button>
               {inCatalog.length > 0 ? (
                 <span className="text-[13px] text-muted">
-                  У каталозі: {trackTotal} пісень у {inCatalog.length} жанрах
+                  {t("atlas.inCatalog", { tracks: trackTotal.toLocaleString(), genres: inCatalog.length })}
                 </span>
               ) : null}
             </div>
@@ -308,10 +321,12 @@ export function AtlasFamilyView({ slug }: { slug: string }) {
         {/* ── Піджанри як нотний запис ──────────────────────────────────────── */}
         <section>
           <header className="sd-rise mb-6">
-            <div className="mb-2 font-mono text-[11px] tracking-[0.18em] text-subtle uppercase">Піджанри</div>
+            <div className="mb-2 font-mono text-[11px] tracking-[0.18em] text-subtle uppercase">
+              {t("atlas.subgenres")}
+            </div>
             <KineticTitle
               as="h2"
-              text={`${family.name}: як розгалужувалася родина`}
+              text={t("atlas.branching", { family: family.name })}
               className="serif-title text-[28px] leading-tight sm:text-[38px]"
               glow="var(--c)"
             />
@@ -329,7 +344,7 @@ export function AtlasFamilyView({ slug }: { slug: string }) {
                   <p className="mt-1.5 max-w-2xl text-[15px] text-muted">{s.text}</p>
                   {exs.length ? (
                     <div className="mt-2 text-[13px] text-subtle">
-                      Послухати: {exs.map((e) => `${e.artist} — ${e.title}`).join("; ")}
+                      {t("atlas.listenTo", { songs: exs.map((e) => `${e.artist} — ${e.title}`).join("; ") })}
                     </div>
                   ) : null}
                 </li>
@@ -343,15 +358,12 @@ export function AtlasFamilyView({ slug }: { slug: string }) {
           <div>
             <header className="sd-rise mb-4">
               <div className="mb-2 font-mono text-[11px] tracking-[0.18em] text-subtle uppercase">
-                Приклади
+                {t("atlas.examples")}
               </div>
               <h2 className="serif-title text-[28px] leading-tight sm:text-[38px]">
-                Послухайте, як це звучить
+                {t("atlas.examplesTitle")}
               </h2>
-              <p className="mt-2 text-[14px] text-muted">
-                Кожен приклад — еталон свого піджанру. Якщо пісні ще немає в каталозі, кнопка запропонує
-                пошук.
-              </p>
+              <p className="mt-2 text-[14px] text-muted">{t("atlas.examplesText")}</p>
             </header>
             <ul>
               {family.examples.map((ex, i) => (
@@ -379,8 +391,8 @@ export function AtlasFamilyView({ slug }: { slug: string }) {
         {from.length + to.length > 0 ? (
           <section className="sd-rise grid gap-6 sm:grid-cols-2">
             {[
-              { title: "Виросло з", list: from.map((r) => ({ slug: r.from, label: r.label })) },
-              { title: "Вплинуло на", list: to.map((r) => ({ slug: r.to, label: r.label })) },
+              { title: t("atlas.grewFrom"), list: from.map((r) => ({ slug: r.from, label: r.label })) },
+              { title: t("atlas.influenced"), list: to.map((r) => ({ slug: r.to, label: r.label })) },
             ].map((col) =>
               col.list.length ? (
                 <div key={col.title}>
@@ -416,10 +428,10 @@ export function AtlasFamilyView({ slug }: { slug: string }) {
         ) : null}
 
         {/* ── Сусідні родини ─────────────────────────────────────────────────── */}
-        <nav className="grid grid-cols-2 gap-3" aria-label="Інші родини">
+        <nav className="grid grid-cols-2 gap-3" aria-label={t("atlas.others")}>
           {[
-            { f: prev, dir: "nav-back", label: "Попередня" },
-            { f: next, dir: "nav-forward", label: "Наступна" },
+            { f: prev, dir: "nav-back", label: t("atlas.previous") },
+            { f: next, dir: "nav-forward", label: t("atlas.next") },
           ].map(({ f, dir, label }) =>
             f ? (
               <Link
@@ -444,10 +456,12 @@ export function AtlasFamilyView({ slug }: { slug: string }) {
         </nav>
 
         <p className="text-[12px] text-subtle">
-          Фото: {hero.author || "автор на сторінці файлу"} ({hero.license}),{" "}
-          {second.author || "автор на сторінці файлу"} ({second.license}) — Wikimedia Commons.{" "}
+          {t("atlas.photo", {
+            first: `${hero.author || t("atlas.authorOnPage")} (${hero.license})`,
+            second: `${second.author || t("atlas.authorOnPage")} (${second.license})`,
+          })}{" "}
           <Link href="/atlas/credits" className="underline underline-offset-2 hover:text-fg">
-            Усі автори
+            {t("atlas.allAuthors")}
           </Link>
         </p>
       </div>

@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { allSubgenres } from "@/atlas/data";
-import { useInView } from "@/atlas/hooks";
+import { useAtlas, useInView } from "@/atlas/hooks";
+import type { Atlas } from "@/atlas/locale";
 
 function Band({
   items,
@@ -11,7 +11,7 @@ function Band({
   tilt,
   tone,
 }: {
-  items: typeof allSubgenres;
+  items: Atlas["allSubgenres"];
   reverse?: boolean;
   dur: number;
   tilt: number;
@@ -68,6 +68,7 @@ function Band({
  * натискання веде до піджанру.
  */
 export function GenreMarquee() {
+  const { allSubgenres } = useAtlas();
   const half = Math.ceil(allSubgenres.length / 2);
   const a = allSubgenres.filter((_, i) => i % 2 === 0).slice(0, half);
   const b = allSubgenres.filter((_, i) => i % 2 === 1).reverse();

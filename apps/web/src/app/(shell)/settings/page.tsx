@@ -1,6 +1,7 @@
 import { SettingsView } from "@/components/pages/settings";
+import { noIndex, pageMeta } from "@/lib/page-meta";
 
-export const metadata = { title: "Налаштування", robots: { index: false } };
+export const generateMetadata = pageMeta("settings.title", undefined, noIndex);
 
 export default function SettingsPage() {
   return <SettingsView />;

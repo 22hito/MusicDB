@@ -2,14 +2,16 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { type Family, families } from "@/atlas/data";
-import { photos } from "@/atlas/photos";
+import type { Family } from "@/atlas/data";
+import { useAtlas } from "@/atlas/hooks";
 import { ViewTransition } from "@/components/ui/view-transition";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n";
 
 /** Плитка родини: фото «проявляється» при прокрутці, підсвітка йде за курсором, кільце б'є в темпі жанру. */
 export function FamilyCard({ family, wide }: { family: Family; wide?: boolean }) {
-  const photo = photos[family.photos[0]];
+  const t = useT();
+  const photo = useAtlas().photos[family.photos[0]];
   return (
     <Link
       href={`/atlas/${family.slug}`}
@@ -51,7 +53,7 @@ export function FamilyCard({ family, wide }: { family: Family; wide?: boolean })
               className="pulse-ring inline-block size-2 rounded-full"
               style={{ background: "var(--c)" }}
             />
-            {family.pulse ? `♩ = ${family.pulse}` : "вільний темп"} · {family.born}
+            {family.pulse ? `♩ = ${family.pulse}` : t("atlas.freeTempo")} · {family.born}
           </div>
           <ViewTransition name={`atlas-title-${family.slug}`} share="atlas-text" default="none">
             <h3 className="serif-title text-[28px] leading-[1.05] text-white sm:text-[32px]">
@@ -82,6 +84,7 @@ export function FamilyCard({ family, wide }: { family: Family; wide?: boolean })
 
 /** Сітка з ритмом: кожна п'ята плитка — широка, щоб сітка не виглядала як таблиця. */
 export function FamilyGrid() {
+  const { families } = useAtlas();
   return (
     <div className="grid grid-flow-row-dense grid-cols-1 gap-4 sm:auto-rows-[400px] sm:grid-cols-2 lg:auto-rows-[440px] lg:grid-cols-3">
       {families.map((f, i) => (

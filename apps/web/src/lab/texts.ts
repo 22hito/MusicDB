@@ -1,5 +1,5 @@
 /** Ознаки ритму словами: просто (рівні 0–1 атласу) і термінами (рівні 2–3). */
-import type { TraitId } from "@musicdb/groove";
+import type { EarAxis, TraitId } from "@musicdb/groove";
 
 type Text = { plain: string; term: string };
 
@@ -129,5 +129,41 @@ export const TRAITS: Record<TraitId, { uk: Text; en: Text }> = {
   "very-fast": {
     uk: { plain: "шалено швидко", term: "темп від 180 уд/хв" },
     en: { plain: "breakneck fast", term: "tempo from 180 BPM" },
+  },
+};
+
+/** Чим виділяється слух людини: [більше, ніж зазвичай; менше, ніж зазвичай]. */
+export const EAR_TRAITS: Record<EarAxis, { uk: [string, string]; en: [string, string] }> = {
+  tempo: {
+    uk: ["музика не стоїть на місці — темп вищий за середній", "ніхто нікуди не поспішає"],
+    en: ["the music keeps moving, faster than most", "nobody is in a hurry"],
+  },
+  energy: {
+    uk: ["звук б'є на повну силу", "звук спокійний, його не треба перекрикувати"],
+    en: ["the sound hits at full force", "the sound is calm and never shouts"],
+  },
+  electronic: {
+    uk: ["звуки народжені синтезаторами й машинами", "чути живі інструменти, а не машини"],
+    en: ["the sounds come from synths and machines", "you hear live instruments, not machines"],
+  },
+  dance: {
+    uk: ["під це важко встояти на місці", "це радше для слухання, ніж для танців"],
+    en: ["it is hard to stand still", "it is for listening rather than dancing"],
+  },
+  dark: {
+    uk: ["настрій похмурий, із тінню", "настрій світлий"],
+    en: ["the mood is dark and shadowy", "the mood is bright"],
+  },
+  rough: {
+    uk: ["звук шорсткий, з хрипом і перегрузом", "звук гладкий і чистий"],
+    en: ["the sound is rough, with grit and distortion", "the sound is smooth and clean"],
+  },
+  voice: {
+    uk: ["головне — голос", "голос не потрібен: говорять інструменти"],
+    en: ["the voice comes first", "no voice needed, the instruments do the talking"],
+  },
+  complexity: {
+    uk: ["багато подій і несподіваних поворотів", "проста ідея, яка влучає одразу"],
+    en: ["a lot happens and it keeps surprising you", "one simple idea that lands at once"],
   },
 };

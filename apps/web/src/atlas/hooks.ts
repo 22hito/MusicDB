@@ -1,7 +1,9 @@
 "use client";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { useI18n } from "@/lib/i18n";
 import { useSettings } from "@/lib/settings";
 import type { Level } from "./data";
+import { atlasFor } from "./locale";
 
 /* ── Рівень пояснень: один на весь атлас, пам'ятається в браузері ─────────────── */
 
@@ -70,3 +72,6 @@ export function useInView<T extends Element>(margin = "120px") {
   }, [el, margin]);
   return [setEl, visible] as const;
 }
+
+/** Атлас мовою сайту. */
+export const useAtlas = () => atlasFor(useI18n().locale);

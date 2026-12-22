@@ -3,6 +3,7 @@ import { X } from "lucide-react";
 import { Dialog as D } from "radix-ui";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n";
 
 export function Dialog({
   open,
@@ -21,6 +22,7 @@ export function Dialog({
   className?: string;
   trigger?: ReactNode;
 }) {
+  const t = useT();
   return (
     <D.Root {...(open !== undefined ? { open } : {})} {...(onOpenChange ? { onOpenChange } : {})}>
       {trigger ? <D.Trigger asChild>{trigger}</D.Trigger> : null}
@@ -41,7 +43,7 @@ export function Dialog({
             </div>
             <D.Close
               className="-m-1 rounded-full p-1.5 text-muted hover:bg-surface-3 hover:text-fg"
-              aria-label="Закрити"
+              aria-label={t("common.close")}
             >
               <X className="size-5" />
             </D.Close>

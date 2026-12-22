@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { AuthForm } from "@/components/pages/auth";
+import { pageMeta } from "@/lib/page-meta";
 
-export const metadata = { title: "Вхід" };
+export const generateMetadata = pageMeta("common.signIn");
 
 export default function LoginPage() {
   return (

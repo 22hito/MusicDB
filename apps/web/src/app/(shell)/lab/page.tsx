@@ -1,4 +1,4 @@
-import { decodeQuiz, presetById, tasteOf } from "@musicdb/groove";
+import { decodeQuiz, earGenre, tasteOf } from "@musicdb/groove";
 import type { Metadata } from "next";
 import { LabView } from "@/components/pages/lab";
 import { getLocale, getT } from "@/lib/server";
@@ -15,7 +15,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const played = await readResult(props);
   const description = t("lab.metaDescription");
   if (!played) return { title: t("lab.title"), description, alternates: { canonical: "/lab" } };
-  const best = presetById(tasteOf(played).genres[0]!.id)!;
+  const best = earGenre(tasteOf(played).genres[0]!.id)!;
   const title = t("lab.shareText", { genre: best.name[await getLocale()] });
   // Чужі результати — нескінченна кількість адрес: у пошук іде лише сам тест.
   return { title, description, openGraph: { title, description }, robots: { index: false } };

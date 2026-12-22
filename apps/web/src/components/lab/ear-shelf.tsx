@@ -1,6 +1,5 @@
 "use client";
 /** Головна: полиця «За твоїм слухом» — або запрошення пройти тест, якщо сайт ще нічого не знає про людину. */
-import { presetById } from "@musicdb/groove";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { Shelf, TrackCard } from "@/components/music/cards";
@@ -8,7 +7,7 @@ import { useEar } from "@/lab/ear";
 import { useGenreName } from "@/lab/hooks";
 import { useEarTracks } from "@/lab/tracks";
 import { useT } from "@/lib/i18n";
-import { BeatEye } from "./owl-eyes";
+import { SoundEye } from "./owl-eyes";
 
 export function EarShelf() {
   const t = useT();
@@ -24,8 +23,8 @@ export function EarShelf() {
         className="group grain relative flex items-center gap-5 overflow-hidden rounded-[26px] border border-accent/25 bg-[linear-gradient(110deg,var(--n-accent-soft),transparent_70%)] p-5 transition-colors hover:border-accent/60 sm:gap-8 sm:p-7"
       >
         <svg viewBox="0 0 460 240" className="w-[104px] shrink-0 sm:w-[240px]" aria-hidden>
-          <BeatEye cx={118} groove={presetById("house")!.groove} step={-1} open />
-          <BeatEye cx={342} groove={presetById("roots-reggae")!.groove} step={-1} open />
+          <SoundEye cx={118} active={false} open />
+          <SoundEye cx={342} active={false} open />
         </svg>
         <span className="min-w-0 flex-1">
           <span className="kicker block text-[11px] text-accent">{t("lab.kicker")}</span>

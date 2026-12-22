@@ -71,6 +71,10 @@ export type DeezerTrack = {
   explicit_lyrics?: boolean;
   readable?: boolean;
   artist: { id: number; name: string };
+  /** Уривок 30 с: підписане посилання, діє близько чверті години. */
+  preview?: string;
+  title_short?: string;
+  album?: { cover_big?: string };
 };
 export type DeezerArtist = { id: number; name: string; nb_fan?: number; picture_xl?: string };
 
@@ -100,6 +104,7 @@ export const deezer = {
     );
     return res?.data ?? [];
   },
+  track: (id: string | number) => getJson<DeezerTrack>(`https://api.deezer.com/track/${id}`),
   artist: (id: string | number) => getJson<DeezerArtist>(`https://api.deezer.com/artist/${id}`),
   /** Найпопулярніші альбоми зараз (світовий чарт Deezer). */
   async chartAlbums(limit = 50): Promise<DeezerAlbumHit[]> {

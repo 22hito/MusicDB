@@ -5,37 +5,6 @@
  */
 import { type Groove, type Pattern, pattern } from "./groove";
 
-/** Набір тембрів для синтезу. */
-export type Kit = "acoustic" | "brush" | "808" | "909" | "break" | "metal" | "latin";
-export type BassVoice = "sub" | "synth" | "upright" | "finger" | "reese" | "pick" | "wobble";
-export type ChordVoice =
-  | "piano"
-  | "epiano"
-  | "organ"
-  | "stab"
-  | "pad"
-  | "pluck"
-  | "power"
-  | "chop"
-  | "accordion"
-  | "nylon";
-
-export type Sound = {
-  kit: Kit;
-  bass: BassVoice;
-  chord: ChordVoice;
-  /** Тоніка, MIDI. */
-  root: number;
-  /** Акорд у півтонах від тоніки. */
-  notes: number[];
-  /** Зсув гармонії по тактах (півтони). */
-  prog: number[];
-  /** Нота баса на кожному кроці (півтони від тоніки). */
-  bassNotes: number[];
-  /** Арпеджіо: ноти акорду по одній замість разом. */
-  arp?: boolean;
-};
-
 export type GenreId =
   | "boom-bap"
   | "old-school"
@@ -78,15 +47,9 @@ export type GenrePreset = {
   family: string;
   sub: string | null;
   groove: Groove;
-  sound: Sound;
+  /** Нота баса на кожному кроці — півтони від основного тону акорду. */
+  bassNotes: number[];
 };
-
-const MIN7 = [0, 3, 7, 10];
-const MAJ7 = [0, 4, 7, 11];
-const DOM9 = [0, 4, 10, 14];
-const MIN = [0, 3, 7];
-const MAJ = [0, 4, 7];
-const POWER = [0, 7, 12];
 
 type Raw = [
   id: GenreId,
@@ -96,7 +59,7 @@ type Raw = [
   sub: string | null,
   params: [bpm: number, swing: number, unit: 8 | 16, drive: number, space: number],
   rows: [kick: string, snare: string, hat: string, perc: string, bass: string, chord: string],
-  sound: Omit<Sound, "bassNotes"> & { bassNotes?: number[] },
+  bassNotes?: number[],
 ];
 
 const NONE = "................";
@@ -117,15 +80,7 @@ const RAW: Raw[] = [
       "x.....x.x.......",
       "x...............",
     ],
-    {
-      kit: "break",
-      bass: "finger",
-      chord: "epiano",
-      root: 45,
-      notes: MIN7,
-      prog: [0, 0, 5, 3],
-      bassNotes: [0, 0, 0, 0, 0, 0, 7, 7, 5, 5, 5, 5, 3, 3, 3, 3],
-    },
+    [0, 0, 0, 0, 0, 0, 7, 7, 5, 5, 5, 5, 3, 3, 3, 3],
   ],
   [
     "old-school",
@@ -142,7 +97,6 @@ const RAW: Raw[] = [
       "x..x..x.........",
       "x..x............",
     ],
-    { kit: "808", bass: "synth", chord: "stab", root: 40, notes: MIN, prog: [0, 0, 0, -2] },
   ],
   [
     "trap",
@@ -159,15 +113,6 @@ const RAW: Raw[] = [
       "X.....x.....x...",
       "x.......x.......",
     ],
-    {
-      kit: "808",
-      bass: "sub",
-      chord: "pluck",
-      root: 38,
-      notes: [0, 3, 7, 12],
-      prog: [0, 0, -4, -2],
-      arp: true,
-    },
   ],
   [
     "drill",
@@ -184,15 +129,7 @@ const RAW: Raw[] = [
       "X..x..x....x..x.",
       "x...............",
     ],
-    {
-      kit: "808",
-      bass: "sub",
-      chord: "piano",
-      root: 37,
-      notes: [0, 3, 8],
-      prog: [0, 0, 1, -2],
-      bassNotes: [0, 0, 0, 12, 12, 12, 0, 0, 0, 0, 0, -2, -2, -2, 1, 1],
-    },
+    [0, 0, 0, 12, 12, 12, 0, 0, 0, 0, 0, -2, -2, -2, 1, 1],
   ],
   [
     "house",
@@ -209,7 +146,6 @@ const RAW: Raw[] = [
       "..x..x....x..x..",
       "...x..x....x..x.",
     ],
-    { kit: "909", bass: "synth", chord: "stab", root: 45, notes: MIN7, prog: [0, 0, 5, 5] },
   ],
   [
     "techno",
@@ -226,7 +162,6 @@ const RAW: Raw[] = [
       ".xxx.xxx.xxx.xxx",
       "......x.........",
     ],
-    { kit: "909", bass: "sub", chord: "stab", root: 41, notes: MIN, prog: [0, 0, 0, 0] },
   ],
   [
     "trance",
@@ -243,15 +178,6 @@ const RAW: Raw[] = [
       "..x...x...x...x.",
       "xxxxxxxxxxxxxxxx",
     ],
-    {
-      kit: "909",
-      bass: "synth",
-      chord: "pluck",
-      root: 45,
-      notes: [0, 3, 7, 12, 15, 12, 7, 3],
-      prog: [0, -4, 3, -2],
-      arp: true,
-    },
   ],
   [
     "drum-and-bass",
@@ -268,7 +194,6 @@ const RAW: Raw[] = [
       "x.........x..x..",
       "x...............",
     ],
-    { kit: "break", bass: "reese", chord: "pad", root: 41, notes: MIN7, prog: [0, 0, 3, -2] },
   ],
   [
     "dubstep",
@@ -278,7 +203,6 @@ const RAW: Raw[] = [
     "dubstep",
     [140, 0.1, 16, 0.75, 0.4],
     ["X.........x.....", "........X.......", "x..x..x...x..x..", NONE, "x...x...x...x...", NONE],
-    { kit: "808", bass: "wobble", chord: "pad", root: 40, notes: MIN, prog: [0, 0, 1, 0] },
   ],
   [
     "uk-garage",
@@ -295,7 +219,6 @@ const RAW: Raw[] = [
       "x..x......x..x..",
       "..x....x..x.....",
     ],
-    { kit: "909", bass: "synth", chord: "organ", root: 43, notes: MIN7, prog: [0, 0, 5, 3] },
   ],
   [
     "ambient",
@@ -305,7 +228,6 @@ const RAW: Raw[] = [
     "ambient",
     [70, 0, 16, 0, 1],
     [NONE, NONE, NONE, NONE, "x...............", "x..............."],
-    { kit: "808", bass: "sub", chord: "pad", root: 41, notes: [0, 7, 11, 14, 16], prog: [0, -3, 5, 0] },
   ],
   [
     "synth-pop",
@@ -322,7 +244,6 @@ const RAW: Raw[] = [
       "x.x.x.x.x.x.x.x.",
       "x.......x.......",
     ],
-    { kit: "909", bass: "synth", chord: "pad", root: 41, notes: MAJ, prog: [0, 7, -3, 5] },
   ],
   [
     "disco",
@@ -339,15 +260,7 @@ const RAW: Raw[] = [
       "x.x.x.x.x.x.x.x.",
       "..xx..x...xx..x.",
     ],
-    {
-      kit: "acoustic",
-      bass: "finger",
-      chord: "chop",
-      root: 40,
-      notes: MIN7,
-      prog: [0, 5, -2, 3],
-      bassNotes: [0, 0, 12, 12, 0, 0, 12, 12, 0, 0, 12, 12, 0, 0, 12, 12],
-    },
+    [0, 0, 12, 12, 0, 0, 12, 12, 0, 0, 12, 12, 0, 0, 12, 12],
   ],
   [
     "funk",
@@ -364,15 +277,7 @@ const RAW: Raw[] = [
       "X..x..xx..x.x..x",
       "..x..xx...x..x..",
     ],
-    {
-      kit: "acoustic",
-      bass: "finger",
-      chord: "chop",
-      root: 40,
-      notes: DOM9,
-      prog: [0, 0, 0, 0],
-      bassNotes: [0, 0, 0, 0, 0, 0, 10, 12, 0, 0, 7, 7, 10, 10, 12, 10],
-    },
+    [0, 0, 0, 0, 0, 0, 10, 12, 0, 0, 7, 7, 10, 10, 12, 10],
   ],
   [
     "soul",
@@ -389,15 +294,7 @@ const RAW: Raw[] = [
       "x..x.xx.x..x.x..",
       "x...x...x...x...",
     ],
-    {
-      kit: "acoustic",
-      bass: "finger",
-      chord: "piano",
-      root: 41,
-      notes: MAJ,
-      prog: [0, -3, 5, 7],
-      bassNotes: [0, 0, 0, 4, 4, 7, 9, 9, 0, 0, 0, 7, 7, 4, 4, 2],
-    },
+    [0, 0, 0, 4, 4, 7, 9, 9, 0, 0, 0, 7, 7, 4, 4, 2],
   ],
   [
     "neo-soul",
@@ -414,15 +311,7 @@ const RAW: Raw[] = [
       "x......x..x..x..",
       "x......x........",
     ],
-    {
-      kit: "brush",
-      bass: "finger",
-      chord: "epiano",
-      root: 41,
-      notes: [0, 3, 7, 10, 14],
-      prog: [0, 5, -2, 3],
-      bassNotes: [0, 0, 0, 0, 0, 0, 0, 12, 12, 12, 10, 10, 10, 7, 7, 7],
-    },
+    [0, 0, 0, 0, 0, 0, 0, 12, 12, 12, 10, 10, 10, 7, 7, 7],
   ],
   [
     "roots-reggae",
@@ -439,15 +328,7 @@ const RAW: Raw[] = [
       "x.....x.x...x...",
       "..x...x...x...x.",
     ],
-    {
-      kit: "acoustic",
-      bass: "sub",
-      chord: "organ",
-      root: 45,
-      notes: MIN,
-      prog: [0, 0, 5, 5],
-      bassNotes: [0, 0, 0, 0, 0, 0, 3, 3, 7, 7, 7, 7, 5, 5, 3, 3],
-    },
+    [0, 0, 0, 0, 0, 0, 3, 3, 7, 7, 7, 7, 5, 5, 3, 3],
   ],
   [
     "ska",
@@ -464,15 +345,7 @@ const RAW: Raw[] = [
       "x...x...x...x...",
       "..x...x...x...x.",
     ],
-    {
-      kit: "acoustic",
-      bass: "upright",
-      chord: "chop",
-      root: 43,
-      notes: MAJ,
-      prog: [0, 5, 7, 0],
-      bassNotes: [0, 0, 0, 0, 4, 4, 4, 4, 7, 7, 7, 7, 9, 9, 9, 9],
-    },
+    [0, 0, 0, 0, 4, 4, 4, 4, 7, 7, 7, 7, 9, 9, 9, 9],
   ],
   [
     "dancehall",
@@ -489,7 +362,6 @@ const RAW: Raw[] = [
       "x..x..x.........",
       "......x.......x.",
     ],
-    { kit: "808", bass: "sub", chord: "stab", root: 41, notes: MIN, prog: [0, 0, -2, 0] },
   ],
   [
     "reggaeton",
@@ -506,15 +378,6 @@ const RAW: Raw[] = [
       "x.....x.x.....x.",
       "x...............",
     ],
-    {
-      kit: "808",
-      bass: "sub",
-      chord: "pluck",
-      root: 45,
-      notes: [0, 3, 7, 12],
-      prog: [0, -4, 3, -2],
-      arp: true,
-    },
   ],
   [
     "salsa",
@@ -531,16 +394,7 @@ const RAW: Raw[] = [
       "......x.....x...",
       "x.xx.xx.x.xx.x.x",
     ],
-    {
-      kit: "latin",
-      bass: "upright",
-      chord: "piano",
-      root: 41,
-      notes: [0, 7, 12, 16, 12, 7],
-      prog: [0, 5, 7, 5],
-      arp: true,
-      bassNotes: [0, 0, 0, 0, 0, 0, 7, 7, 7, 7, 7, 7, 12, 12, 12, 12],
-    },
+    [0, 0, 0, 0, 0, 0, 7, 7, 7, 7, 7, 7, 12, 12, 12, 12],
   ],
   [
     "bossa-nova",
@@ -557,15 +411,7 @@ const RAW: Raw[] = [
       "x..xx..xx..xx..x",
       "x..x..x...x..x..",
     ],
-    {
-      kit: "brush",
-      bass: "upright",
-      chord: "nylon",
-      root: 41,
-      notes: MAJ7,
-      prog: [0, 2, -5, 0],
-      bassNotes: [0, 0, 0, 7, 7, 7, 7, 0, 0, 0, 0, 7, 7, 7, 7, 0],
-    },
+    [0, 0, 0, 7, 7, 7, 7, 0, 0, 0, 0, 7, 7, 7, 7, 0],
   ],
   [
     "afrobeat",
@@ -582,15 +428,7 @@ const RAW: Raw[] = [
       "x..x..x.x.......",
       "...x..x....x..x.",
     ],
-    {
-      kit: "latin",
-      bass: "finger",
-      chord: "chop",
-      root: 43,
-      notes: MIN7,
-      prog: [0, 0, 5, 0],
-      bassNotes: [0, 0, 0, 0, 0, 0, 7, 7, 10, 10, 7, 7, 5, 5, 3, 3],
-    },
+    [0, 0, 0, 0, 0, 0, 7, 7, 10, 10, 7, 7, 5, 5, 3, 3],
   ],
   [
     "swing",
@@ -607,15 +445,7 @@ const RAW: Raw[] = [
       "x...x...x...x...",
       "x.....x.........",
     ],
-    {
-      kit: "brush",
-      bass: "upright",
-      chord: "piano",
-      root: 41,
-      notes: [4, 9, 10, 14],
-      prog: [0, 5, 7, 0],
-      bassNotes: [0, 0, 0, 0, 4, 4, 4, 4, 7, 7, 7, 7, 9, 9, 9, 9],
-    },
+    [0, 0, 0, 0, 4, 4, 4, 4, 7, 7, 7, 7, 9, 9, 9, 9],
   ],
   [
     "bebop",
@@ -632,15 +462,7 @@ const RAW: Raw[] = [
       "x...x...x...x...",
       "......x...x.....",
     ],
-    {
-      kit: "brush",
-      bass: "upright",
-      chord: "piano",
-      root: 41,
-      notes: [3, 7, 10, 14],
-      prog: [0, 5, -2, 3],
-      bassNotes: [0, 0, 0, 0, 3, 3, 3, 3, 7, 7, 7, 7, 6, 6, 6, 6],
-    },
+    [0, 0, 0, 0, 3, 3, 3, 3, 7, 7, 7, 7, 6, 6, 6, 6],
   ],
   [
     "chicago-blues",
@@ -657,15 +479,7 @@ const RAW: Raw[] = [
       "x.x.x.x.x.x.x.x.",
       "......x...x.....",
     ],
-    {
-      kit: "acoustic",
-      bass: "finger",
-      chord: "organ",
-      root: 40,
-      notes: [4, 10, 16],
-      prog: [0, 5, 7, 0],
-      bassNotes: [0, 0, 0, 0, 4, 4, 4, 4, 7, 7, 7, 7, 9, 9, 7, 7],
-    },
+    [0, 0, 0, 0, 4, 4, 4, 4, 7, 7, 7, 7, 9, 9, 7, 7],
   ],
   [
     "rock-and-roll",
@@ -682,15 +496,7 @@ const RAW: Raw[] = [
       "x...x...x...x...",
       "x.x.x.x.x.x.x.x.",
     ],
-    {
-      kit: "acoustic",
-      bass: "upright",
-      chord: "power",
-      root: 40,
-      notes: [0, 7],
-      prog: [0, 5, 7, 0],
-      bassNotes: [0, 0, 0, 0, 4, 4, 4, 4, 7, 7, 7, 7, 9, 9, 9, 9],
-    },
+    [0, 0, 0, 0, 4, 4, 4, 4, 7, 7, 7, 7, 9, 9, 9, 9],
   ],
   [
     "hard-rock",
@@ -707,7 +513,6 @@ const RAW: Raw[] = [
       "x.x.x.x.x.x.x.x.",
       "X.....x.x.......",
     ],
-    { kit: "acoustic", bass: "pick", chord: "power", root: 40, notes: POWER, prog: [0, 3, 5, 0] },
   ],
   [
     "punk",
@@ -724,7 +529,6 @@ const RAW: Raw[] = [
       "x.x.x.x.x.x.x.x.",
       "x.x.x.x.x.x.x.x.",
     ],
-    { kit: "acoustic", bass: "pick", chord: "power", root: 45, notes: POWER, prog: [0, 5, 7, 5] },
   ],
   [
     "thrash",
@@ -741,7 +545,6 @@ const RAW: Raw[] = [
       "x.xxx.xxx.xxx.xx",
       "x.xxx.xxx.xxx.xx",
     ],
-    { kit: "metal", bass: "pick", chord: "power", root: 40, notes: POWER, prog: [0, 0, 1, 3] },
   ],
   [
     "doom",
@@ -758,7 +561,6 @@ const RAW: Raw[] = [
       "x.......x.......",
       "X.......x.......",
     ],
-    { kit: "metal", bass: "pick", chord: "power", root: 38, notes: POWER, prog: [0, 0, 6, 1] },
   ],
   [
     "honky-tonk",
@@ -775,15 +577,7 @@ const RAW: Raw[] = [
       "x.......x.......",
       "....x.x.....x.x.",
     ],
-    {
-      kit: "brush",
-      bass: "upright",
-      chord: "nylon",
-      root: 43,
-      notes: MAJ,
-      prog: [0, 5, 7, 0],
-      bassNotes: [0, 0, 0, 0, 0, 0, 0, 0, 7, 7, 7, 7, 7, 7, 7, 7],
-    },
+    [0, 0, 0, 0, 0, 0, 0, 0, 7, 7, 7, 7, 7, 7, 7, 7],
   ],
   [
     "hopak",
@@ -793,19 +587,11 @@ const RAW: Raw[] = [
     "ukrainian-folk",
     [132, 0, 16, 0, 0.2],
     ["X...x...X...x...", NONE, NONE, "x.xxx.x.x.xxx.x.", "x...x...x...x...", "..x...x...x...x."],
-    {
-      kit: "acoustic",
-      bass: "upright",
-      chord: "accordion",
-      root: 45,
-      notes: MIN,
-      prog: [0, 0, 7, 0],
-      bassNotes: [0, 0, 0, 0, -5, -5, -5, -5, 0, 0, 0, 0, -5, -5, -5, -5],
-    },
+    [0, 0, 0, 0, -5, -5, -5, -5, 0, 0, 0, 0, -5, -5, -5, -5],
   ],
 ];
 
-export const PRESETS: GenrePreset[] = RAW.map(([id, uk, en, family, sub, p, rows, sound]) => ({
+export const PRESETS: GenrePreset[] = RAW.map(([id, uk, en, family, sub, p, rows, bassNotes]) => ({
   id,
   name: { uk, en },
   family,
@@ -825,7 +611,7 @@ export const PRESETS: GenrePreset[] = RAW.map(([id, uk, en, family, sub, p, rows
       chord: pattern(rows[5]),
     } satisfies Record<string, Pattern>,
   },
-  sound: { ...sound, bassNotes: sound.bassNotes ?? new Array<number>(16).fill(0) },
+  bassNotes: bassNotes ?? new Array<number>(16).fill(0),
 }));
 
 const byId = new Map(PRESETS.map((p) => [p.id, p]));

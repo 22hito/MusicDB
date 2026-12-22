@@ -1,9 +1,10 @@
-import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { photos } from "@/atlas/photos";
+import { atlasFor } from "@/atlas/locale";
+import { pageMeta } from "@/lib/page-meta";
+import { getLocale, getT } from "@/lib/server";
 
-export const metadata: Metadata = { title: "Атлас жанрів — автори фото" };
+export const generateMetadata = pageMeta("atlas.creditsTitle");
 
 const licenseUrl = (l: string) => {
   const m = l.match(/CC (BY(?:-SA)?) (\d\.\d)/);
@@ -12,17 +13,16 @@ const licenseUrl = (l: string) => {
   return null;
 };
 
-export default function AtlasCreditsPage() {
+export default async function AtlasCreditsPage() {
+  const t = await getT();
+  const { photos } = atlasFor(await getLocale());
   return (
     <div className="mx-auto max-w-4xl px-4 pt-4 sm:px-6">
       <Link href="/atlas" className="text-[13px] font-semibold text-muted hover:text-fg">
-        ← Атлас жанрів
+        ← {t("atlas.short")}
       </Link>
-      <h1 className="serif-title mt-3 text-[34px] sm:text-[44px]">Автори фото</h1>
-      <p className="mt-2 max-w-2xl text-muted">
-        Усі фотографії атласу — з Wikimedia Commons за вільними ліцензіями. Зображення зменшені й перетворені
-        на WebP; зміст не змінено.
-      </p>
+      <h1 className="serif-title mt-3 text-[34px] sm:text-[44px]">{t("atlas.creditsTitle")}</h1>
+      <p className="mt-2 max-w-2xl text-muted">{t("atlas.creditsText")}</p>
       <ul className="mt-8 divide-y divide-line/60">
         {Object.entries(photos).map(([id, p]) => {
           const lic = licenseUrl(p.license);
@@ -38,7 +38,7 @@ export default function AtlasCreditsPage() {
               <div className="min-w-0 text-[14px]">
                 <div className="font-semibold">{p.alt}</div>
                 <div className="truncate text-[13px] text-muted">
-                  {p.author || "Автор — на сторінці файлу"} ·{" "}
+                  {p.author || t("atlas.authorOnPage")} ·{" "}
                   {lic ? (
                     <a href={lic} target="_blank" rel="noreferrer" className="underline underline-offset-2">
                       {p.license}

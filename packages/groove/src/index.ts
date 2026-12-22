@@ -1,4 +1,5 @@
 export * from "./classify";
+export * from "./ear";
 export * from "./groove";
 export * from "./morph";
 export * from "./presets";

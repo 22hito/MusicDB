@@ -9,6 +9,8 @@ import {
   bridge,
   classify,
   cloneGroove,
+  type EarSong,
+  earGenre,
   emptyRow,
   encodeGroove,
   explain,
@@ -23,7 +25,7 @@ import {
   ROWS,
   type Row,
 } from "@musicdb/groove";
-import { ArrowRight, Eraser, Link2, Minus, Pause, Play, Plus } from "lucide-react";
+import { ArrowRight, Eraser, Headphones, Link2, Minus, Music2, Pause, Play, Plus } from "lucide-react";
 import Link from "next/link";
 import { type CSSProperties, type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -32,6 +34,7 @@ import { LevelSwitch } from "@/components/atlas/levels";
 import { BeatEye } from "@/components/lab/owl-eyes";
 import { Button } from "@/components/ui/button";
 import { PageTitle, Segmented } from "@/components/ui/heading";
+import { playExcerpt, stopExcerpt, useExcerpt } from "@/lab/excerpt";
 import { genreHue, useGenreName, useStopOnLeave, useTraitText } from "@/lab/hooks";
 import { playBeat, stopBeat, updateBeat, useBeat } from "@/lab/player";
 import { cn } from "@/lib/cn";
@@ -64,10 +67,11 @@ export function LabBeatView({ initial, sound }: { initial: Groove | null; sound:
   const matches = useMemo(() => classify(groove), [groove]);
 
   useEffect(() => () => clearInterval(turn.current), []);
-  useEffect(() => updateBeat(KEY, groove, presetById(base)!.sound, base), [groove, base]);
+  const [melody, setMelody] = useState(true);
+  const loading = useBeat((s) => s.key === KEY && s.loading);
+  useEffect(() => updateBeat(KEY, groove, base, melody), [groove, base, melody]);
 
-  const play = (g = groove, from = base) =>
-    playBeat(KEY, { groove: g, sound: presetById(from)!.sound, gainFrom: from });
+  const play = (g = groove, from = base) => playBeat(KEY, { groove: g, base: from, melody });
   const halt = () => {
     clearInterval(turn.current);
     setTurning(null);
@@ -131,6 +135,7 @@ export function LabBeatView({ initial, sound }: { initial: Groove | null; sound:
               size="lg"
               className="min-w-[9.5rem] px-6"
               onClick={() => (playing ? stopBeat() : play())}
+              loading={loading}
             >
               {playing ? (
                 <Pause className="size-5" fill="currentColor" />
@@ -139,13 +144,13 @@ export function LabBeatView({ initial, sound }: { initial: Groove | null; sound:
               )}
               {t(playing ? "lab.stop" : "lab.play")}
             </Button>
-            <label className="flex min-w-0 flex-1 items-center gap-2.5 text-sm text-muted sm:flex-none">
-              <span className="hidden sm:inline">{t("lab.preset")}</span>
+            <label className="order-first flex min-w-0 basis-full items-center gap-2.5 text-sm text-muted sm:order-none sm:basis-auto">
+              <span className="hidden 2xl:inline">{t("lab.preset")}</span>
               <select
                 value={base}
                 onChange={(e) => load(e.target.value as GenreId)}
                 aria-label={t("lab.preset")}
-                className="h-12 min-w-0 flex-1 rounded-full border border-line-strong bg-surface-2 px-4 text-[15px] font-semibold text-fg sm:w-56"
+                className="h-12 min-w-0 flex-1 rounded-full border border-line-strong bg-surface-2 px-4 text-[15px] font-semibold text-fg sm:w-48"
               >
                 {groups.map((g) => (
                   <optgroup key={g.label} label={g.label}>
@@ -158,6 +163,15 @@ export function LabBeatView({ initial, sound }: { initial: Groove | null; sound:
                 ))}
               </select>
             </label>
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-pressed={melody}
+              onClick={() => setMelody((m) => !m)}
+              className={melody ? "text-accent" : undefined}
+            >
+              <Music2 className="size-4" /> {t("lab.melody")}
+            </Button>
             <div className="ml-auto flex gap-1">
               <Button
                 variant="ghost"
@@ -429,13 +443,12 @@ function Verdict({
           <h2 className="serif-title mt-1 text-[30px] leading-[1.08] text-balance sm:text-[34px]">
             {!id ? t("lab.silence") : far ? t("lab.ownStyle") : name(id)}
           </h2>
-          {id && !far ? (
-            <p className="mt-1 text-sm text-muted">{t("lab.sure", { n: Math.round(best!.score * 100) })}</p>
-          ) : null}
+          {id && !far ? <p className="mt-1 text-sm text-muted">{t("lab.byRhythm")}</p> : null}
         </div>
       </div>
 
       <div className="relative mt-5 space-y-5">
+        {id && !far ? <RealSong key={id} id={id} /> : null}
         {!id ? <p className="text-muted">{t("lab.silenceText")}</p> : null}
         {id && far ? <p className="text-muted">{t("lab.ownStyleText", { genre: name(id) })}</p> : null}
         {why && !far ? (
@@ -507,6 +520,45 @@ function Verdict({
         ) : null}
       </div>
     </aside>
+  );
+}
+
+/** Справжня пісня цього жанру поруч із бітом: ритм — лише скелет, і різницю чесніше почути, ніж описати. */
+function RealSong({ id }: { id: GenreId }) {
+  const { t } = useI18n();
+  const name = useGenreName();
+  const key = `real-${id}`;
+  const on = useExcerpt((s) => s.key === key);
+  const busy = useExcerpt((s) => s.key === key && s.loading);
+  const [song, setSong] = useState<EarSong | null>(null);
+  const turn = useRef(0);
+  // Гопака серед жанрів тесту немає — його приклад лежить в українській пісні.
+  const songs = useMemo(() => {
+    const list =
+      earGenre(id)?.songs ?? earGenre("ukrainian-folk")!.songs.filter((s) => s[1] === "Тінь Сонця");
+    return [...list];
+  }, [id]);
+  const listen = async () => {
+    if (on) return stopExcerpt();
+    const k = turn.current++ % songs.length;
+    const queue = [...songs.slice(k), ...songs.slice(0, k)];
+    const got = await playExcerpt(
+      key,
+      queue.map((s) => s[0]),
+    );
+    if (got) setSong(queue.find((s) => s[0] === got)!);
+    else if (!useExcerpt.getState().key) toast(t("lab.unavailable"));
+  };
+  return (
+    <div className="rounded-2xl border border-line bg-surface-2/60 p-3.5">
+      <Button variant="outline" size="sm" onClick={() => void listen()} loading={busy} aria-pressed={on}>
+        {on ? <Pause className="size-4" fill="currentColor" /> : <Headphones className="size-4" />}
+        {t(on ? "lab.stop" : "lab.real", { genre: name(id) })}
+      </Button>
+      <p className="mt-2 text-[13.5px] leading-snug text-muted" aria-live="polite">
+        {song ? `${song[1]} — ${song[2]}` : t("lab.realHint")}
+      </p>
+    </div>
   );
 }
 

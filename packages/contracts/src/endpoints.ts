@@ -1240,7 +1240,10 @@ const admin = {
     summary: "Наповнювати каталог популярними альбомами (один запуск — до хвилини)",
     tag: "admin",
     auth: "admin",
-    body: GrowthTarget,
+    body: GrowthTarget.extend({
+      /** Конкретні альбоми Deezer поза чергою (приклади жанрів для «Жанру на слух»). */
+      albums: z.array(z.number().int().positive()).max(12).optional(),
+    }),
     response: CatalogGrowth,
   }),
   stats: endpoint({
@@ -1587,6 +1590,36 @@ const battle = {
   }),
 };
 
+/** Уривок пісні для тесту «Жанр на слух»: коротке посилання живе кілька хвилин. */
+export const Excerpt = z
+  .object({
+    /** id треку Deezer — так пісню названо в тесті. */
+    id: z.number().int(),
+    url: z.string(),
+    coverUrl: z.string().nullable(),
+    /** Та сама пісня в каталозі, якщо вона там є. */
+    track: Track.nullable(),
+  })
+  .meta({ id: "Excerpt" });
+export type Excerpt = z.infer<typeof Excerpt>;
+
+const lab = {
+  excerpts: endpoint({
+    method: "GET",
+    path: "/v1/lab/excerpts",
+    summary: "Уривки пісень-прикладів жанрів (30 с, Deezer) і ці пісні в каталозі",
+    tag: "discover",
+    auth: "public",
+    query: z.object({
+      ids: z
+        .string()
+        .regex(/^\d{1,12}(,\d{1,12}){0,11}$/)
+        .transform((s) => [...new Set(s.split(",").map(Number))]),
+    }),
+    response: z.object({ items: z.array(Excerpt) }),
+  }),
+};
+
 export const endpoints = {
   me,
   tracks,
@@ -1609,6 +1642,7 @@ export const endpoints = {
   premium,
   legacy,
   battle,
+  lab,
 } as const;
 
 export type Endpoints = typeof endpoints;

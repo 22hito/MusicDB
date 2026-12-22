@@ -1,11 +1,8 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CalendarView } from "@/components/pages/releases";
+import { pageMeta } from "@/lib/page-meta";
 
-export const metadata: Metadata = {
-  title: "Календар релізів",
-  description: "Що вийшло й що вийде — по днях місяця.",
-};
+export const generateMetadata = pageMeta("releases.calendarTitle", "meta.calendar");
 
 export default function CalendarPage() {
   return (

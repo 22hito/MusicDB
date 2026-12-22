@@ -1,6 +1,7 @@
 "use client";
 import type { Groove, Hit } from "@musicdb/groove";
-import { useId } from "react";
+import { type ReactNode, useEffect, useId, useRef } from "react";
+import { readSpectrum } from "@/lab/excerpt";
 import { useI18n } from "@/lib/i18n";
 import "@/lab/lab.css";
 
@@ -28,6 +29,7 @@ export function BeatEye({
   groove,
   step,
   open,
+  rings,
 }: {
   cx?: number;
   cy?: number;
@@ -36,6 +38,8 @@ export function BeatEye({
   step: number;
   /** Чи око розплющене (звучить або головне). */
   open: boolean;
+  /** Замість ритму — інший малюнок кілець (спектр пісні). */
+  rings?: ReactNode;
 }) {
   const id = useId().replace(/:/g, "");
   const kick = step >= 0 && !!groove && groove.rows.kick[step]! > 0;
@@ -53,6 +57,7 @@ export function BeatEye({
         </clipPath>
       </defs>
       <circle cx={cx} cy={cy} r={114} fill="var(--n-bg)" stroke="var(--n-accent-lo)" strokeWidth={3} />
+      {rings}
       {RINGS.map((ring) => (
         <g key={ring.row}>
           {groove
@@ -93,18 +98,96 @@ export function BeatEye({
   );
 }
 
-/** Обличчя сови з двома очима-секвенсорами; натиснути на око — послухати його ритм. */
+const BANDS = RINGS.length * 16;
+
+/**
+ * Кільця-спектр: 48 дуг, від баса біля зіниці до верхів на краю. Оновлюються напряму, без React — 60 разів за
+ * секунду; коли тиша, лишається рівний ледь помітний візерунок.
+ */
+function SpectrumRings({ cx, cy, active }: { cx: number; cy: number; active: boolean }) {
+  const box = useRef<SVGGElement>(null);
+  useEffect(() => {
+    const arcs = [...(box.current?.children ?? [])] as SVGPathElement[];
+    const pupil = box.current?.parentElement?.querySelector<SVGGElement>(".eye-pupil");
+    const paint = (i: number, v: number) => {
+      const w = RINGS[2 - Math.floor(i / 16)]!.w;
+      arcs[i]?.setAttribute("stroke-width", (2 + v * w).toFixed(1));
+      arcs[i]?.setAttribute("opacity", (0.28 + v * 0.72).toFixed(2));
+    };
+    if (!active) {
+      for (let i = 0; i < BANDS; i++) paint(i, 0);
+      pupil?.setAttribute("data-beat", "false");
+      return;
+    }
+    const levels = new Float32Array(BANDS);
+    let raf = 0;
+    let bass = 0;
+    const frame = () => {
+      raf = requestAnimationFrame(frame);
+      if (!readSpectrum(levels)) return;
+      for (let i = 0; i < BANDS; i++) paint(i, levels[i]!);
+      // Зіниця ловить удари баса: стрибок над плинним середнім.
+      const low = (levels[1]! + levels[3]! + levels[5]!) / 3;
+      pupil?.setAttribute("data-beat", String(low > bass * 1.12 && low > 0.25));
+      bass = bass * 0.9 + low * 0.1;
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [active]);
+  return (
+    <g ref={box}>
+      {[...RINGS]
+        .reverse()
+        .flatMap((ring) =>
+          Array.from({ length: 16 }, (_, i) => (
+            <path
+              key={`${ring.row}-${i}`}
+              d={arc(cx, cy, ring.r, i)}
+              fill="none"
+              strokeLinecap="round"
+              stroke={ring.color}
+              strokeWidth={2}
+              opacity={0.28}
+            />
+          )),
+        )}
+    </g>
+  );
+}
+
+/** Око, що слухає справжню пісню. */
+export function SoundEye({
+  cx = 120,
+  cy = 120,
+  active,
+  open,
+}: {
+  cx?: number;
+  cy?: number;
+  active: boolean;
+  open: boolean;
+}) {
+  return (
+    <BeatEye
+      cx={cx}
+      cy={cy}
+      groove={null}
+      step={-1}
+      open={open}
+      rings={<SpectrumRings cx={cx} cy={cy} active={active} />}
+    />
+  );
+}
+
+/** Обличчя сови: в кожному оці живе своя пісня; натиснути на око — послухати її. */
 export function OwlFace({
-  left,
-  right,
   playing,
-  step,
+  loading,
   onListen,
 }: {
-  left: Groove | null;
-  right: Groove | null;
   playing: "left" | "right" | null;
-  step: number;
+  /** Уривок ще вантажиться. */
+  loading?: boolean;
   onListen: (side: "left" | "right") => void;
 }) {
   const { t } = useI18n();
@@ -123,20 +206,8 @@ export function OwlFace({
             d="M62 12 C104 40 150 50 196 46 C244 38 296 38 344 46 C390 50 436 40 478 12 C486 58 508 96 516 146 C530 246 446 322 270 322 C94 322 10 246 24 146 C32 96 54 58 62 12 Z"
             fill={`url(#fur-${id})`}
           />
-          <BeatEye
-            cx={150}
-            cy={172}
-            groove={left}
-            step={playing === "left" ? step : -1}
-            open={playing !== "right"}
-          />
-          <BeatEye
-            cx={390}
-            cy={172}
-            groove={right}
-            step={playing === "right" ? step : -1}
-            open={playing !== "left"}
-          />
+          <SoundEye cx={150} cy={172} active={playing === "left" && !loading} open={playing !== "right"} />
+          <SoundEye cx={390} cy={172} active={playing === "right" && !loading} open={playing !== "left"} />
           <path d="M270 214 L292 244 L270 286 L248 244 Z" fill="#d97324" />
           <path d="M270 214 L292 244 L270 252 L248 244 Z" fill="#f0943f" />
         </g>
@@ -147,8 +218,9 @@ export function OwlFace({
           type="button"
           onClick={() => onListen(side)}
           aria-pressed={playing === side}
+          aria-busy={playing === side && loading}
           aria-label={t(side === "left" ? "lab.listenLeft" : "lab.listenRight")}
-          className="absolute top-[18%] aspect-square w-[42%] rounded-full focus-visible:outline-4 focus-visible:outline-offset-4"
+          className="absolute top-[18%] aspect-square w-[42%] rounded-full focus-visible:outline-4 focus-visible:outline-offset-4 aria-busy:animate-pulse"
           style={{ left: side === "left" ? "6.7%" : "51.2%" }}
         />
       ))}

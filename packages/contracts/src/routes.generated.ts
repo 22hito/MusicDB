@@ -166,4 +166,7 @@ export const routes = {
     recordWin: { method: "POST", path: "/v1/battle/wins" },
     wins: { method: "GET", path: "/v1/tracks/:id/battle-wins" },
   },
+  lab: {
+    excerpts: { method: "GET", path: "/v1/lab/excerpts" },
+  },
 } as const;

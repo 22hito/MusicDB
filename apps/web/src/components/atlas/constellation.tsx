@@ -1,8 +1,9 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { type CSSProperties, useMemo, useState } from "react";
-import { families, familyBySlug, familyColor, relations } from "@/atlas/data";
-import { useCalm, useInView } from "@/atlas/hooks";
+import { familyColor } from "@/atlas/data";
+import { useAtlas, useCalm, useInView } from "@/atlas/hooks";
+import { useT } from "@/lib/i18n";
 
 /** Розміщення родин: зліва — старші традиції, праворуч — молодші; по вертикалі — «гілки». */
 const POS: Record<string, [number, number]> = {
@@ -41,6 +42,8 @@ function curve(a: [number, number], b: [number, number]) {
 export function Constellation() {
   const router = useRouter();
   const calm = useCalm();
+  const t = useT();
+  const { families, familyBySlug, relations } = useAtlas();
   const [ref, live] = useInView<SVGSVGElement>();
   const [focus, setFocus] = useState<string | null>(null);
   const near = useMemo(() => {
@@ -51,7 +54,7 @@ export function Constellation() {
       if (r.to === focus) s.add(r.from);
     }
     return s;
-  }, [focus]);
+  }, [focus, relations]);
   const focused = focus ? familyBySlug(focus) : null;
   const animate = live && !calm;
 
@@ -64,7 +67,7 @@ export function Constellation() {
         data-focus={focus ?? undefined}
         data-live={animate}
         role="img"
-        aria-label="Граф впливів між жанровими родинами"
+        aria-label={t("atlas.linksAria")}
       >
         <defs>
           {relations.map((r) => {
@@ -199,7 +202,7 @@ export function Constellation() {
               ))}
           </div>
         ) : (
-          <span>Наведіть на родину, щоб побачити, що вона передала іншим. Натисніть — щоб відкрити.</span>
+          <span>{t("atlas.linksHint")}</span>
         )}
       </div>
     </div>

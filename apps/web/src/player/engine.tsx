@@ -264,6 +264,7 @@ function VideoHost({
   mountRef: React.RefObject<HTMLDivElement | null>;
   visible: boolean;
 }) {
+  const t = useT();
   const [floating, setFloating] = useState(true);
 
   useEffect(() => {
@@ -332,8 +333,8 @@ function VideoHost({
         <button
           type="button"
           onClick={() => useUi.getState().setVideoHidden(true)}
-          title="Сховати відео"
-          aria-label="Сховати відео"
+          title={t("player.hideVideo")}
+          aria-label={t("player.hideVideo")}
           className="absolute top-2 right-2 z-10 inline-flex size-8 items-center justify-center rounded-full bg-black/60 text-white/90 backdrop-blur transition-colors hover:bg-black/80"
         >
           <EyeOff className="size-4" />

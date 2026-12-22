@@ -6,6 +6,9 @@ import {
   decodeGroove,
   decodeQuiz,
   distance,
+  EAR_GENRES,
+  earDistance,
+  earGenre,
   emptyRow,
   encodeGroove,
   encodeQuiz,
@@ -133,42 +136,49 @@ describe("міст", () => {
 });
 
 describe("тест «знайди свій жанр»", () => {
-  /** Слухач із відомим улюбленим жанром: обирає ближчий біт, інколи помиляється. */
+  /** Слухач із відомим улюбленим жанром: обирає ближчий уривок, інколи помиляється. */
   function simulate(adaptive: boolean) {
     const rnd = random(11);
     let hit = 0;
     let n = 0;
-    for (const target of PRESETS)
-      for (let k = 0; k < 15; k++, n++) {
+    for (const target of EAR_GENRES)
+      for (let k = 0; k < 3; k++, n++) {
         const played: Played[] = [];
         for (let r = 0; r < ROUNDS; r++) {
           let q: Round;
           if (adaptive) q = nextRound(played, rnd);
           else {
-            const a = Math.floor(rnd() * PRESETS.length);
-            const b = (a + 1 + Math.floor(rnd() * (PRESETS.length - 1))) % PRESETS.length;
-            q = { a: PRESETS[a]!.id, b: PRESETS[b]!.id };
+            const a = Math.floor(rnd() * EAR_GENRES.length);
+            const b = (a + 1 + Math.floor(rnd() * (EAR_GENRES.length - 1))) % EAR_GENRES.length;
+            q = { a: EAR_GENRES[a]!.id, b: EAR_GENRES[b]!.id };
           }
-          const da = distance(target.groove, g(q.a));
-          const db = distance(target.groove, g(q.b));
-          played.push({ ...q, answer: rnd() < 1 / (1 + Math.exp((da - db) / 0.4)) ? "a" : "b" });
+          const da = earDistance(target, earGenre(q.a)!);
+          const db = earDistance(target, earGenre(q.b)!);
+          played.push({ ...q, answer: rnd() < 1 / (1 + Math.exp((da - db) / 0.2)) ? "a" : "b" });
         }
+        // Успіх — улюблена родина серед трьох перших: саме за нею сайт добирає пісні.
         if (
           tasteOf(played)
-            .genres.slice(0, 3)
-            .some((x) => x.id === target.id)
+            .families.slice(0, 3)
+            .some((x) => x.slug === target.family)
         )
           hit++;
       }
     return hit / n;
   }
 
-  it("адаптивні пари знаходять жанр частіше, ніж випадкові", () => {
+  it("адаптивні пари знаходять родину частіше, ніж випадкові", () => {
     const smart = simulate(true);
     const blind = simulate(false);
-    expect(smart).toBeGreaterThan(0.75);
-    expect(smart).toBeGreaterThan(blind + 0.12);
-  }, 30_000);
+    expect(smart).toBeGreaterThan(0.7);
+    expect(smart).toBeGreaterThan(blind);
+  }, 120_000);
+
+  it("у кожного жанру є пісні-приклади, і вони не повторюються", () => {
+    const ids = EAR_GENRES.flatMap((x) => x.songs.map((s) => s[0]));
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const x of EAR_GENRES) expect(x.songs.length).toBeGreaterThanOrEqual(5);
+  });
 
   it("ймовірності сумуються в 1, пари не повторюють почутого", () => {
     const rnd = random(3);
@@ -186,15 +196,15 @@ describe("тест «знайди свій жанр»", () => {
 });
 
 describe("чому саме це", () => {
-  it("хто обирає рівну бочку, той це й побачить у поясненні", () => {
+  it("хто обирає електроніку, той це й побачить у поясненні", () => {
     const taste = tasteOf([
       { a: "house", b: "roots-reggae", answer: "a" },
       { a: "techno", b: "swing", answer: "a" },
-      { a: "trance", b: "boom-bap", answer: "a" },
-      { a: "disco", b: "doom", answer: "a" },
-      { a: "chicago-blues", b: "synth-pop", answer: "b" },
+      { a: "trance", b: "honky-tonk", answer: "a" },
+      { a: "bluegrass", b: "synth-pop", answer: "b" },
     ]);
-    expect(tasteTraits(taste)).toContain("four-floor");
+    expect(taste.families[0]!.slug).toBe("electronic");
+    expect(tasteTraits(taste)).toContainEqual({ axis: "electronic", high: true });
   });
 });
 

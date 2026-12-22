@@ -2,8 +2,9 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { type CSSProperties, Fragment, useRef } from "react";
-import { allSubgenres, families } from "@/atlas/data";
+import { useAtlas } from "@/atlas/hooks";
 import { IconButton } from "@/components/ui/button";
+import { useI18n } from "@/lib/i18n";
 
 /**
  * Хронологія як нотний стан: кожен піджанр — нота на п'яти лінійках, відсортована за роком;
@@ -36,9 +37,14 @@ const ROMAN = [
 
 /** Такт стану: до 1900 — століття (XVIII ст.), далі — десятиліття (1970-ті). */
 const barOf = (year: number) => (year < 1900 ? Math.floor(year / 100) * 100 : Math.floor(year / 10) * 10);
-const barLabel = (bar: number) => (bar < 1900 ? `${ROMAN[bar / 100 + 1]} ст.` : `${bar}-ті`);
 
 export function Stave() {
+  const { allSubgenres, families } = useAtlas();
+  const { t, locale } = useI18n();
+  const barLabel = (bar: number) =>
+    bar < 1900
+      ? t("atlas.century", { n: locale === "uk" ? ROMAN[bar / 100 + 1]! : bar / 100 + 1 })
+      : t("atlas.decade", { n: bar });
   const track = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; left: number; moved: boolean } | null>(null);
   let lastDecade = 0;
@@ -141,10 +147,10 @@ export function Stave() {
         </div>
       </div>
       <div className="mt-2 flex justify-center gap-2">
-        <IconButton label="Раніше" onClick={() => scrollBy(-1)}>
+        <IconButton label={t("atlas.earlier")} onClick={() => scrollBy(-1)}>
           <ChevronLeft className="size-5" />
         </IconButton>
-        <IconButton label="Пізніше" onClick={() => scrollBy(1)}>
+        <IconButton label={t("atlas.later")} onClick={() => scrollBy(1)}>
           <ChevronRight className="size-5" />
         </IconButton>
       </div>

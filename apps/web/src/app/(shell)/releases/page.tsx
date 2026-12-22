@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
 import { NewReleasesView } from "@/components/pages/releases";
+import { pageMeta } from "@/lib/page-meta";
 
-export const metadata: Metadata = {
-  title: "Нові релізи",
-  description: "Свіжі альбоми, EP і сингли — N'Owl додає їх сам щодня.",
-};
+export const generateMetadata = pageMeta("releases.newTitle", "meta.releases");
 
 export default function ReleasesPage() {
   return <NewReleasesView />;

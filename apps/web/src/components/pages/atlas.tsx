@@ -3,9 +3,8 @@ import { ArrowDown } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { allSubgenres, families, familyBySlug, type Level, levelInfo } from "@/atlas/data";
-import { useCalm, useInView, useLevel } from "@/atlas/hooks";
-import { photos } from "@/atlas/photos";
+import type { Level } from "@/atlas/data";
+import { useAtlas, useCalm, useInView, useLevel } from "@/atlas/hooks";
 import { Constellation } from "@/components/atlas/constellation";
 import { FamilyGrid } from "@/components/atlas/family-grid";
 import { KineticTitle } from "@/components/atlas/kinetic-title";
@@ -15,8 +14,7 @@ import { Owl } from "@/components/atlas/owl";
 import { Sequencer } from "@/components/atlas/sequencer";
 import { Spectrum } from "@/components/atlas/spectrum";
 import { Stave } from "@/components/atlas/stave";
-
-const examplesCount = families.reduce((n, f) => n + f.examples.length, 0);
+import { useT } from "@/lib/i18n";
 
 function Section({
   n,
@@ -54,6 +52,8 @@ function Section({
 
 function Hero() {
   const level = useLevel();
+  const t = useT();
+  const { families, allSubgenres, levelInfo, photos } = useAtlas();
   const hero = photos["hero-1"];
   return (
     <section className="relative isolate overflow-hidden px-4 pt-6 pb-10 sm:px-6 sm:pt-10">
@@ -68,26 +68,28 @@ function Hero() {
       <div className="grid items-center gap-8 md:grid-cols-[1.25fr_1fr]">
         <div className="sd-fade-out">
           <div className="mb-4 font-mono text-[11px] tracking-[0.2em] text-subtle uppercase">
-            N&apos;Owl · база знань про музику
+            N&apos;Owl · {t("atlas.kicker")}
           </div>
           <KineticTitle
-            text="Атлас музичних жанрів"
+            text={t("atlas.title")}
             className="serif-title text-[46px] leading-[0.98] text-balance sm:text-[72px] lg:text-[88px]"
           />
           <p className="mt-5 max-w-xl text-[16px] text-muted sm:text-lg">
-            {families.length} родин, {allSubgenres.length} піджанрів і {examplesCount} прикладів, які можна
-            одразу послухати. Кожен жанр пояснено чотирма мовами — від «я не знаю жодного терміна» до
-            музикознавчого.
+            {t("atlas.intro", {
+              families: families.length,
+              subgenres: allSubgenres.length,
+              examples: families.reduce((n, f) => n + f.examples.length, 0),
+            })}
           </p>
           <div className="mt-6">
-            <div className="mb-2 text-[12px] font-semibold text-subtle">Оберіть, як вам пояснювати:</div>
+            <div className="mb-2 text-[12px] font-semibold text-subtle">{t("atlas.choose")}</div>
             <LevelSwitch />
           </div>
           <a
             href="#pulse"
             className="mt-8 inline-flex items-center gap-2 text-[13px] font-semibold text-muted transition-colors hover:text-fg"
           >
-            <ArrowDown className="size-4 animate-bounce" /> Гортайте — атлас оживає
+            <ArrowDown className="size-4 animate-bounce" /> {t("atlas.scroll")}
           </a>
         </div>
 
@@ -106,7 +108,7 @@ function Hero() {
               href="/lab/beat"
               className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-accent-soft px-4 py-2.5 text-[14px] font-semibold text-accent transition-colors hover:bg-accent hover:text-on-accent"
             >
-              Почути й покрутити ритм самому <span aria-hidden>→</span>
+              {t("atlas.tryBeat")} <span aria-hidden>→</span>
             </Link>
           </div>
         </div>
@@ -120,6 +122,8 @@ function Hero() {
  * сама «натискає» наступний рівень кожні 5 секунд (як інтерфейс, що демонструє себе сам).
  */
 function LevelsDemo() {
+  const t = useT();
+  const { familyBySlug, levelInfo } = useAtlas();
   const global = useLevel();
   const calm = useCalm();
   const [level, setDemo] = useState<Level>(global);
@@ -204,7 +208,7 @@ function LevelsDemo() {
         </div>
         <div className="rounded-2xl border border-line/70 bg-surface-1/70 p-5 sm:p-7">
           <div className="mb-2 font-mono text-[11px] tracking-wider text-subtle uppercase">
-            Електронна музика · рівень {level} «{levelInfo[level].title}»
+            {t("atlas.demoLabel", { level, title: levelInfo[level].title })}
           </div>
           <LevelText
             texts={techno.levels}
@@ -229,17 +233,15 @@ function LevelsDemo() {
             </button>
           ))}
         </div>
-        {!touched && !calm ? (
-          <p className="mt-3 text-[12px] text-subtle">
-            Сова гортає рівні сама — натисніть будь-який, щоб зупинити.
-          </p>
-        ) : null}
+        {!touched && !calm ? <p className="mt-3 text-[12px] text-subtle">{t("atlas.demoHint")}</p> : null}
       </div>
     </div>
   );
 }
 
 export function AtlasView() {
+  const t = useT();
+  const { allSubgenres } = useAtlas();
   return (
     <div className="space-y-24 pb-10 sm:space-y-32">
       <div>
@@ -250,37 +252,27 @@ export function AtlasView() {
       <Section
         id="pulse"
         n="01"
-        eyebrow="Пульс"
-        title="Кожен жанр б'ється у своєму темпі"
-        sub="Смуги — родини жанрів. Кожна пульсує з типовою швидкістю своєї музики: реггі неквапливо, метал — удвічі швидше, а експериментальна взагалі без метра. Наведіть, щоб побачити, натисніть, щоб зайти."
+        eyebrow={t("atlas.pulse")}
+        title={t("atlas.pulseTitle")}
+        sub={t("atlas.pulseText")}
       >
         <Spectrum />
       </Section>
 
       <Section
         n="02"
-        eyebrow="Родини"
-        title="Чотирнадцять родин — одна мапа"
-        sub="Фото проявляються, як плівка у проявнику. Усередині кожної родини — піджанри, приклади й пояснення на вашому рівні."
+        eyebrow={t("atlas.families")}
+        title={t("atlas.familiesTitle")}
+        sub={t("atlas.familiesText")}
       >
         <FamilyGrid />
       </Section>
 
-      <Section
-        n="03"
-        eyebrow="Рівні"
-        title="Один жанр — чотири способи пояснити"
-        sub="Сова підлаштовується під вас. Перемкніть рівень — і той самий текст про електронну музику перепишеться простіше або глибше."
-      >
+      <Section n="03" eyebrow={t("atlas.levels")} title={t("atlas.levelsTitle")} sub={t("atlas.levelsText")}>
         <LevelsDemo />
       </Section>
 
-      <Section
-        n="04"
-        eyebrow="Зв'язки"
-        title="Жанри — це граф, а не дерево"
-        sub="Музика рідко має одного «батька». Блюз дав і джаз, і рок; диско стало хаусом; ямайські саунд-системи — прообразом репу. Іскри біжать від джерела до спадкоємця."
-      >
+      <Section n="04" eyebrow={t("atlas.links")} title={t("atlas.linksTitle")} sub={t("atlas.linksText")}>
         <div className="sd-rise mx-auto max-w-5xl">
           <Constellation />
         </div>
@@ -288,9 +280,9 @@ export function AtlasView() {
 
       <Section
         n="05"
-        eyebrow="Хронологія"
-        title="Вся історія на одному нотному стані"
-        sub={`${allSubgenres.length} піджанрів від бароко до гіперпопу. Тягніть стан або гортайте вбік — нота в центрі «звучить».`}
+        eyebrow={t("atlas.timeline")}
+        title={t("atlas.timelineTitle")}
+        sub={t("atlas.timelineText", { count: allSubgenres.length })}
       >
         <div className="-mx-4 sm:-mx-6">
           <Stave />
@@ -298,11 +290,11 @@ export function AtlasView() {
       </Section>
 
       <footer className="px-4 text-[12.5px] text-subtle sm:px-6">
-        Фото — Wikimedia Commons за вільними ліцензіями.{" "}
+        {t("atlas.photosFrom")}{" "}
         <Link href="/atlas/credits" className="underline underline-offset-2 hover:text-fg">
-          Автори та ліцензії
+          {t("atlas.credits")}
         </Link>
-        . Атлас — частина дипломного проєкту N&apos;Owl; тексти рівнів перевіряються й доповнюються.
+        . {t("atlas.footer")}
       </footer>
     </div>
   );

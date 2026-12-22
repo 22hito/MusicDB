@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
 import { UpcomingView } from "@/components/pages/releases";
+import { pageMeta } from "@/lib/page-meta";
 
-export const metadata: Metadata = {
-  title: "Скоро вийде",
-  description: "Анонси релізів: дата, відлік і нагадування в день виходу.",
-};
+export const generateMetadata = pageMeta("releases.upcomingTitle", "meta.upcoming");
 
 export default function UpcomingPage() {
   return <UpcomingView />;

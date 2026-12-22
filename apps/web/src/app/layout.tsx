@@ -4,7 +4,7 @@ import { Inter, Oswald, Playfair_Display } from "next/font/google";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { Providers } from "@/components/providers";
-import { getLocale } from "@/lib/server";
+import { getLocale, getT } from "@/lib/server";
 import { siteUrl } from "@/lib/site";
 import "./globals.css";
 
@@ -25,10 +25,9 @@ const oswald = Oswald({
   display: "swap",
 });
 
-export const metadata: Metadata = {
+const base: Metadata = {
   metadataBase: new URL(siteUrl),
   title: { default: "N'Owl", template: "%s · N'Owl" },
-  description: "Слухайте музику, відкривайте незалежних артистів, оцінюйте й обговорюйте.",
   applicationName: "N'Owl",
   icons: {
     icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/icon.png" }],
@@ -37,6 +36,10 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   openGraph: { siteName: "N'Owl", type: "website" },
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { ...base, description: (await getT())("meta.description") };
+}
 
 export const viewport: Viewport = {
   themeColor: "#090c14",

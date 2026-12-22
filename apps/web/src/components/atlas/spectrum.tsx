@@ -3,10 +3,9 @@ import { AnimatePresence, motion, useMotionValue, useSpring } from "motion/react
 import Image from "next/image";
 import Link from "next/link";
 import { type CSSProperties, useState } from "react";
-import { families } from "@/atlas/data";
-import { useCalm, useInView } from "@/atlas/hooks";
-import { photos } from "@/atlas/photos";
+import { useAtlas, useCalm, useInView } from "@/atlas/hooks";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n";
 
 /**
  * «Пульт» атласу: 14 смуг-індикаторів, по одній на родину. Кожна б'є у типовому темпі свого жанру
@@ -22,6 +21,8 @@ const forwardNav = { transitionTypes: ["nav-forward"] } as Record<string, unknow
 export function Spectrum({ compact = false }: { compact?: boolean }) {
   const [ref, live] = useInView<HTMLDivElement>();
   const calm = useCalm();
+  const t = useT();
+  const { families, photos } = useAtlas();
   const [hover, setHover] = useState<string | null>(null);
   const x = useMotionValue(0);
   const y = useMotionValue(0);
@@ -52,7 +53,7 @@ export function Spectrum({ compact = false }: { compact?: boolean }) {
               {...forwardNav}
               onPointerEnter={() => setHover(f.slug)}
               onFocus={() => setHover(f.slug)}
-              aria-label={`${f.name} — ${f.pulse ? `${f.pulse} BPM` : "вільний темп"}`}
+              aria-label={`${f.name} — ${f.pulse ? `${f.pulse} BPM` : t("atlas.freeTempo")}`}
               className="spectrum-col atlas-hue group relative flex h-full min-w-0 flex-1 flex-col justify-end transition-[flex-grow] duration-500 ease-[var(--ease-out-expo)]"
               style={
                 {

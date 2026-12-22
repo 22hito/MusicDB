@@ -1,13 +1,24 @@
-import type { Metadata } from "next";
+import { pageMeta } from "@/lib/page-meta";
+import { getLocale, getT } from "@/lib/server";
 import { LegalPage } from "../legal-page";
 
-export const metadata: Metadata = { title: "Політика конфіденційності" };
+export const generateMetadata = pageMeta("meta.privacy");
 
 const CONTACT = process.env.NEXT_PUBLIC_LEGAL_EMAIL ?? "privacy@nowl.example";
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const uk = (await getLocale()) === "uk";
+  const t = await getT();
   return (
-    <LegalPage title="Політика конфіденційності" updated="5 жовтня 2026">
+    <LegalPage title={t("meta.privacy")} updated={uk ? "22 грудня 2026" : "22 December 2026"}>
+      {uk ? <Ukrainian /> : <English />}
+    </LegalPage>
+  );
+}
+
+function Ukrainian() {
+  return (
+    <>
       <p>
         Ця політика пояснює, які дані збирає N&apos;Owl (сайт і мобільний застосунок), навіщо, де вони
         зберігаються і як ними керувати. Документ є робочою редакцією й має бути перевірений юристом до
@@ -53,7 +64,8 @@ export default function PrivacyPage() {
         <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">
           Політика конфіденційності Google
         </a>
-        .
+        . Уривки в «Жанрі на слух» і лабораторії біту ваш браузер вантажить напряму з Deezer — він бачить при
+        цьому вашу IP-адресу.
       </p>
       <h2>Cookies</h2>
       <p>
@@ -82,6 +94,88 @@ export default function PrivacyPage() {
       <p>
         Питання щодо даних: <a href={`mailto:${CONTACT}`}>{CONTACT}</a>
       </p>
-    </LegalPage>
+    </>
+  );
+}
+
+function English() {
+  return (
+    <>
+      <p>
+        This policy explains what data N&apos;Owl (the website and the mobile app) collects, why, where it is
+        stored and how you can manage it. It is a working draft and should be reviewed by a lawyer before the
+        public launch. If the English and Ukrainian versions differ, the Ukrainian one applies.
+      </p>
+      <h2>What we collect</h2>
+      <ul>
+        <li>
+          <b>Account:</b> email, name, profile photo (from Google or uploaded by you), username, bio.
+        </li>
+        <li>
+          <b>Activity:</b> listening history (track, time, duration, where it was played from), likes,
+          playlists, follows, ratings and reviews.
+        </li>
+        <li>
+          <b>Communication:</b> private messages, attachments, discussion posts, reports.
+        </li>
+        <li>
+          <b>Uploads:</b> audio of community songs, images, screenshots in bug reports.
+        </li>
+        <li>
+          <b>Technical data:</b> the IP address and browser or app string for every sign-in (the “Devices”
+          list), error logs.
+        </li>
+      </ul>
+      <h2>Why</h2>
+      <ul>
+        <li>To run the service: playback, library, sync between devices, messages.</li>
+        <li>
+          Personalisation: recommendations, “Similar taste” and shelves on the home page, based on what you
+          play and like.
+        </li>
+        <li>Safety and moderation: fighting spam, handling reports, blocking offenders.</li>
+        <li>Statistics: play counters and charts (aggregated, without revealing who you are).</li>
+      </ul>
+      <p>We do not sell personal data and do not show personalised advertising.</p>
+      <h2>Where data is stored</h2>
+      <p>
+        The database is PostgreSQL at a cloud provider; files are kept in Cloudflare R2 storage (private, with
+        access only through temporary signed links). Catalog songs play through the embedded YouTube player,
+        which is covered by the{" "}
+        <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">
+          Google Privacy Policy
+        </a>
+        . The clips in “Genre by ear” and the beat lab are loaded by your browser directly from Deezer, which
+        sees your IP address when it does so.
+      </p>
+      <h2>Cookies</h2>
+      <p>
+        We use only necessary cookies: your sign-in session and display settings (theme, accent colour,
+        language). There are no third-party advertising or analytics cookies.
+      </p>
+      <h2>Visibility</h2>
+      <p>
+        Other users can see public playlists, your profile, ratings and reviews, and discussion posts. In the
+        settings you can make your profile private; then only mutual followers see what you play and your top
+        artists. Your email is never shown to anyone.
+      </p>
+      <h2>Your rights</h2>
+      <ul>
+        <li>Change your profile data in Settings.</li>
+        <li>Clear your listening history and sign out on any device.</li>
+        <li>
+          <b>Delete your account</b> in “Settings → Delete account”: personal data is removed immediately,
+          your discussion posts stay without the author&apos;s name, and the text of private messages is
+          erased.
+        </li>
+        <li>Request a copy of your data at the address below.</li>
+      </ul>
+      <h2>Age</h2>
+      <p>The service is intended for people aged 13 and over.</p>
+      <h2>Contact</h2>
+      <p>
+        Questions about your data: <a href={`mailto:${CONTACT}`}>{CONTACT}</a>
+      </p>
+    </>
   );
 }

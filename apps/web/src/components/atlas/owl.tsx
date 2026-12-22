@@ -2,7 +2,7 @@
 import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from "motion/react";
 import { useEffect, useId, useRef } from "react";
 import type { Level } from "@/atlas/data";
-import { useCalm } from "@/atlas/hooks";
+import { useAtlas, useCalm } from "@/atlas/hooks";
 import { cn } from "@/lib/cn";
 
 const spring = { type: "spring", stiffness: 380, damping: 22 } as const;
@@ -21,6 +21,7 @@ const enter = {
 export function Owl({ level, className, size = 200 }: { level: Level; className?: string; size?: number }) {
   const id = useId().replace(/:/g, "");
   const calm = useCalm();
+  const { levelInfo } = useAtlas();
   const ref = useRef<SVGSVGElement>(null);
   const px = useMotionValue(0);
   const py = useMotionValue(0);
@@ -66,7 +67,7 @@ export function Owl({ level, className, size = 200 }: { level: Level; className?
       height={size * 1.05}
       className={cn("owl-big overflow-visible", className)}
       role="img"
-      aria-label={["Совеня", "Сова в навушниках", "Сова-музикантка", "Сова-професорка"][level]}
+      aria-label={levelInfo[level].owl}
       style={{ rotate: tilt, originX: "50%", originY: "80%" }}
     >
       <defs>
