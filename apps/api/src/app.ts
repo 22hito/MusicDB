@@ -29,7 +29,15 @@ const problem = (status: number, code: string, title: string) => ({
   code,
 });
 
-export function createApp(deps: Deps) {
+export type AppOptions = {
+  /**
+   * Стискати відповіді самостійно. На Vercel — ні: там стискає мережа платформи, а подвійне стиснення
+   * доходило до браузера нечитабельним (позначка content-encoding нашого gzip губилася дорогою).
+   */
+  compress?: boolean;
+};
+
+export function createApp(deps: Deps, opts: AppOptions = {}) {
   const app = new Hono<AppEnv>();
   const { env, log } = deps;
   youtubeSearch.enabled = env.youtubeKeys.length > 0;
@@ -40,7 +48,9 @@ export function createApp(deps: Deps) {
   const gzip = compress();
   app.use("/v1/*", (c, next) =>
     // Файли (аудіо з Range, зображення) віддаються як є.
-    c.req.path.startsWith("/v1/storage") || c.req.path.startsWith("/v1/media") ? next() : gzip(c, next),
+    opts.compress === false || c.req.path.startsWith("/v1/storage") || c.req.path.startsWith("/v1/media")
+      ? next()
+      : gzip(c, next),
   );
   // ETag на відповіді API: повторний запит без змін отримує 304 без тіла (браузер бере з кешу).
   const tag = etag({ weak: true });

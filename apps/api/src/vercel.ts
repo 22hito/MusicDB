@@ -20,7 +20,7 @@ function getRuntime(): Runtime {
     DATABASE_POOL_MAX: process.env.DATABASE_POOL_MAX ?? "3",
   });
   const { deps, log } = createRuntime(env);
-  const app = createApp(deps);
+  const app = createApp(deps, { compress: false });
   runtime = { fetch: app.fetch, worker: new Worker(deps.db, jobHandlers(deps), log, { concurrency: 1 }) };
   return runtime;
 }
