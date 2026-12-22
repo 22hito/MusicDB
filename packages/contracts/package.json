@@ -13,7 +13,7 @@
     "gen": "tsx scripts/gen-routes.ts"
   },
   "dependencies": {
-    "zod": "4.6.5"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@musicdb/config": "workspace:*"
