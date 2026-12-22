@@ -1208,7 +1208,41 @@ export const ReleaseSyncRun = z
   .meta({ id: "ReleaseSyncRun" });
 export type ReleaseSyncRun = z.infer<typeof ReleaseSyncRun>;
 
+/** Стан наповнення каталогу до цілі (адмінка). */
+export const CatalogGrowth = z
+  .object({
+    tracks: z.number().int(),
+    target: z.number().int(),
+    databaseMb: z.number(),
+    queued: z.number().int(),
+    added: z.object({ tracks: z.number().int(), releases: z.number().int(), artists: z.number().int() }),
+    /** Чому спинилися: ціль досягнуто, мало місця в базі, черга порожня, працює інша синхронізація. */
+    stopped: z.enum(["target", "storage", "empty", "busy"]).nullable(),
+  })
+  .meta({ id: "CatalogGrowth" });
+export type CatalogGrowth = z.infer<typeof CatalogGrowth>;
+
+const GrowthTarget = z.object({ target: z.coerce.number().int().min(1000).max(250_000).default(100_000) });
+
 const admin = {
+  growth: endpoint({
+    method: "GET",
+    path: "/v1/admin/catalog-growth",
+    summary: "Скільки пісень у каталозі й скільки лишилося до цілі",
+    tag: "admin",
+    auth: "admin",
+    query: GrowthTarget,
+    response: CatalogGrowth,
+  }),
+  grow: endpoint({
+    method: "POST",
+    path: "/v1/admin/catalog-growth",
+    summary: "Наповнювати каталог популярними альбомами (один запуск — до хвилини)",
+    tag: "admin",
+    auth: "admin",
+    body: GrowthTarget,
+    response: CatalogGrowth,
+  }),
   stats: endpoint({
     method: "GET",
     path: "/v1/admin/stats",

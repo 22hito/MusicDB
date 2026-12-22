@@ -93,6 +93,13 @@ export const deezer = {
     );
     return res?.data ?? [];
   },
+  /** Схожі виконавці (для наповнення каталогу). */
+  async related(id: string | number): Promise<DeezerArtist[]> {
+    const res = await getJson<{ data?: DeezerArtist[] }>(
+      `https://api.deezer.com/artist/${id}/related?limit=20`,
+    );
+    return res?.data ?? [];
+  },
   artist: (id: string | number) => getJson<DeezerArtist>(`https://api.deezer.com/artist/${id}`),
   /** Найпопулярніші альбоми зараз (світовий чарт Deezer). */
   async chartAlbums(limit = 50): Promise<DeezerAlbumHit[]> {

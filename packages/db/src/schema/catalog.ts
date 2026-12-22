@@ -76,6 +76,8 @@ export const artists = pgTable(
   (t) => [
     uniqueIndex("artists_slug_key").on(t.slug),
     index("artists_normalized_name_idx").on(t.normalizedName),
+    // Імпорт шукає виконавця за id Deezer — без індексу це повний перегляд таблиці на кожен трек.
+    index("artists_deezer_idx").on(sql`(${t.externalIds}->>'deezer')`),
     uniqueIndex("artists_legacy_id_key").on(t.legacyId),
   ],
 );
@@ -97,7 +99,11 @@ export const releases = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [uniqueIndex("releases_legacy_id_key").on(t.legacyId), index("releases_date_idx").on(t.releaseDate)],
+  (t) => [
+    uniqueIndex("releases_legacy_id_key").on(t.legacyId),
+    index("releases_date_idx").on(t.releaseDate),
+    index("releases_deezer_idx").on(sql`(${t.externalIds}->>'deezer')`),
+  ],
 );
 
 export const releaseArtists = pgTable(
@@ -186,6 +192,7 @@ export const tracks = pgTable(
     index("tracks_uploader_idx").on(t.uploaderId),
     index("tracks_play_count_idx").on(t.playCount.desc()),
     index("tracks_created_idx").on(t.createdAt.desc()),
+    index("tracks_isrc_idx").on(t.isrc),
   ],
 );
 

@@ -6,6 +6,7 @@
  * анонс стає «вийшло», підписники й ті, хто натиснув «Нагадати», отримують сповіщення.
  */
 import {
+  boolean,
   date,
   index,
   integer,
@@ -129,4 +130,23 @@ export const catalogSyncRuns = pgTable(
     finishedAt: ts("finished_at"),
   },
   (t) => [index("catalog_sync_runs_started_idx").on(t.startedAt.desc())],
+);
+
+/**
+ * Черга наповнення каталогу: виконавці Deezer, чиї найпопулярніші альбоми ще не імпортовані. passes — скільки
+ * разів виконавця вже обробляли (щоразу по кілька альбомів, тож каталог росте вшир, а не одним артистом).
+ */
+export const catalogGrowth = pgTable(
+  "catalog_growth",
+  {
+    deezerId: text("deezer_id").primaryKey(),
+    name: text("name").notNull(),
+    fans: integer("fans").notNull().default(0),
+    /** 0 — кураторський список, 1 — виконавці каталогу й схожі на кураторських, далі — схожі на схожих. */
+    depth: smallint("depth").notNull().default(1),
+    passes: smallint("passes").notNull().default(0),
+    done: boolean("done").notNull().default(false),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("catalog_growth_next_idx").on(t.done, t.passes, t.depth, t.fans.desc())],
 );
