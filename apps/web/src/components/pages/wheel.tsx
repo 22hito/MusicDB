@@ -2,8 +2,8 @@
 /**
  * Колесо фортуни: випадковий жанр → готовий перемішаний плейлист цього жанру.
  *
- * Колесо — величезна платівка, що не вміщається в екран; голка стоїть збоку (на телефоні — згори), і поруч
- * великими літерами біжить назва жанру, який зараз під нею. Платівку можна крутнути кнопкою, пробілом або
+ * Колесо — платівка з голкою збоку (на телефоні — згори). Кнопка одна, велика, в центрі: «Крутити»; поки
+ * платівка крутиться, поруч великими літерами біжить назва жанру під голкою. Ще можна крутнути пробілом або
  * рукою: потягнути й відпустити. Результат завжди випадковий, сила кидка змінює лише напрямок і тривалість.
  *
  * Режим «на вибування»: жанр, на якому зупинилось колесо, зникає; гра триває, доки не лишиться один.
@@ -40,6 +40,7 @@ import { familyOf } from "@/atlas/family-of";
 import { useAtlas } from "@/atlas/hooks";
 import "@/atlas/atlas.css";
 import { SavePlaylistDialog } from "@/components/music/save-playlist";
+import { OwlGlyph } from "@/components/shell/logo";
 import { Button, IconButton } from "@/components/ui/button";
 import { Confetti } from "@/components/ui/confetti";
 import { Cover } from "@/components/ui/cover";
@@ -180,6 +181,9 @@ function useNeedle() {
   return side ? 270 : 0;
 }
 
+/** Назва сторінки набирається тим самим кеглем, що й жанри. */
+const TITLE_FIT = { "--fit": 0.92 } as CSSProperties;
+
 const mod = (x: number, n: number) => ((x % n) + n) % n;
 
 export function WheelView() {
@@ -205,10 +209,10 @@ export function WheelView() {
   const [leaving, setLeaving] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [winner, setWinner] = useState<{ genre: Genre; seed: string } | null>(null);
-  const [history, setHistory] = useState<Genre[]>([]);
   const [tuning, setTuning] = useState(false);
   const [picking, setPicking] = useState(false);
   const [confettiKey, setConfettiKey] = useState("");
+  const [dragged, setDragged] = useState(false);
   const inGame = settings.eliminate && roster !== null && !winner;
 
   /** Зміна налаштувань — не під час обертання; зміна складу — ще й не посеред гри на вибування. */
@@ -327,7 +331,6 @@ export function WheelView() {
   const finishWin = (genre: Genre) => {
     setWinner({ genre, seed: Math.random().toString(36).slice(2, 10) });
     setOutcome({ genre, kind: "winner", left: 1 });
-    setHistory((h) => [genre, ...h.filter((x) => x.id !== genre.id)].slice(0, 8));
     setConfettiKey(Math.random().toString(36));
     sound.win();
   };
@@ -339,6 +342,7 @@ export function WheelView() {
     if (settings.eliminate && !roster) setRoster(wheel);
     setWinner(null);
     setOutcome(null);
+    setDragged(true);
     const dur = settings.secMin + Math.random() * (settings.secMax - settings.secMin);
     const n = wheel.length;
     const seg = 360 / n;
@@ -412,6 +416,7 @@ export function WheelView() {
     const dt = Math.max(1, e.timeStamp - g.at);
     g.v = g.v * 0.5 + (step / dt) * 0.5;
     g.angle += step;
+    if (!dragged) setDragged(true);
     g.last = a;
     g.at = e.timeStamp;
     if (place(g.angle, genres)) sound.tick();
@@ -447,18 +452,68 @@ export function WheelView() {
 
   const locked = spinning || inGame;
   const won = winner && !spinning ? winner : null;
+  const live = spinning || !!winner || !!outcome || inGame || dragged;
 
   return (
     <div className="pb-6">
       <section
         ref={stageRef}
-        className="atlas-hue wheel-stage relative isolate h-[clamp(620px,calc(100dvh-150px),720px)] overflow-hidden lg:h-[clamp(560px,calc(100dvh-110px),820px)]"
+        className="atlas-hue relative isolate flex flex-col items-center gap-5 overflow-hidden px-4 pt-4 pb-6 sm:px-6 lg:h-[clamp(560px,calc(100dvh-110px),820px)] lg:flex-row lg:justify-between lg:gap-10 lg:py-0"
         style={{ "--h": 80 } as CSSProperties}
       >
-        <div className="absolute inset-0 -z-10 bg-[radial-gradient(90%_120%_at_85%_60%,var(--c-soft),transparent_70%)]" />
+        <div className="absolute inset-0 -z-10 bg-[radial-gradient(80%_110%_at_75%_60%,var(--c-soft),transparent_70%)]" />
+        <div className="absolute top-4 right-4 z-10 flex gap-1.5 sm:right-6">
+          <IconButton
+            label={t("wheel.settings")}
+            onClick={() => setTuning(true)}
+            className="bg-surface-2/80"
+            disabled={spinning}
+          >
+            <SlidersHorizontal className="size-5" />
+          </IconButton>
+          <IconButton
+            label={settings.sound ? t("wheel.soundOff") : t("wheel.soundOn")}
+            onClick={() => update({ sound: !settings.sound })}
+            className="bg-surface-2/80"
+          >
+            {settings.sound ? <Volume2 className="size-5" /> : <VolumeX className="size-5" />}
+          </IconButton>
+        </div>
 
-        {/* Платівка: більша за сцену, видно лише її край біля голки. */}
-        <div className="absolute top-[340px] left-1/2 aspect-square w-[max(150vw,620px)] -translate-x-1/2 lg:top-1/2 lg:left-[47%] lg:h-[142%] lg:w-auto lg:translate-x-0 lg:-translate-y-1/2">
+        {/* Табло: назва сторінки, а щойно платівка рушила — жанр під голкою */}
+        <div className="flex w-full min-w-0 flex-col max-lg:min-h-[168px] lg:flex-1">
+          <h1 className={cn("wheel-readout serif-title max-lg:pr-24", live && "hidden")} style={TITLE_FIT}>
+            {t("nav.wheel")}
+          </h1>
+          {/* Текст ставить place(), React його не чіпає. */}
+          <div
+            ref={readout}
+            aria-live={spinning ? "off" : "polite"}
+            className={cn(
+              "wheel-readout serif-title text-[var(--c)] max-lg:pr-24",
+              !live && "hidden",
+              outcome?.kind === "out" && "line-through decoration-2 opacity-60",
+            )}
+          />
+          {inGame && roster ? (
+            <p className="mt-3 text-[17px] text-fg-2">
+              {t("wheel.koLeft", { count: genres.length, total: roster.length })}
+            </p>
+          ) : null}
+          {!enough && all.length ? (
+            <p className="mt-3 text-[15px] text-warning">{t("wheel.customEmpty")}</p>
+          ) : null}
+          <div className="mt-4 flex min-h-12 flex-wrap items-center gap-2 lg:mt-7">
+            {won ? <WheelActions genre={won.genre} seed={won.seed} /> : null}
+            {(settings.eliminate && winner && roster) || (inGame && !spinning) ? (
+              <Button size="lg" variant="outline" onClick={reset}>
+                <RotateCcw className="size-4" /> {t("wheel.restart")}
+              </Button>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="relative aspect-square w-[min(92vw,430px)] shrink-0 lg:w-[min(56%,calc(100dvh-180px),660px)]">
           <div
             ref={discRef}
             onPointerDown={onGrab}
@@ -475,107 +530,22 @@ export function WheelView() {
           >
             <Disc genres={genres} hueOf={hueOf} leaving={leaving} vertical={needle === 0} />
           </div>
-        </div>
-
-        {/* Голка */}
-        <div
-          ref={pinRef}
-          className="pointer-events-none absolute top-[322px] left-1/2 z-10 h-12 w-[5px] -translate-x-1/2 origin-top rounded-full bg-accent shadow-[0_0_0_4px_var(--n-bg)] lg:top-1/2 lg:left-[calc(47%-26px)] lg:h-[5px] lg:w-[72px] lg:translate-x-0 lg:-translate-y-1/2 lg:origin-left"
-          aria-hidden
-        />
-
-        {/* Табло */}
-        <div className="absolute inset-x-0 top-0 z-10 flex h-[312px] flex-col px-4 pt-4 sm:px-6 lg:inset-y-0 lg:right-auto lg:h-auto lg:w-[44%]">
-          <div className="flex items-start justify-between gap-3">
-            <h1 className="serif-title text-[24px] leading-tight sm:text-[28px]">{t("nav.wheel")}</h1>
-            <div className="flex gap-1.5">
-              <IconButton
-                label={t("wheel.settings")}
-                onClick={() => setTuning(true)}
-                className="bg-surface-2/80"
-                disabled={spinning}
-              >
-                <SlidersHorizontal className="size-5" />
-              </IconButton>
-              <IconButton
-                label={settings.sound ? t("wheel.soundOff") : t("wheel.soundOn")}
-                onClick={() => update({ sound: !settings.sound })}
-                className="bg-surface-2/80"
-              >
-                {settings.sound ? <Volume2 className="size-5" /> : <VolumeX className="size-5" />}
-              </IconButton>
-            </div>
-          </div>
-
-          <div className="flex min-h-0 flex-1 flex-col justify-center lg:pb-10">
-            <p className="text-[15px] text-muted" aria-live="polite">
-              {spinning
-                ? t("wheel.spinning")
-                : outcome?.kind === "out"
-                  ? t("wheel.out")
-                  : won
-                    ? t("wheel.result")
-                    : settings.eliminate && roster
-                      ? t("wheel.koLeft", { count: genres.length, total: roster.length })
-                      : t("wheel.underNeedle")}
-            </p>
-            {/* Текст ставить place(), React його не чіпає. */}
-            <div
-              ref={readout}
-              className={cn(
-                "wheel-readout serif-title mt-1 text-[var(--c)]",
-                outcome?.kind === "out" && "line-through decoration-2 opacity-60",
-              )}
-            />
-            {won ? <About genre={won.genre} /> : null}
-            <div className="mt-4 flex flex-wrap items-center gap-2 lg:mt-6">
-              {won ? <WheelActions genre={won.genre} seed={won.seed} /> : null}
-              {settings.eliminate && winner && roster ? (
-                <Button size="lg" variant="outline" onClick={reset}>
-                  <RotateCcw className="size-4" /> {t("wheel.restart")}
-                </Button>
-              ) : (
-                <Button
-                  size="lg"
-                  variant={won ? "outline" : "accent"}
-                  className={cn(!won && "min-w-44")}
-                  disabled={!canSpin}
-                  onClick={() => spin()}
-                >
-                  {won ? <RotateCcw className="size-4" /> : null}
-                  {won ? t("wheel.spinAgain") : t("wheel.spin")}
-                </Button>
-              )}
-              {inGame && !spinning ? (
-                <Button variant="ghost" onClick={reset}>
-                  {t("wheel.restart")}
-                </Button>
-              ) : null}
-            </div>
-            {!enough && all.length ? (
-              <p className="mt-3 text-sm text-warning">{t("wheel.customEmpty")}</p>
-            ) : !won && !spinning ? (
-              <p className="mt-3 hidden text-[14px] text-subtle lg:block">{t("wheel.hintDrag")}</p>
-            ) : null}
-          </div>
-
-          {history.length > 1 && !spinning ? (
-            <p className="hidden pb-5 text-[14px] text-muted lg:block">
-              {t("wheel.before")}{" "}
-              {history.slice(won ? 1 : 0, 6).map((g, i) => (
-                <span key={g.id}>
-                  {i ? ", " : ""}
-                  <button
-                    type="button"
-                    onClick={() => setWinner({ genre: g, seed: Math.random().toString(36).slice(2, 10) })}
-                    className="text-fg-2 underline-offset-2 hover:text-fg hover:underline"
-                  >
-                    <GenreName name={g.name} />
-                  </button>
-                </span>
-              ))}
-            </p>
-          ) : null}
+          {/* Голка */}
+          <div
+            ref={pinRef}
+            className="pointer-events-none absolute -top-3 left-1/2 z-10 h-10 w-[7px] origin-top -translate-x-1/2 rounded-full bg-fg shadow-[0_0_0_4px_var(--n-bg)] lg:top-1/2 lg:-left-5 lg:h-[8px] lg:w-16 lg:origin-left lg:translate-x-0 lg:-translate-y-1/2"
+            aria-hidden
+          />
+          {/* Яблуко платівки — єдина кнопка: крутити */}
+          <button
+            type="button"
+            onClick={() => spin()}
+            disabled={!canSpin}
+            aria-label={t("wheel.spin")}
+            className="wheel-hub absolute top-1/2 left-1/2 flex size-[31%] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-accent text-[clamp(18px,5.2vw,30px)] font-bold text-on-accent outline-offset-4 lg:text-[clamp(22px,2.1vw,32px)]"
+          >
+            {spinning ? <OwlGlyph className="size-1/2" /> : t("wheel.spin")}
+          </button>
         </div>
         {outcome?.kind === "winner" ? <Confetti key={confettiKey} /> : null}
       </section>
@@ -679,28 +649,6 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** Що це за жанр — одним реченням з атласу, якщо він там описаний. */
-function About({ genre }: { genre: Genre }) {
-  const t = useT();
-  const { families, allSubgenres } = useAtlas();
-  const family = familyOf(genre, families);
-  const sub = allSubgenres.find((s) => s.slug === genre.slug);
-  const text = sub?.text ?? family?.tagline;
-  return (
-    <p className="mt-2 max-w-[46ch] text-[15px] text-pretty text-fg-2 max-lg:line-clamp-2 sm:text-[17px]">
-      {text ? `${text} ` : ""}
-      {family ? (
-        <Link
-          href={`/atlas/${(sub?.family ?? family).slug}${sub ? `#${sub.slug}` : ""}`}
-          className="font-semibold whitespace-nowrap text-fg underline underline-offset-4 hover:text-[var(--c)]"
-        >
-          {t("wheel.inAtlas")}
-        </Link>
-      ) : null}
-    </p>
-  );
-}
-
 /**
  * Платівка: чорний вініл з доріжками, кожен жанр — сектор із кольоровим краєм. Сектор під голкою
  * (data-on, ставить place()) заливається кольором повністю — видно, що саме зараз «грає».
@@ -727,8 +675,8 @@ function Disc({
     n === 1
       ? `M0 ${-r1} A${r1} ${r1} 0 1 1 -0.01 ${-r1} Z`
       : `M${point(a0, r0)} L${point(a0, r1)} A${r1} ${r1} 0 ${seg > 180 ? 1 : 0} 1 ${point(a1, r1)} L${point(a1, r0)} A${r0} ${r0} 0 ${seg > 180 ? 1 : 0} 0 ${point(a0, r0)} Z`;
-  const fontSize = n <= 8 ? 5.4 : n <= 14 ? 4.6 : n <= 24 ? 3.6 : n <= 40 ? 2.6 : 1.9;
-  const maxChars = Math.max(8, Math.round(100 / fontSize));
+  const fontSize = n <= 8 ? 6.6 : n <= 12 ? 5.8 : n <= 18 ? 4.6 : n <= 30 ? 3.4 : n <= 40 ? 2.6 : 1.9;
+  const maxChars = Math.max(8, Math.round(92 / fontSize));
   return (
     <svg viewBox="-101 -101 202 202" className="pointer-events-none size-full" aria-hidden>
       <circle r="100.6" fill="#050507" />
@@ -755,7 +703,7 @@ function Disc({
             {/* Підпис від краю до центра: біля голки його видно рівно (на телефоні — вздовж голки). */}
             <text
               transform={
-                vertical ? `rotate(${mid - 90}) translate(86 0)` : `rotate(${mid + 90}) translate(-86 0)`
+                vertical ? `rotate(${mid - 90}) translate(82 0)` : `rotate(${mid + 90}) translate(-82 0)`
               }
               textAnchor={vertical ? "end" : "start"}
               dominantBaseline="central"
@@ -772,9 +720,6 @@ function Disc({
       {[88, 81, 74, 67, 60, 53, 46, 39].map((r) => (
         <circle key={r} r={r} fill="none" stroke="#fff" strokeOpacity="0.05" strokeWidth="0.35" />
       ))}
-      <circle r="30" fill="var(--n-accent)" />
-      <circle r="28.4" fill="none" stroke="#000" strokeOpacity="0.25" strokeWidth="0.4" />
-      <circle r="2.2" fill="#050507" />
     </svg>
   );
 }
@@ -802,6 +747,9 @@ function useWheelContext(genre: Genre) {
 
 /** «Слухати» й «Зберегти» біля назви жанру, що випав. */
 function WheelActions({ genre, seed }: { genre: Genre; seed: string }) {
+  const { families, allSubgenres } = useAtlas();
+  const family = familyOf(genre, families);
+  const sub = allSubgenres.find((x) => x.slug === genre.slug);
   const genreLabel = useGenreName();
   const t = useT();
   const me = useMe().data;
@@ -832,6 +780,13 @@ function WheelActions({ genre, seed }: { genre: Genre; seed: string }) {
         >
           <ListMusic className="size-5" />
         </IconButton>
+      ) : null}
+      {family ? (
+        <Button size="lg" variant="ghost" asChild>
+          <Link href={`/atlas/${(sub?.family ?? family).slug}${sub ? `#${sub.slug}` : ""}`}>
+            {t("wheel.aboutGenre")}
+          </Link>
+        </Button>
       ) : null}
       <SavePlaylistDialog
         open={saving}

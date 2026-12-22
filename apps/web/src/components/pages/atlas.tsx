@@ -154,7 +154,6 @@ function Levels() {
 
 export function AtlasView() {
   const t = useT();
-  const { allSubgenres } = useAtlas();
   return (
     <div className="space-y-20 pb-10 sm:space-y-28">
       <div>
@@ -162,7 +161,7 @@ export function AtlasView() {
         <GenreMarquee />
       </div>
 
-      <Section id="families" title={t("atlas.familiesTitle")} sub={t("atlas.familiesText")}>
+      <Section id="families" title={t("atlas.familiesTitle")}>
         <FamilyGrid />
       </Section>
 
@@ -170,15 +169,11 @@ export function AtlasView() {
         <Lineage />
       </Section>
 
-      <Section
-        id="timeline"
-        title={t("atlas.timelineTitle")}
-        sub={t("atlas.timelineText", { count: allSubgenres.length })}
-      >
+      <Section id="timeline" title={t("atlas.timelineTitle")}>
         <Timeline />
       </Section>
 
-      <Section id="levels" title={t("atlas.levelsTitle")} sub={t("atlas.levelsText")}>
+      <Section id="levels" title={t("atlas.levelsTitle")}>
         <Levels />
       </Section>
 

@@ -1,51 +1,44 @@
 "use client";
 /**
- * «Топ 100» — стіна обкладинок: увесь чарт на одному екрані, і що вище місце, то більша платівка.
- * Наведення (або фокус) показує пісню в рядку над стіною, натискання вмикає чарт із цього місця.
- * Нижче — той самий чарт списком. Показуємо лише те, що справді слухали: без «добірок» замість місць.
+ * «Топ 100»: перше місце — на всю сцену в кольорі своєї обкладинки, поруч друге — п'яте, далі список.
+ * Показуємо лише те, що справді слухали: без «добірок» замість місць.
  */
 import { type ChartEntry, endpoints } from "@musicdb/contracts/client";
 import { formatDuration } from "@musicdb/i18n";
 import { useEndpoint } from "@musicdb/sdk/react";
-import { Play } from "lucide-react";
+import { Pause, Play } from "lucide-react";
 import Link from "next/link";
 import { type CSSProperties, useMemo, useState } from "react";
-import { ArtistLinks, Equalizer, LikeButton, PlayContextButton } from "@/components/music/common";
+import { ArtistLinks, Equalizer, LikeButton } from "@/components/music/common";
 import { useTrackMenu } from "@/components/music/track-actions";
-import { Button } from "@/components/ui/button";
 import { Cover } from "@/components/ui/cover";
-import { Segmented } from "@/components/ui/heading";
 import { ContextMenu } from "@/components/ui/menu";
 import { cn } from "@/lib/cn";
+import { useDominantColor } from "@/lib/color";
 import { useGenreName } from "@/lib/genre-name";
-import { useI18n, useT } from "@/lib/i18n";
+import { useT } from "@/lib/i18n";
 import { playerStore, usePlayer } from "@/player/store";
 
 const periods = ["day", "week", "month", "all"] as const;
-const chartSources = ["all", "catalog", "community"] as const;
 type Period = (typeof periods)[number];
 type Context = { type: "chart"; id: string; name: string };
 
 const score = (x: ChartEntry) => x.listeners || x.plays;
 /** Менше — це ще не чарт за період, а кілька випадкових прослуховувань. */
 const ENOUGH = 10;
-/** Стіна складається в рівний прямокутник саме зі ста обкладинок (див. slotOf). */
-const WALL = 100;
 
 export function TopView() {
   const t = useT();
   const genreLabel = useGenreName();
   const [picked, setPicked] = useState<Period | null>(null);
-  const [source, setSource] = useState<(typeof chartSources)[number]>("all");
   const [genre, setGenre] = useState("");
-  const [focus, setFocus] = useState<string | null>(null);
 
   const genres = useEndpoint(endpoints.genres.list);
   const topGenres = useMemo(
     () => [...(genres.data?.items ?? [])].sort((a, b) => b.trackCount - a.trackCount).slice(0, 40),
     [genres.data],
   );
-  const filters = { limit: 100, ...(source !== "all" ? { source } : {}), ...(genre ? { genre } : {}) };
+  const filters = { limit: 100, ...(genre ? { genre } : {}) };
   // Доки користувач не обрав період, показуємо тиждень, а якщо за тиждень тихо — увесь час.
   const week = useEndpoint(endpoints.discover.charts, { query: { ...filters, period: "week" } });
   const weekHeard = (week.data?.items ?? []).filter((x) => score(x) > 0).length;
@@ -57,259 +50,212 @@ export function TopView() {
   const genreInfo = topGenres.find((g) => g.slug === genre);
   const context: Context = {
     type: "chart",
-    id: `${period}-${source}-${genre || "all"}`,
+    id: `${period}-${genre || "all"}`,
     name: [t("nav.top"), t(`top.${period}`), genreInfo ? genreLabel(genreInfo.name) : ""]
       .filter(Boolean)
       .join(", "),
   };
   const play = (i: number) => playerStore.getState().playContext(tracks, i, context);
-  const shown = tracks.find((x) => x.id === focus) ?? tracks[0];
+  const leader = tracks[0];
+  const color = useStageColor(tracks);
 
   return (
     <div className="pb-10">
-      <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 pt-4 sm:px-6">
-        <h1 className="serif-title text-[32px] leading-[1.1] sm:text-[40px]">{t("nav.top")}</h1>
-        <div className="flex flex-wrap items-center gap-2">
-          <Segmented
-            value={period}
-            onChange={setPicked}
-            options={periods.map((p) => ({ value: p, label: t(`top.${p}`) }))}
-          />
-          <select
-            value={genre}
-            onChange={(e) => setGenre(e.target.value)}
-            aria-label={t("catalog.genres")}
-            className="h-10 max-w-44 rounded-full border border-line bg-surface-2/70 px-3 text-sm outline-none focus:border-accent"
-          >
-            <option value="">{t("top.allGenres")}</option>
-            {topGenres.map((g) => (
-              <option key={g.id} value={g.slug}>
-                {genreLabel(g.name)}
-              </option>
-            ))}
-          </select>
-          <select
-            value={source}
-            onChange={(e) => setSource(e.target.value as typeof source)}
-            aria-label={t("top.whose")}
-            className="h-10 rounded-full border border-line bg-surface-2/70 px-3 text-sm outline-none focus:border-accent"
-          >
-            {chartSources.map((x) => (
-              <option key={x} value={x}>
-                {t(x === "all" ? "top.fromAll" : x === "catalog" ? "top.fromCatalog" : "top.fromCommunity")}
-              </option>
-            ))}
-          </select>
+      <section
+        className="chart-stage px-4 pt-4 pb-6 text-white sm:px-6 sm:pb-9"
+        style={{ "--cover": color } as CSSProperties}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <h1 className="serif-title text-[32px] leading-[1.1] sm:text-[40px]">{t("nav.top")}</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex rounded-full bg-black/25 p-1" role="tablist">
+              {periods.map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  role="tab"
+                  aria-selected={period === p}
+                  onClick={() => setPicked(p)}
+                  className={cn(
+                    "h-9 rounded-full px-3 text-[14px] font-semibold transition-colors sm:px-4",
+                    period === p ? "bg-white text-black" : "text-white/85 hover:text-white",
+                  )}
+                >
+                  {t(`top.${p}`)}
+                </button>
+              ))}
+            </div>
+            <select
+              value={genre}
+              onChange={(e) => setGenre(e.target.value)}
+              aria-label={t("catalog.genres")}
+              className="h-11 max-w-48 rounded-full bg-black/25 px-4 text-[14px] font-semibold outline-offset-2 [&>option]:text-black"
+            >
+              <option value="">{t("top.allGenres")}</option>
+              {topGenres.map((g) => (
+                <option key={g.id} value={g.slug}>
+                  {genreLabel(g.name)}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
-      </header>
 
-      {loading ? (
-        <div className="skeleton mx-4 mt-32 aspect-[20/8] rounded-2xl sm:mx-6" />
-      ) : !shown ? (
-        <div className="px-6 py-20 text-center">
-          <p className="serif-title text-2xl">
-            {t(genre || source !== "all" ? "top.emptyFilter" : "top.empty")}
-          </p>
-          <p className="mx-auto mt-2 max-w-md text-[15px] text-muted">{t("top.emptyHint")}</p>
-          {period !== "all" ? (
-            <Button className="mt-5" onClick={() => setPicked("all")}>
-              {t("top.showAll")}
-            </Button>
-          ) : null}
-        </div>
-      ) : (
-        <>
-          <Spotlight track={shown} context={context} tracks={tracks} onPlay={() => play(shown.rank - 1)} />
-          <Wall tracks={tracks} context={context} onFocus={setFocus} onPlay={play} />
-          <section className="mt-10 px-2 sm:px-4">
-            <h2 className="serif-title mb-3 px-2 text-[24px]">{t("top.asList")}</h2>
-            <ol className="gap-x-6 @container xl:columns-2">
-              {tracks.map((x, i) => (
-                <TopRow key={x.id} track={x} onPlay={() => play(i)} context={context} />
+        {loading ? (
+          <div className="h-[420px]" />
+        ) : !leader ? (
+          <div className="flex min-h-[320px] flex-col items-start justify-end">
+            <p className="serif-title text-[34px] leading-tight sm:text-[52px]">
+              {t(genre ? "top.emptyFilter" : "top.empty")}
+            </p>
+            {period !== "all" ? (
+              <button
+                type="button"
+                onClick={() => setPicked("all")}
+                className="mt-5 h-12 rounded-full bg-white px-6 text-[15px] font-semibold text-black active:scale-[0.97]"
+              >
+                {t("top.showAll")}
+              </button>
+            ) : null}
+          </div>
+        ) : (
+          <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-7 lg:mt-9 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-center">
+            <Leader track={leader} tracks={tracks} context={context} />
+            <ol className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1">
+              {tracks.slice(1, 5).map((x, i) => (
+                <Runner key={x.id} track={x} context={context} onPlay={() => play(i + 1)} />
               ))}
             </ol>
-          </section>
-        </>
-      )}
+          </div>
+        )}
+      </section>
+
+      {tracks.length > 5 ? (
+        <ol className="mt-4 px-2 sm:px-4">
+          {tracks.slice(5).map((x, i) => (
+            <TopRow key={x.id} track={x} onPlay={() => play(i + 5)} context={context} />
+          ))}
+        </ol>
+      ) : null}
     </div>
   );
 }
 
-/** Рядок над стіною: величезне місце й пісня, на яку зараз дивляться. */
-function Spotlight({
-  track,
-  tracks,
-  context,
-  onPlay,
-}: {
-  track: ChartEntry;
-  tracks: ChartEntry[];
-  context: Context;
-  onPlay: () => void;
-}) {
-  const t = useT();
-  const current = useCurrent(track.id, context);
-  return (
-    <div className="flex h-[116px] items-center gap-4 px-4 sm:h-[132px] sm:gap-6 sm:px-6">
-      <span className="stat-num shrink-0 text-[84px] leading-none sm:text-[120px]">{track.rank}</span>
-      <div className="min-w-0 flex-1">
-        <Link
-          href={`/track/${track.id}`}
-          className={cn(
-            "serif-title line-clamp-2 text-[20px] leading-[1.15] hover:underline sm:line-clamp-1 sm:text-[32px]",
-            current && "text-accent",
-          )}
-        >
-          {track.title}
-        </Link>
-        <ArtistLinks
-          artists={track.artists}
-          className="block truncate text-[15px] text-fg-2 sm:text-[17px]"
-        />
-        <div className="mt-1 flex items-center gap-3 text-[14px] text-muted">
-          <span>{t("top.listeners", { count: score(track) })}</span>
-          <Movement track={track} />
-        </div>
-      </div>
-      <span className="shrink-0 max-sm:hidden">
-        <LikeButton track={track} />
-      </span>
-      {track.rank === 1 ? (
-        <PlayContextButton tracks={tracks} context={context} size="md" className="shrink-0" />
-      ) : (
-        <button
-          type="button"
-          onClick={onPlay}
-          aria-label={`${t("common.play")} ${track.title}`}
-          className="accent-grad flex size-12 shrink-0 items-center justify-center rounded-full active:scale-[0.96]"
-        >
-          <Play className="size-5 translate-x-[1px]" fill="currentColor" strokeWidth={0} />
-        </button>
-      )}
-    </div>
-  );
+/** Насиченість кольору «rgb(r, g, b)»: 0 — сірий. */
+function saturation(color: string) {
+  const [r = 0, g = 0, b = 0] = color.match(/\d+/g)?.map(Number) ?? [];
+  const max = Math.max(r, g, b);
+  return max < 28 ? 0 : (max - Math.min(r, g, b)) / max;
 }
 
 /**
- * Розмір плитки за місцем. Широкий екран — 20 стовпчиків: 1-ше місце 6×6, 2–3-тє 3×3, 4–6-те 2×2, решта 1×1;
- * разом 160 клітинок — рівно 8 рядів. Телефон — 5 стовпчиків: перша 4×4, поруч чотири, далі до 20-го місця.
+ * Колір сцени — з обкладинки лідера; якщо вона чорно-біла, з найближчої кольорової серед перших п'яти,
+ * інакше сцена зливалася б із тлом сайту.
  */
-function slotOf(i: number) {
-  if (i === 0) return "col-span-4 row-span-4 sm:col-span-6 sm:row-span-6";
-  if (i < 3) return "sm:col-span-3 sm:row-span-3";
-  if (i < 6) return "sm:col-span-2 sm:row-span-2";
-  return i >= 20 ? "max-sm:hidden" : "";
+function useStageColor(tracks: ChartEntry[]) {
+  const at = (i: number) => [tracks[i]?.release?.coverUrl, tracks[i]?.id ?? "top"] as const;
+  const colors = [
+    useDominantColor(...at(0)),
+    useDominantColor(...at(1)),
+    useDominantColor(...at(2)),
+    useDominantColor(...at(3)),
+    useDominantColor(...at(4)),
+  ];
+  return colors.find((c) => saturation(c) > 0.35) ?? "rgb(150, 84, 22)";
 }
-const PLACE: Record<number, string> = {
-  1: "sm:col-start-7 sm:row-start-1",
-  2: "sm:col-start-7 sm:row-start-4",
-  3: "sm:col-start-10 sm:row-start-1",
-  4: "sm:col-start-10 sm:row-start-3",
-  5: "sm:col-start-10 sm:row-start-5",
-};
 
-function Wall({
-  tracks,
-  context,
-  onFocus,
-  onPlay,
-}: {
-  tracks: ChartEntry[];
-  context: Context;
-  onFocus: (id: string | null) => void;
-  onPlay: (i: number) => void;
-}) {
-  const full = tracks.length >= WALL;
+/** Перше місце: велика обкладинка й назва, кнопка вмикає весь чарт. */
+function Leader({ track, tracks, context }: { track: ChartEntry; tracks: ChartEntry[]; context: Context }) {
+  const t = useT();
+  const active = usePlayer((s) => s.context?.type === context.type && s.context?.id === context.id);
+  const playing = usePlayer((s) => s.status === "playing" || s.status === "loading") && active;
   return (
-    <div className="px-4 sm:px-6" onPointerLeave={() => onFocus(null)}>
-      <div
-        className={cn(
-          "grid grid-flow-row gap-[3px]",
-          full
-            ? "grid-cols-5 sm:grid-cols-[repeat(20,minmax(0,1fr))]"
-            : "grid-cols-4 sm:grid-cols-[repeat(auto-fill,minmax(104px,1fr))]",
-        )}
-      >
-        {tracks.slice(0, WALL).map((x, i) => (
-          <WallTile
-            key={x.id}
-            track={x}
-            context={context}
-            size={full ? (i === 0 ? 480 : i < 6 ? 200 : 100) : i === 0 ? 320 : 160}
-            className={cn(
-              full ? cn(slotOf(i), PLACE[i]) : i === 0 && tracks.length > 6 && "col-span-2 row-span-2",
-            )}
-            onFocus={() => onFocus(x.id)}
-            onPlay={() => onPlay(i)}
-          />
-        ))}
+    <div className="flex min-w-0 flex-col gap-5 sm:flex-row sm:items-end sm:gap-7">
+      <Link href={`/track/${track.id}`} className="shrink-0" tabIndex={-1} aria-hidden>
+        <Cover
+          src={track.release?.coverUrl}
+          alt=""
+          size={600}
+          seed={track.id}
+          rounded="lg"
+          priority
+          className="w-full shadow-[0_30px_60px_-24px_rgb(0_0_0/0.75)] sm:w-[260px] xl:w-[320px]"
+        />
+      </Link>
+      <div className="min-w-0">
+        <span className="serif-title block text-[88px] leading-[0.8] sm:text-[120px]">1</span>
+        <Link
+          href={`/track/${track.id}`}
+          className="serif-title mt-4 line-clamp-3 pb-1 text-[34px] leading-[1.05] text-balance hover:underline sm:text-[44px]"
+        >
+          {track.title}
+        </Link>
+        <ArtistLinks artists={track.artists} className="mt-1 block truncate text-[17px] text-white/85" />
+        <button
+          type="button"
+          onClick={() =>
+            active
+              ? playerStore.getState().togglePlay()
+              : playerStore.getState().playContext(tracks, 0, context)
+          }
+          className="mt-5 inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-[15px] font-semibold text-black transition-transform active:scale-[0.97]"
+        >
+          {playing ? (
+            <Pause className="size-4" fill="currentColor" />
+          ) : (
+            <Play className="size-4" fill="currentColor" />
+          )}
+          {playing ? t("common.pause") : t("top.playChart")}
+        </button>
       </div>
     </div>
   );
 }
 
-function WallTile({
-  track,
-  context,
-  size,
-  className,
-  onFocus,
-  onPlay,
-}: {
-  track: ChartEntry;
-  context: Context;
-  size: number;
-  className?: string | undefined;
-  onFocus: () => void;
-  onPlay: () => void;
-}) {
+/** Друге — п'яте місця на сцені. */
+function Runner({ track, context, onPlay }: { track: ChartEntry; context: Context; onPlay: () => void }) {
   const t = useT();
   const current = useCurrent(track.id, context);
   const playing = usePlayer((s) => s.status === "playing");
-  const big = size >= 200;
   return (
-    <button
-      type="button"
-      onPointerEnter={(e) => e.pointerType === "mouse" && onFocus()}
-      onFocus={onFocus}
-      onClick={() => {
-        onFocus();
-        onPlay();
-      }}
-      aria-label={`${track.rank}. ${track.title} — ${track.artists.map((a) => a.name).join(", ")}. ${t("common.play")}`}
-      className={cn(
-        "group relative aspect-square min-w-0 overflow-hidden rounded-[3px] outline-offset-[-3px]",
-        className,
-      )}
-    >
-      <Cover
-        src={track.release?.coverUrl}
-        alt=""
-        size={size}
-        seed={track.id}
-        rounded="none"
-        className="size-full transition-[filter] duration-150 group-hover:brightness-110"
-      />
-      <span className="pointer-events-none absolute inset-0 group-hover:shadow-[inset_0_0_0_3px_var(--n-accent)] group-focus-visible:shadow-[inset_0_0_0_3px_var(--n-accent)]" />
-      {current ? (
-        <span className="absolute inset-0 flex items-center justify-center bg-black/60">
-          {playing ? (
+    <li className="group relative flex items-center gap-4 rounded-xl p-2 transition-colors hover:bg-white/10">
+      <span className="serif-title w-10 shrink-0 text-center text-[40px] leading-none">{track.rank}</span>
+      <button
+        type="button"
+        onClick={onPlay}
+        className="relative shrink-0 after:absolute after:inset-0"
+        aria-label={`${t("common.play")} ${track.title}`}
+      >
+        <Cover
+          src={track.release?.coverUrl}
+          alt=""
+          size={160}
+          seed={track.id}
+          className="w-[72px] sm:w-[84px]"
+        />
+        <span
+          className={cn(
+            "absolute inset-0 flex items-center justify-center rounded-md bg-black/50 opacity-0 group-hover:opacity-100",
+            current && "opacity-100",
+          )}
+        >
+          {current && playing ? (
             <Equalizer />
           ) : (
-            <Play className="size-5 text-white" fill="currentColor" strokeWidth={0} />
+            <Play className="size-6" fill="currentColor" strokeWidth={0} />
           )}
         </span>
-      ) : null}
-      {big ? (
-        <span
-          className="stat-num absolute bottom-0 left-0 bg-bg/85 px-2 leading-[1.15] text-fg"
-          style={{ fontSize: size >= 320 ? 44 : 20 } as CSSProperties}
-          aria-hidden
+      </button>
+      <span className="min-w-0 flex-1">
+        <Link
+          href={`/track/${track.id}`}
+          className="block truncate text-[17px] font-semibold hover:underline sm:text-[19px]"
         >
-          {track.rank}
-        </span>
-      ) : null}
-    </button>
+          {track.title}
+        </Link>
+        <ArtistLinks artists={track.artists} className="block truncate text-[15px] text-white/80" />
+      </span>
+    </li>
   );
 }
 
@@ -341,17 +287,17 @@ function Movement({ track }: { track: ChartEntry }) {
 }
 
 function TopRow({ track, onPlay, context }: { track: ChartEntry; onPlay: () => void; context: Context }) {
-  const { t } = useI18n();
+  const t = useT();
   const current = useCurrent(track.id, context);
   const playing = usePlayer((s) => s.status === "playing");
   const menu = useTrackMenu(track);
   return (
     <ContextMenu items={menu}>
       <li
-        className="group grid break-inside-avoid grid-cols-[40px_44px_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-surface-2/70"
+        className="group grid grid-cols-[44px_56px_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 py-2 hover:bg-surface-2/70 sm:gap-4 lg:grid-cols-[56px_56px_minmax(0,1.3fr)_minmax(0,1fr)_auto]"
         onDoubleClick={onPlay}
       >
-        <span className="text-right font-serif text-[20px] font-semibold text-fg-2 tabular-nums">
+        <span className="flex justify-center font-serif text-[26px] leading-none font-semibold tabular-nums">
           {current && playing ? <Equalizer /> : track.rank}
         </span>
         <button
@@ -360,25 +306,37 @@ function TopRow({ track, onPlay, context }: { track: ChartEntry; onPlay: () => v
           className="relative"
           aria-label={`${t("common.play")} ${track.title}`}
         >
-          <Cover src={track.release?.coverUrl} alt="" size={48} seed={track.id} className="w-11" />
+          <Cover src={track.release?.coverUrl} alt="" size={120} seed={track.id} className="w-14" />
           <span className="absolute inset-0 hidden items-center justify-center rounded-md bg-black/50 group-hover:flex">
-            <Play className="size-4 text-white" fill="currentColor" strokeWidth={0} />
+            <Play className="size-5 text-white" fill="currentColor" strokeWidth={0} />
           </span>
         </button>
         <div className="min-w-0">
           <Link
             href={`/track/${track.id}`}
-            className={cn("block truncate text-[15px] font-medium hover:underline", current && "text-accent")}
+            className={cn(
+              "block truncate text-[16px] font-semibold hover:underline",
+              current && "text-accent",
+            )}
           >
             {track.title}
           </Link>
-          <ArtistLinks artists={track.artists} className="block truncate text-[13.5px] text-muted" />
+          <ArtistLinks artists={track.artists} className="block truncate text-[14.5px] text-muted" />
         </div>
-        <div className="flex items-center gap-3 text-[13.5px] text-muted">
+        {track.release ? (
+          <Link
+            href={`/album/${track.release.id}`}
+            className="hidden truncate text-[14.5px] text-muted hover:text-fg hover:underline lg:block"
+          >
+            {track.release.title}
+          </Link>
+        ) : (
+          <span className="hidden lg:block" />
+        )}
+        <div className="flex items-center gap-3 text-[14px] text-muted">
           <Movement track={track} />
-          <span className="hidden tabular-nums sm:inline">{t("top.listeners", { count: score(track) })}</span>
           <LikeButton track={track} size="sm" />
-          <span className="hidden w-10 text-right tabular-nums md:inline">
+          <span className="hidden w-11 text-right tabular-nums sm:inline">
             {formatDuration(track.durationMs)}
           </span>
         </div>

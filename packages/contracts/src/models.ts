@@ -472,6 +472,8 @@ export type ChartEntry = z.infer<typeof ChartEntry>;
 
 export const Timeline = z
   .object({
+    /** Усі пісні відбору, разом із тими, чия дата невідома й на шкалу не потрапила. */
+    total: z.number().int(),
     decades: z.array(
       z.object({
         decade: z.number().int(),

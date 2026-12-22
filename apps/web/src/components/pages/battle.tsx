@@ -2,20 +2,22 @@
 /**
  * Батл рояль: турнір пісень на вибування (4…1024) з жанру або плейлиста — свого чи спільноти.
  *
- * Сторінка — це вже перша пара: дві обкладинки лоб у лоб. Натиснули кращу — турнір почався, без вікон і
- * налаштувань. Під парою видно всіх учасників; арену (жанр) і розмір можна змінити тут же.
+ * Порядок простий: обрали, що грає, і скільки пісень — побачили сітку турніру — «Почати». Далі пари одна за
+ * одною на весь екран (battle-tournament.tsx), та сама сітка показує, хто пройшов, і в кінці — переможець.
  */
 import { endpoints, type Genre, type Playlist, type Track } from "@musicdb/contracts/client";
 import { useEndpoint, useLibrary, useMe } from "@musicdb/sdk/react";
-import { placeholderGradient } from "@musicdb/tokens";
-import { Crown, Pause, Play, Shuffle, Swords } from "lucide-react";
+import { ChevronDown, Crown, Shuffle, Swords } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import type { Family } from "@/atlas/data";
 import { useAtlas } from "@/atlas/hooks";
 import { familyGenres } from "@/atlas/play";
+import { FamilyTile } from "@/components/atlas/family-tile";
 import { Button } from "@/components/ui/button";
 import { confirm } from "@/components/ui/confirm";
 import { Cover } from "@/components/ui/cover";
+import { Dialog } from "@/components/ui/dialog";
 import { api } from "@/lib/api";
 import {
   type BattleWinner,
@@ -24,11 +26,9 @@ import {
   type SavedBattle,
   saveBattle,
 } from "@/lib/battle-storage";
-import { cn } from "@/lib/cn";
 import { useGenreName } from "@/lib/genre-name";
 import { useT } from "@/lib/i18n";
-import { sized } from "@/lib/image";
-import { playerStore, usePlayer } from "@/player/store";
+import { BRACKET_MAX, Bracket } from "./battle-bracket";
 import { Tournament } from "./battle-tournament";
 
 export const BATTLE_SIZES = [4, 8, 16, 32, 64, 128, 256, 512, 1024];
@@ -120,7 +120,8 @@ async function drawLots(pool: Pool, size: number): Promise<Track[]> {
   const rest: Track[] = [];
   for (const x of list) {
     const artist = x.artists[0]?.id ?? x.id;
-    (seen.has(artist) ? rest : first).push(x);
+    // Вступи, діалоги й заставки коротші за хвилину — лише коли більше нічого немає.
+    (seen.has(artist) || x.durationMs < 60_000 ? rest : first).push(x);
     seen.add(artist);
   }
   return [...first, ...rest].slice(0, size);
@@ -145,19 +146,22 @@ export function BattleView() {
     () => ({ key: "all", title: t("battle.anyGenre"), count: 1024, load: anyTracks }),
     [t],
   );
-  const arenas = useMemo<Pool[]>(
+  const arenas = useMemo<{ family: Family; pool: Pool }[]>(
     () =>
       families
         .map((family) => {
           const list = familyGenres(family, battleGenres).slice(0, 4);
           return {
-            key: family.slug,
-            title: family.name,
-            count: list.reduce((n, g) => n + g.trackCount, 0),
-            load: (size: number) => familyTracks(list, size),
+            family,
+            pool: {
+              key: family.slug,
+              title: family.name,
+              count: list.reduce((n, g) => n + g.trackCount, 0),
+              load: (size: number) => familyTracks(list, size),
+            },
           };
         })
-        .filter((x) => x.count >= 4),
+        .filter((x) => x.pool.count >= 4),
     [families, battleGenres],
   );
   const own = (library?.playlists ?? []).filter((p) => p.owner.id === me?.id && p.trackCount >= 4);
@@ -202,9 +206,10 @@ export function BattleView() {
     };
   }, [pool, actual, round]);
 
+  const [choosing, setChoosing] = useState(false);
   const choosePool = (p: Pool) => {
     setPool(p);
-    document.getElementById("duel")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    setChoosing(false);
   };
   const playlistPool = (p: Playlist): Pool => ({
     key: `playlist-${p.id}`,
@@ -212,36 +217,77 @@ export function BattleView() {
     count: p.trackCount,
     load: async () => playlistTracks(p.id),
   });
-  const begin = (choices: (0 | 1)[]) =>
-    lineup && setGame({ tracks: lineup, title: pool.title, choices, pool });
-
-  const isArena = pool.key === "all" || arenas.some((a) => a.key === pool.key);
-  const exactGenre = battleGenres.find((g) => `genre-${g.id}` === pool.key);
 
   return (
     <div className="pb-10">
-      <h1 className="sr-only">{t("nav.battle")}</h1>
-      <Duel
-        pair={lineup ? [lineup[0]!, lineup[1]!] : null}
-        failed={failed}
-        title={pool.title}
-        size={actual}
-        onPick={(side) => begin([side])}
-        onReroll={() => setRound((n) => n + 1)}
-      />
+      <section className="relative isolate overflow-hidden bg-[#0b0b10] px-4 pt-5 pb-7 text-white sm:px-6">
+        <div className="absolute inset-0 -z-10 bg-[radial-gradient(60%_70%_at_50%_55%,color-mix(in_oklab,var(--n-accent)_26%,transparent),transparent)]" />
+        <div className="flex flex-col items-center text-center">
+          <h1 className="serif-title text-[42px] leading-none sm:text-[64px]">{t("nav.battle")}</h1>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => setChoosing(true)}
+              className="inline-flex h-12 max-w-[70vw] items-center gap-2 rounded-full bg-white/12 px-5 text-[16px] font-semibold transition-colors hover:bg-white/20"
+            >
+              <span className="truncate first-letter:uppercase">{pool.title}</span>
+              <ChevronDown className="size-4 shrink-0" />
+            </button>
+            <select
+              value={actual}
+              onChange={(e) => setSize(Number(e.target.value))}
+              aria-label={t("battle.howMany")}
+              className="h-12 rounded-full bg-white/12 px-4 text-[16px] font-semibold outline-offset-2 hover:bg-white/20 [&>option]:text-black"
+            >
+              {sizes.map((n) => (
+                <option key={n} value={n}>
+                  {t("release.songs", { count: n })}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => setRound((n) => n + 1)}
+              aria-label={t("battle.reroll")}
+              title={t("battle.reroll")}
+              className="flex size-12 items-center justify-center rounded-full bg-white/12 transition-[background-color,scale] hover:bg-white/20 active:scale-[0.95]"
+            >
+              <Shuffle className="size-5" />
+            </button>
+          </div>
+        </div>
+
+        <div className="mx-auto mt-7 max-w-[1180px]">
+          <Bracket tracks={lineup} size={actual}>
+            <button
+              type="button"
+              disabled={!lineup}
+              onClick={() => lineup && setGame({ tracks: lineup, title: pool.title, choices: [], pool })}
+              className="flex size-[92px] flex-col items-center justify-center rounded-full bg-accent text-[18px] font-bold text-on-accent shadow-[0_0_0_7px_#0b0b10,0_16px_40px_rgb(0_0_0/0.6)] transition-transform outline-offset-8 active:scale-[0.95] disabled:opacity-60 sm:size-[148px] sm:text-[24px]"
+            >
+              <Crown className="mb-1 size-6 sm:size-9" fill="currentColor" />
+              {t("battle.genreStart")}
+            </button>
+          </Bracket>
+        </div>
+        {failed ? (
+          <p className="mt-4 text-center text-[15px]">{t("battle.notEnough")}</p>
+        ) : actual > BRACKET_MAX ? (
+          <p className="mt-4 text-center text-[15px] text-white/75">
+            {t("battle.andMore", { count: actual - BRACKET_MAX })}
+          </p>
+        ) : null}
+      </section>
 
       {saved ? (
         <section className="mx-4 mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-accent-soft p-4 sm:mx-6">
-          <div className="min-w-[200px] flex-1">
-            <strong className="block text-[16px] font-semibold">{t("battle.resumeTitle")}</strong>
-            <span className="text-[14.5px] text-fg-2">
-              {t("battle.resumeText", {
-                title: saved.title,
-                x: saved.choices.length,
-                n: saved.initial.length - 1,
-              })}
-            </span>
-          </div>
+          <strong className="min-w-[200px] flex-1 text-[16px] font-semibold">
+            {t("battle.resumeText", {
+              title: saved.title,
+              x: saved.choices.length,
+              n: saved.initial.length - 1,
+            })}
+          </strong>
           <div className="flex gap-2">
             <Button
               variant="ghost"
@@ -268,75 +314,6 @@ export function BattleView() {
           </div>
         </section>
       ) : null}
-
-      <section className="grid gap-x-10 gap-y-7 px-4 pt-7 sm:px-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-        <div className="min-w-0 space-y-6">
-          <div>
-            <h2 className="serif-title mb-3 text-[22px]">{t("battle.arena")}</h2>
-            <div className="flex flex-wrap gap-1.5">
-              {[anywhere, ...arenas].map((a) => (
-                <ArenaButton key={a.key} on={pool.key === a.key} onClick={() => choosePool(a)}>
-                  {a.title}
-                </ArenaButton>
-              ))}
-              <select
-                value={exactGenre?.id ?? ""}
-                onChange={(e) => {
-                  const g = battleGenres.find((x) => x.id === e.target.value);
-                  if (g)
-                    choosePool({
-                      key: `genre-${g.id}`,
-                      title: genreLabel(g.name),
-                      count: g.trackCount,
-                      load: (n) => genreTracks(g, n),
-                    });
-                }}
-                aria-label={t("battle.narrow")}
-                className={cn(
-                  "h-10 max-w-52 rounded-full border bg-transparent px-3.5 text-[14.5px] font-medium outline-none focus-visible:border-accent",
-                  exactGenre ? "border-accent text-accent" : "border-line text-fg-2",
-                )}
-              >
-                <option value="">{t("battle.narrow")}</option>
-                {battleGenres.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {genreLabel(g.name)} ({g.trackCount})
-                  </option>
-                ))}
-              </select>
-              {!isArena && !exactGenre ? (
-                <ArenaButton on onClick={() => choosePool(anywhere)}>
-                  {pool.title}
-                </ArenaButton>
-              ) : null}
-            </div>
-          </div>
-          <div>
-            <h2 className="serif-title mb-3 text-[22px]">{t("battle.howMany")}</h2>
-            <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t("battle.howMany")}>
-              {sizes.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  role="radio"
-                  aria-checked={actual === s}
-                  onClick={() => setSize(s)}
-                  className={cn(
-                    "cond h-11 min-w-12 rounded-lg px-3 text-[20px] transition-colors",
-                    actual === s ? "bg-accent text-on-accent" : "bg-surface-2 text-fg-2 hover:bg-surface-3",
-                  )}
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
-            <p className="mt-2.5 text-[14.5px] text-muted">
-              {t("battle.choicesAhead", { count: actual - 1 })}
-            </p>
-          </div>
-        </div>
-        <Lineup tracks={lineup} size={actual} />
-      </section>
 
       {winners.length ? (
         <PlaylistSection title={t("battle.winnersTitle")}>
@@ -367,30 +344,65 @@ export function BattleView() {
         </PlaylistSection>
       ) : null}
 
-      <PlaylistSection title={t("battle.ownHeading")}>
-        {!me ? (
-          <div className="flex flex-wrap items-center gap-4">
-            <p className="text-[15px] text-muted">{t("battle.ownLogin")}</p>
-            <Button variant="outline" size="sm" asChild>
-              <Link href="/login?next=/battle">{t("common.signIn")}</Link>
-            </Button>
-          </div>
-        ) : own.length === 0 ? (
-          <p className="text-[15px] text-muted">{t("battle.ownEmpty")}</p>
-        ) : (
-          <PlaylistGrid playlists={own} onPick={(p) => choosePool(playlistPool(p))} />
-        )}
-      </PlaylistSection>
-
-      {community.data?.items.length ? (
-        <PlaylistSection title={t("battle.publicHeading")}>
-          <PlaylistGrid
-            playlists={community.data.items}
-            onPick={(p) => choosePool(playlistPool(p))}
-            showOwner
-          />
-        </PlaylistSection>
-      ) : null}
+      <Dialog
+        open={choosing}
+        onOpenChange={setChoosing}
+        title={t("battle.whatPlays")}
+        className="max-w-[860px]"
+      >
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <button
+            type="button"
+            onClick={() => choosePool(anywhere)}
+            className="accent-grad flex aspect-[16/10] items-end rounded-2xl p-3.5 text-left transition-transform active:scale-[0.98]"
+          >
+            <span className="serif-title text-[18px] leading-tight">{anywhere.title}</span>
+          </button>
+          {arenas.map(({ family, pool: p }) => (
+            <FamilyTile key={family.slug} family={family} onClick={() => choosePool(p)} />
+          ))}
+        </div>
+        <label className="mt-5 block">
+          <span className="sr-only">{t("battle.narrow")}</span>
+          <select
+            value=""
+            onChange={(e) => {
+              const g = battleGenres.find((x) => x.id === e.target.value);
+              if (g)
+                choosePool({
+                  key: `genre-${g.id}`,
+                  title: genreLabel(g.name),
+                  count: g.trackCount,
+                  load: (n) => genreTracks(g, n),
+                });
+            }}
+            className="h-12 w-full rounded-full border border-line bg-surface-3 px-5 text-[15px] font-medium outline-none focus-visible:border-accent"
+          >
+            <option value="">{t("battle.narrow")}</option>
+            {battleGenres.map((g) => (
+              <option key={g.id} value={g.id}>
+                {genreLabel(g.name)}
+              </option>
+            ))}
+          </select>
+        </label>
+        {own.length ? (
+          <>
+            <h3 className="serif-title mt-7 mb-3 text-[20px]">{t("battle.ownHeading")}</h3>
+            <PlaylistGrid playlists={own} onPick={(p) => choosePool(playlistPool(p))} />
+          </>
+        ) : null}
+        {community.data?.items.length ? (
+          <>
+            <h3 className="serif-title mt-7 mb-3 text-[20px]">{t("battle.publicHeading")}</h3>
+            <PlaylistGrid
+              playlists={community.data.items}
+              onPick={(p) => choosePool(playlistPool(p))}
+              showOwner
+            />
+          </>
+        ) : null}
+      </Dialog>
 
       {game ? (
         <Tournament
@@ -408,191 +420,6 @@ export function BattleView() {
             setRound((n) => n + 1);
           }}
         />
-      ) : null}
-    </div>
-  );
-}
-
-/** Перша пара турніру: дві половини сцени, розрізані навскоси. Уся половина — кнопка «ця краща». */
-function Duel({
-  pair,
-  failed,
-  title,
-  size,
-  onPick,
-  onReroll,
-}: {
-  pair: [Track, Track] | null;
-  failed: boolean;
-  title: string;
-  size: number;
-  onPick: (side: 0 | 1) => void;
-  onReroll: () => void;
-}) {
-  const t = useT();
-  return (
-    <section id="duel" className="duel relative isolate overflow-hidden bg-[#08080b] text-white">
-      {pair ? (
-        pair.map((track, i) => (
-          <DuelSide
-            key={`${i}-${track.id}`}
-            track={track}
-            side={i as 0 | 1}
-            onPick={() => onPick(i as 0 | 1)}
-          />
-        ))
-      ) : (
-        <div className="absolute inset-0 flex items-center justify-center px-6 text-center text-[16px] text-white/75">
-          {failed ? t("battle.notEnough") : t("battle.drawing")}
-        </div>
-      )}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-3 p-4 sm:px-6 sm:pt-5">
-        <p className="serif-title text-[24px] leading-tight [text-shadow:0_1px_12px_rgb(0_0_0/0.7)] sm:text-[30px]">
-          {t("nav.battle")}
-          <span className="block font-sans text-[14.5px] font-medium text-white/85">
-            {t("battle.arenaLine", { title, size })}
-          </span>
-        </p>
-        <button
-          type="button"
-          onClick={onReroll}
-          className="pointer-events-auto inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-black/60 whitespace-nowrap px-4 text-[14.5px] font-semibold backdrop-blur transition-transform active:scale-[0.97]"
-        >
-          <Shuffle className="size-4" /> {t("battle.reroll")}
-        </button>
-      </div>
-      {pair ? (
-        <span
-          className="serif-title pointer-events-none absolute top-1/2 left-1/2 z-20 -translate-x-1/2 -translate-y-1/2 text-[44px] italic [text-shadow:0_2px_18px_rgb(0_0_0/0.9)] sm:text-[84px]"
-          aria-hidden
-        >
-          {t("explore.or")}
-        </span>
-      ) : null}
-    </section>
-  );
-}
-
-function DuelSide({ track, side, onPick }: { track: Track; side: 0 | 1; onPick: () => void }) {
-  const t = useT();
-  const context = { type: "battle" as const, id: `duel-${track.id}`, name: t("nav.battle") };
-  const playing = usePlayer(
-    (s) => s.current?.track.id === track.id && (s.status === "playing" || s.status === "loading"),
-  );
-  const cover = sized(track.release?.coverUrl, 1000);
-  const [a, b] = placeholderGradient(track.id);
-  const artists = track.artists.map((x) => x.name).join(", ");
-  return (
-    <div className={cn("duel-side group", side ? "is-right" : "is-left")}>
-      <div
-        className="duel-photo absolute inset-0 bg-cover bg-center"
-        style={{ backgroundImage: cover ? `url("${cover}")` : `linear-gradient(135deg, ${a}, ${b})` }}
-      />
-      <div className="absolute inset-0 bg-[linear-gradient(to_top,rgb(0_0_0/0.9),rgb(0_0_0/0.35)_45%,rgb(0_0_0/0.25)_70%,rgb(0_0_0/0.55))]" />
-      <button
-        type="button"
-        onClick={onPick}
-        className="absolute inset-0 z-10 outline-offset-[-6px]"
-        aria-label={`${t("battle.choose")}: ${track.title} — ${artists}`}
-      />
-      <div className="duel-text pointer-events-none absolute z-10">
-        <h2 className="serif-title line-clamp-2 pb-1 text-[25px] leading-[1.1] sm:text-[38px]">
-          {track.title}
-        </h2>
-        <p className="mt-1 line-clamp-1 text-[15px] text-white/85 sm:text-[17px]">{artists}</p>
-        <div className="duel-actions mt-3 flex items-center gap-2 sm:mt-4">
-          <span className="inline-flex h-11 items-center rounded-full bg-white px-5 text-[15px] font-semibold text-black transition-transform group-hover:scale-[1.03] group-active:scale-[0.97]">
-            {t("battle.thisOne")}
-          </span>
-          <button
-            type="button"
-            onClick={() =>
-              playing
-                ? playerStore.getState().togglePlay()
-                : playerStore.getState().playContext([track], 0, context)
-            }
-            aria-label={`${playing ? t("common.pause") : t("battle.listen")}: ${track.title}`}
-            className="pointer-events-auto flex size-11 items-center justify-center rounded-full border-2 border-white/80 bg-black/40 active:scale-[0.95]"
-          >
-            {playing ? (
-              <Pause className="size-4" fill="currentColor" strokeWidth={0} />
-            ) : (
-              <Play className="size-4 translate-x-[1px]" fill="currentColor" strokeWidth={0} />
-            )}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function ArenaButton({
-  on,
-  onClick,
-  children,
-}: {
-  on: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      onClick={onClick}
-      className={cn(
-        "h-10 rounded-full border px-3.5 text-[14.5px] font-medium transition-colors",
-        on
-          ? "border-accent bg-accent text-on-accent"
-          : "border-line text-fg-2 hover:border-line-strong hover:text-fg",
-      )}
-    >
-      {children}
-    </button>
-  );
-}
-
-/** Учасники парами, у порядку турніру. Більше 64 не малюємо — лише рахуємо. */
-function Lineup({ tracks, size }: { tracks: Track[] | null; size: number }) {
-  const t = useT();
-  const shown = Math.min(size, 64);
-  const pairs = Array.from({ length: shown / 2 }, (_, i) => i);
-  const width =
-    shown <= 8
-      ? "w-[132px] sm:w-[176px]"
-      : shown <= 16
-        ? "w-[104px] sm:w-[124px]"
-        : shown <= 32
-          ? "w-[76px]"
-          : "w-[60px]";
-  return (
-    <div className="min-w-0">
-      <h2 className="serif-title mb-3 text-[22px]">{t("battle.lineup")}</h2>
-      <ul className="flex flex-wrap gap-2.5">
-        {pairs.map((i) => (
-          <li key={i} className={cn("flex", width)}>
-            {[i * 2, i * 2 + 1].map((k) => {
-              const x = tracks?.[k];
-              return x ? (
-                <span key={k} className="min-w-0 flex-1" title={`${x.title} — ${x.artists[0]?.name ?? ""}`}>
-                  <Cover
-                    src={x.release?.coverUrl}
-                    alt=""
-                    size={100}
-                    seed={x.id}
-                    rounded="none"
-                    className="w-full"
-                  />
-                </span>
-              ) : (
-                <span key={k} className="aspect-square flex-1 bg-surface-2" />
-              );
-            })}
-          </li>
-        ))}
-      </ul>
-      {size > shown ? (
-        <p className="mt-2.5 text-[14.5px] text-muted">{t("battle.andMore", { count: size - shown })}</p>
       ) : null}
     </div>
   );

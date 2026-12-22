@@ -167,7 +167,6 @@ export function NewReleasesView() {
   return (
     <div>
       <ReleasesHeader
-        sub={t("releases.newSub")}
         aside={
           <div className="flex flex-wrap gap-2">
             <Segmented
@@ -246,7 +245,6 @@ export function UpcomingView() {
   return (
     <div>
       <ReleasesHeader
-        sub={t("releases.upcomingSub")}
         aside={
           <div className="flex flex-wrap gap-2">
             {me ? (
@@ -378,7 +376,7 @@ export function CalendarView() {
 
   return (
     <div>
-      <ReleasesHeader sub={t("releases.calendarSub")} />
+      <ReleasesHeader />
       <div className="grid gap-6 px-4 sm:px-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <section className="grain relative overflow-hidden rounded-2xl border border-line bg-[radial-gradient(120%_80%_at_80%_-10%,color-mix(in_srgb,var(--color-moon-deep)_45%,transparent),transparent_60%),var(--n-surface-1)] p-3 sm:p-5">
           <div className="flex items-center justify-between gap-3 pb-3">

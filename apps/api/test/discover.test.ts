@@ -78,6 +78,8 @@ describe("машина часу й десятиліття", () => {
   it("шкала: роки й десятиліття з кількістю пісень (рік — трек або його реліз)", async () => {
     const res = await t.request<Timeline>("GET", "/v1/time-machine");
     expect(res.status).toBe(200);
+    // Шоста пісня без дати: у загальній кількості вона є, на шкалі — ні.
+    expect(res.body.total).toBe(6);
     expect(res.body.decades).toEqual([
       { decade: 2000, tracks: 3, years: [{ year: 2003, tracks: 3 }] },
       { decade: 2010, tracks: 2, years: [{ year: 2013, tracks: 2 }] },
@@ -87,6 +89,10 @@ describe("машина часу й десятиліття", () => {
   it("шкала одного жанру — лише його пісні", async () => {
     const res = await t.request<Timeline>("GET", "/v1/time-machine?genre=nu-metal");
     expect(res.body.decades).toEqual([{ decade: 2000, tracks: 3, years: [{ year: 2003, tracks: 3 }] }]);
+    const both = await t.request<Timeline>("GET", "/v1/time-machine?genre=nu-metal,metalcore");
+    const listed = await t.request<Page<Track>>("GET", "/v1/tracks?genre=nu-metal,metalcore&limit=50");
+    expect(both.body.total).toBeGreaterThan(3);
+    expect(listed.body.items).toHaveLength(both.body.total);
     const none = await t.request<Timeline>("GET", "/v1/time-machine?genre=nema-takoho");
     expect(none.body.decades).toEqual([]);
   });

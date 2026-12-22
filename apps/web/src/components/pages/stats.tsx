@@ -37,7 +37,7 @@ export function StatsView() {
   if (!me.isLoading && !me.data) {
     return (
       <div className="pb-10">
-        <PageTitle pre={t("stats.headingPre")} accent={t("stats.headingAccent")} sub={t("stats.sub")} />
+        <PageTitle pre={t("stats.headingPre")} accent={t("stats.headingAccent")} />
         <div className="px-6 py-16 text-center">
           <p className="mb-4 text-muted">{t("stats.loginHint")}</p>
           <Button asChild>
@@ -61,7 +61,6 @@ export function StatsView() {
       <PageTitle
         pre={t("stats.headingPre")}
         accent={t("stats.headingAccent")}
-        sub={t("stats.sub")}
         actions={
           <Segmented
             value={period}

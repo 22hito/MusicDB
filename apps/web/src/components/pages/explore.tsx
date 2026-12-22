@@ -31,7 +31,7 @@ function Tile({
   children,
 }: {
   title: string;
-  sub: string;
+  sub?: string;
   href: string;
   photo?: PhotoId;
   className?: string;
@@ -64,7 +64,9 @@ function Tile({
           {title}
         </Link>
       </h2>
-      <p className={cn("mt-1 max-w-md text-[14.5px]", photo ? "text-white/80" : "text-muted")}>{sub}</p>
+      {sub ? (
+        <p className={cn("mt-1 max-w-md text-[14.5px]", photo ? "text-white/80" : "text-muted")}>{sub}</p>
+      ) : null}
       {children}
     </section>
   );
@@ -97,7 +99,6 @@ export function ExploreView() {
       <div className="grid gap-3 px-4 sm:gap-4 sm:px-6 lg:grid-cols-12">
         <Tile
           title={t("nav.timeMachine")}
-          sub={t("explore.timeSub")}
           href="/time-machine"
           photo="hero-2"
           className="min-h-[280px] lg:col-span-7"
@@ -115,7 +116,7 @@ export function ExploreView() {
           </div>
         </Tile>
 
-        <Tile title={t("nav.top")} sub={t("explore.topSub")} href="/top" className="lg:col-span-5">
+        <Tile title={t("nav.top")} href="/top" className="lg:col-span-5">
           <ol className="relative z-10 mt-4 space-y-1">
             {top.slice(0, 4).map((x, i) => (
               <li key={x.id}>
@@ -137,15 +138,9 @@ export function ExploreView() {
           </ol>
         </Tile>
 
-        <Tile
-          title={t("nav.wheel")}
-          sub={t("explore.wheelSub")}
-          href="/wheel"
-          photo="soul-2"
-          className="min-h-[230px] lg:col-span-4"
-        />
+        <Tile title={t("nav.wheel")} href="/wheel" photo="soul-2" className="min-h-[230px] lg:col-span-4" />
 
-        <Tile title={t("nav.battle")} sub={t("explore.battleSub")} href="/battle" className="lg:col-span-4">
+        <Tile title={t("nav.battle")} href="/battle" className="lg:col-span-4">
           {a && b ? (
             <div className="mt-auto flex items-center justify-center gap-3 pt-5" aria-hidden>
               <Cover
@@ -169,7 +164,7 @@ export function ExploreView() {
 
         <Tile
           title={t("nav.releases")}
-          sub={next ? `${next.title}, ${next.artistCredit}` : t("explore.releasesSub")}
+          {...(next ? { sub: `${next.title}, ${next.artistCredit}` } : {})}
           href="/releases/upcoming"
           className="bg-[color-mix(in_srgb,var(--color-moon-deep)_30%,var(--n-surface-1))] lg:col-span-4"
         >
@@ -181,12 +176,7 @@ export function ExploreView() {
           ) : null}
         </Tile>
 
-        <Tile
-          title={t("nav.artists")}
-          sub={t("explore.artistsSub")}
-          href="/artists"
-          className="lg:col-span-12"
-        >
+        <Tile title={t("nav.artists")} href="/artists" className="lg:col-span-12">
           <ul className="no-scrollbar relative z-10 -mx-1 mt-4 flex gap-4 overflow-x-auto px-1 pb-1">
             {people.map((p) => (
               <li key={p.id} className="w-24 shrink-0 sm:w-28">

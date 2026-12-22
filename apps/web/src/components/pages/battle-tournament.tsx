@@ -14,14 +14,13 @@ import {
   tournamentRanking,
 } from "@musicdb/player";
 import { useMe } from "@musicdb/sdk/react";
-import { MEDALS } from "@musicdb/tokens";
+import { MEDALS, placeholderGradient } from "@musicdb/tokens";
 import {
-  Coins,
   Crown,
-  Headphones,
+  Dices,
   ListMusic,
-  MousePointer2,
   Music,
+  Network,
   Pause,
   Play,
   RotateCcw,
@@ -38,9 +37,11 @@ import { api } from "@/lib/api";
 import { addWinner, loadChorus, saveBattle, saveChorus } from "@/lib/battle-storage";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n";
+import { sized } from "@/lib/image";
 import { useAuthGate } from "@/lib/use-auth-gate";
 import { playerStore } from "@/player/store";
 import { loadYouTubeApi, type YTPlayer } from "@/player/youtube";
+import { BRACKET_MAX, Bracket } from "./battle-bracket";
 
 type Media = { kind: "youtube"; videoId: string } | { kind: "audio"; url: string } | { kind: "none" };
 
@@ -67,7 +68,6 @@ export function Tournament({
   const [choices, setChoices] = useState<(0 | 1)[]>(initialChoices);
   const state = useMemo(() => replayTournament(initial, choices), [initial, choices]);
   const [flash, setFlash] = useState<0 | 1 | null>(null);
-  const [hover, setHover] = useState(false);
   const [chorus, setChorus] = useState(false);
   const [playingSide, setPlayingSide] = useState<0 | 1 | null>(null);
   const controls = useRef<(SideControl | null)[]>([null, null]);
@@ -77,6 +77,19 @@ export function Tournament({
   const [winStats, setWinStats] = useState<{ wins: number; mine: number } | null>(null);
   const { size, rounds, champion, played } = state;
   const pair = state.pair;
+  // Сітка: сама відкривається між раундами на дві секунди або кнопкою — доки не закриють.
+  const [board, setBoard] = useState<"break" | "open" | null>(null);
+  const drawn = size <= BRACKET_MAX ? initial : state.round.length <= BRACKET_MAX ? state.round : null;
+  const roundLength = state.round.length;
+  const lastRound = useRef(roundLength);
+  useEffect(() => {
+    const before = lastRound.current;
+    lastRound.current = roundLength;
+    if (champion || roundLength >= before || roundLength > BRACKET_MAX) return;
+    setBoard("break");
+    const id = setTimeout(() => setBoard((b) => (b === "break" ? null : b)), 2400);
+    return () => clearTimeout(id);
+  }, [roundLength, champion]);
 
   useEffect(() => setChorus(loadChorus()), []);
 
@@ -158,8 +171,15 @@ export function Tournament({
       if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === "z" || e.key === "я")) {
         e.preventDefault();
         undo();
-      } else if (e.key === "Escape") onExit();
-      else if (!champion && (e.key === "ArrowLeft" || e.key === "1")) {
+      } else if (e.key === "Escape") {
+        if (board) setBoard(null);
+        else onExit();
+      } else if (board) {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          setBoard(null);
+        }
+      } else if (!champion && (e.key === "ArrowLeft" || e.key === "1")) {
         e.preventDefault();
         choose(0);
       } else if (!champion && (e.key === "ArrowRight" || e.key === "2")) {
@@ -169,7 +189,7 @@ export function Tournament({
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [choose, undo, onExit, champion]);
+  }, [choose, undo, onExit, champion, board]);
 
   const register = (side: 0 | 1) => (c: SideControl | null) => {
     controls.current[side] = c;
@@ -184,37 +204,33 @@ export function Tournament({
   );
 
   return createPortal(
-    <div className="fixed inset-0 z-[60] flex animate-fade-in flex-col bg-bg" role="dialog" aria-modal="true">
-      <BattleBackdrop
-        a={champion ? thumbOf(champion) : pair ? thumbOf(pair[0]) : null}
-        b={champion ? thumbOf(champion) : pair ? thumbOf(pair[1]) : null}
-      />
+    <div
+      className={cn(
+        "fixed inset-0 z-[60] flex animate-fade-in flex-col",
+        champion ? "bg-bg" : "bg-[#0b0b10] text-white",
+      )}
+      role="dialog"
+      aria-modal="true"
+      aria-label={t("nav.battle")}
+    >
+      {champion || !pair ? null : <Backdrop pair={pair} flash={flash} />}
 
-      <header className="relative z-10 flex items-center gap-2 border-b border-line/60 px-4 py-3 sm:gap-3 sm:px-6">
-        <div className="min-w-0 flex-1">
-          <div className="truncate text-xs text-muted">{title}</div>
-          <div className="truncate font-serif text-lg font-semibold sm:text-xl">
-            {champion ? t("battle.champion") : roundTitle(state.round.length, state.match + 1)}
-          </div>
-          <div className="mt-1.5 flex items-center gap-3">
-            <div className="h-1.5 max-w-md flex-1 overflow-hidden rounded-full bg-surface-3">
-              <div
-                className={cn(
-                  "h-full rounded-full transition-[width] duration-500 ease-[var(--ease-out-expo)]",
-                  champion ? "bg-success" : "bg-gradient-to-r from-accent-lo to-accent",
-                )}
-                style={{ width: `${(played / (size - 1)) * 100}%` }}
-              />
+      <header className="relative z-20 flex items-center gap-2 px-4 pt-3 pb-2 sm:px-6 sm:pt-4">
+        {champion ? (
+          <span className="flex-1" />
+        ) : (
+          <div className="min-w-0 flex-1">
+            <div className="serif-title truncate text-[21px] leading-tight sm:text-[28px]">
+              {roundTitle(state.round.length)}
             </div>
-            <span className="shrink-0 text-xs text-muted tabular-nums">
-              {t("battle.played", { x: played, n: size - 1 })}
-            </span>
+            <Pips round={state.round.length} match={state.match} />
           </div>
-        </div>
+        )}
         {!champion ? (
           <>
             <button
               type="button"
+              aria-pressed={chorus}
               onClick={() => {
                 setChorus((c) => {
                   saveChorus(!c);
@@ -223,37 +239,58 @@ export function Tournament({
               }}
               title={t("battle.chorusHint")}
               className={cn(
-                "inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold transition-colors",
-                chorus ? "border-accent bg-accent-soft text-accent" : "border-line text-muted hover:text-fg",
+                "hidden h-11 items-center gap-2 rounded-full px-4 text-[14.5px] font-semibold transition-colors sm:inline-flex",
+                chorus ? "bg-white text-black" : "bg-black/45 hover:bg-black/65",
               )}
             >
-              <SkipForward className="size-4" />{" "}
-              <span className="hidden sm:inline">{t("battle.chorus")}</span>
+              <SkipForward className="size-4" /> {t("battle.chorus")}
             </button>
-            <IconButton
-              label={t("battle.hoverMode")}
-              title={t("battle.hoverHint")}
-              onClick={() => setHover((h) => !h)}
-              className={cn("hidden md:inline-flex", hover && "bg-accent-soft text-accent")}
-            >
-              <MousePointer2 className="size-5" />
-            </IconButton>
+            <RoundButton label={t("battle.random")} onClick={coin}>
+              <Dices className="size-5" />
+            </RoundButton>
+            {drawn ? (
+              <RoundButton label={t("battle.bracket")} onClick={() => setBoard("open")}>
+                <Network className="size-5 -rotate-90" />
+              </RoundButton>
+            ) : null}
+            <RoundButton label={t("battle.undo")} onClick={undo} disabled={!choices.length}>
+              <Undo2 className="size-5" />
+            </RoundButton>
+            <RoundButton label={t("battle.exit")} onClick={onExit}>
+              <X className="size-5" />
+            </RoundButton>
           </>
-        ) : null}
-        <Button variant="outline" size="sm" onClick={undo} disabled={!choices.length} title="Ctrl+Z">
-          <Undo2 className="size-4" /> <span className="hidden sm:inline">{t("battle.undo")}</span>
-        </Button>
-        <IconButton label={t("battle.exit")} onClick={onExit}>
-          <X className="size-5" />
-        </IconButton>
+        ) : (
+          <IconButton label={t("battle.exit")} onClick={onExit}>
+            <X className="size-5" />
+          </IconButton>
+        )}
       </header>
+
+      {board && drawn && !champion ? (
+        <div className="absolute inset-0 z-30 flex animate-fade-in flex-col items-center justify-center gap-6 overflow-y-auto bg-[#0b0b10] px-4 py-8 sm:px-10">
+          <h2 className="serif-title text-[38px] leading-none sm:text-[60px]">
+            {roundTitle(state.round.length)}
+          </h2>
+          <div className="w-full max-w-[1180px]">
+            <Bracket tracks={drawn} size={drawn.length} state={state}>
+              <button
+                type="button"
+                onClick={() => setBoard(null)}
+                className="flex size-[92px] items-center justify-center rounded-full bg-accent text-[18px] font-bold text-on-accent shadow-[0_0_0_7px_#0b0b10] transition-transform outline-offset-8 active:scale-[0.95] sm:size-[140px] sm:text-[22px]"
+              >
+                {t("battle.next")}
+              </button>
+            </Bracket>
+          </div>
+        </div>
+      ) : null}
 
       {champion ? (
         <Champion
           state={state}
           title={title}
           winStats={winStats}
-          signedIn={!!me}
           thumbOf={thumbOf}
           roundTitle={roundTitle}
           onListen={() => {
@@ -263,48 +300,31 @@ export function Tournament({
           onRematch={onRematch}
         />
       ) : pair ? (
-        <div className="scroll-area relative z-10 min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto grid min-h-full max-w-[1500px] content-center gap-4 p-4 sm:p-6 md:grid-cols-[1fr_auto_1fr] md:items-center md:gap-8">
-            {pair.map((track, i) => {
-              const side = i as 0 | 1;
-              return (
-                <div key={`${side}-${track.id}-${played}`} className="contents">
-                  {side === 1 ? (
-                    <div className="flex flex-row items-center justify-center gap-3 md:flex-col">
-                      <span
-                        className="serif-title text-[34px] leading-none italic md:text-[64px]"
-                        aria-hidden
-                      >
-                        {t("explore.or")}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={coin}
-                        title={t("battle.coinHint")}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2/80 px-3.5 py-2 text-[13.5px] font-semibold text-muted transition-colors hover:border-accent hover:text-accent"
-                      >
-                        <Coins className="size-3.5" /> {t("battle.coin")}
-                      </button>
-                    </div>
-                  ) : null}
-                  <BattleSide
-                    track={track}
-                    side={side}
-                    startAt={chorus ? chorusStart(track) : 0}
-                    flash={flash === null ? null : flash === side ? "win" : "lose"}
-                    hover={hover}
-                    playing={playingSide === side}
-                    register={register(side)}
-                    onPlay={() => onSidePlay(side)}
-                    onPause={() => setPlayingSide((p) => (p === side ? null : p))}
-                    onThumb={(url) => thumbs.current.set(track.id, url)}
-                    onChoose={() => choose(side)}
-                  />
-                </div>
-              );
-            })}
-          </div>
-          <p className="hidden pb-4 text-center text-[13.5px] text-subtle md:block">{t("battle.keysHint")}</p>
+        <div className="relative z-10 grid min-h-0 flex-1 grid-rows-2 md:grid-cols-2 md:grid-rows-1">
+          {pair.map((track, i) => {
+            const side = i as 0 | 1;
+            return (
+              <BattleSide
+                key={`${side}-${track.id}-${played}`}
+                track={track}
+                side={side}
+                startAt={chorus ? chorusStart(track) : 0}
+                flash={flash === null ? null : flash === side ? "win" : "lose"}
+                playing={playingSide === side}
+                register={register(side)}
+                onPlay={() => onSidePlay(side)}
+                onPause={() => setPlayingSide((p) => (p === side ? null : p))}
+                onThumb={(url) => thumbs.current.set(track.id, url)}
+                onChoose={() => choose(side)}
+              />
+            );
+          })}
+          <span
+            className="serif-title pointer-events-none absolute top-1/2 left-1/2 z-10 flex size-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white pb-1 text-[24px] text-black italic shadow-[0_0_0_6px_#0b0b10] md:size-[76px] md:text-[34px]"
+            aria-hidden
+          >
+            {t("explore.or")}
+          </span>
         </div>
       ) : null}
     </div>,
@@ -312,17 +332,80 @@ export function Tournament({
   );
 }
 
-function BattleBackdrop({ a, b }: { a: string | null; b: string | null }) {
+/** Дві обкладинки на всю сцену: ліва й права половини (на телефоні — верх і низ). */
+function Backdrop({ pair, flash }: { pair: [Track, Track]; flash: 0 | 1 | null }) {
   return (
-    <div className="pointer-events-none absolute inset-0 grid grid-cols-2 opacity-45" aria-hidden>
-      {[a, b].map((src, i) => (
-        <div
+    <div className="absolute inset-0 grid grid-rows-2 gap-[6px] md:grid-cols-2 md:grid-rows-1" aria-hidden>
+      {pair.map((track, i) => {
+        const cover = sized(track.release?.coverUrl, 1000);
+        const [a, b] = placeholderGradient(track.id);
+        return (
+          <div
+            key={`${i}-${track.id}`}
+            className={cn(
+              "relative animate-fade-in overflow-hidden transition-[filter] duration-300",
+              flash !== null && flash !== i && "brightness-[0.35] grayscale",
+            )}
+          >
+            <div
+              className="absolute inset-0 bg-cover bg-center"
+              style={{ backgroundImage: cover ? `url("${cover}")` : `linear-gradient(135deg, ${a}, ${b})` }}
+            />
+            <div className="absolute inset-0 bg-[linear-gradient(to_top,rgb(8_8_12/0.96),rgb(8_8_12/0.6)_55%,rgb(8_8_12/0.72))]" />
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Скільки пар у раунді й на якій ми зараз. Понад 32 пари — числом. */
+function Pips({ round, match }: { round: number; match: number }) {
+  const n = round / 2;
+  if (n === 1) return null;
+  if (n > 32)
+    return (
+      <div className="mt-1 text-[14.5px] font-medium text-white/85 tabular-nums">
+        {match + 1} / {n}
+      </div>
+    );
+  return (
+    <div className="mt-2 flex max-w-xs gap-1" role="img" aria-label={`${match + 1} / ${n}`}>
+      {Array.from({ length: n }, (_, i) => (
+        <span
           key={i}
-          className="bg-cover bg-center blur-3xl transition-[background-image] duration-700"
-          style={src ? { backgroundImage: `url("${src}")` } : undefined}
+          className={cn(
+            "h-1.5 flex-1 rounded-full",
+            i < match ? "bg-accent" : i === match ? "bg-white" : "bg-white/30",
+          )}
         />
       ))}
     </div>
+  );
+}
+
+function RoundButton({
+  label,
+  onClick,
+  disabled,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      disabled={disabled}
+      className="flex size-11 shrink-0 items-center justify-center rounded-full bg-black/45 transition-[background-color,scale] hover:bg-black/65 active:scale-[0.94] disabled:opacity-40"
+    >
+      {children}
+    </button>
   );
 }
 
@@ -331,7 +414,6 @@ function BattleSide({
   side,
   startAt,
   flash,
-  hover,
   playing,
   register,
   onPlay,
@@ -343,7 +425,6 @@ function BattleSide({
   side: 0 | 1;
   startAt: number;
   flash: "win" | "lose" | null;
-  hover: boolean;
   playing: boolean;
   register: (c: SideControl | null) => void;
   onPlay: () => void;
@@ -395,15 +476,13 @@ function BattleSide({
   return (
     <article
       className={cn(
-        "flex min-w-0 animate-rise flex-col gap-3 transition-[transform,opacity] duration-300 sm:gap-4",
-        flash === "win" && "scale-[1.02]",
-        flash === "lose" && "scale-[0.96] opacity-35",
+        "flex min-h-0 min-w-0 flex-col items-center gap-2.5 px-4 text-center transition-[transform,opacity] duration-300 sm:px-8 md:justify-end md:gap-5 md:pb-10",
+        side === 0 ? "justify-end max-md:pb-10" : "justify-end max-md:pb-5",
+        flash === "win" && "scale-[1.03]",
+        flash === "lose" && "opacity-30",
       )}
-      style={{ animationDelay: `${side * 70}ms` }}
-      onMouseEnter={() => hover && proxy.play()}
-      onMouseLeave={() => hover && proxy.pause()}
     >
-      <div className="relative aspect-video overflow-hidden rounded-xl bg-black">
+      <div className="relative aspect-video overflow-hidden rounded-xl bg-black shadow-[0_24px_60px_-20px_rgb(0_0_0/0.9)] max-w-full max-md:h-[21dvh] md:w-full md:max-w-[620px]">
         {media?.kind === "youtube" ? (
           <YouTubeSide
             videoId={media.videoId}
@@ -430,30 +509,40 @@ function BattleSide({
           <div className="skeleton size-full" />
         )}
       </div>
-      <div className="flex items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <div
-            className="serif-title line-clamp-2 pb-0.5 text-[20px] leading-[1.12] sm:text-[30px]"
-            title={track.title}
-          >
-            {track.title}
-          </div>
-          <div className="truncate text-[15px] text-fg-2">{track.artists.map((x) => x.name).join(", ")}</div>
-        </div>
-        <IconButton
-          label={playing ? t("common.pause") : t("battle.listen")}
-          onClick={() => (playing ? proxy.pause() : proxy.play())}
-          disabled={!media || media.kind === "none"}
-          className="bg-surface-2"
+      <div className="w-full min-w-0 max-w-[620px]">
+        <h2
+          className="serif-title line-clamp-1 pb-0.5 text-[21px] leading-[1.1] text-balance sm:text-[26px] md:line-clamp-2 md:text-[34px]"
+          title={track.title}
         >
-          {playing ? <Pause className="size-5" fill="currentColor" /> : <Headphones className="size-5" />}
-        </IconButton>
+          {track.title}
+        </h2>
+        <p className="mt-0.5 line-clamp-1 text-[14.5px] text-white/85 md:text-[18px]">
+          {track.artists.map((x) => x.name).join(", ")}
+        </p>
+        <div className="mt-2.5 flex items-center justify-center gap-2 md:mt-5">
+          <button
+            type="button"
+            onClick={onChoose}
+            aria-label={`${t("battle.choose")}: ${track.title}`}
+            className="h-12 rounded-full bg-accent px-6 text-[16px] font-bold text-on-accent transition-transform outline-offset-4 active:scale-[0.96] max-md:min-w-44 md:h-14 md:min-w-56 md:text-[19px]"
+          >
+            {t("battle.pick")}
+          </button>
+          <button
+            type="button"
+            onClick={() => (playing ? proxy.pause() : proxy.play())}
+            disabled={!media || media.kind === "none"}
+            aria-label={playing ? t("common.pause") : t("battle.listen")}
+            className="flex size-12 shrink-0 items-center justify-center rounded-full bg-white text-black transition-transform outline-offset-4 active:scale-[0.94] disabled:opacity-40 md:size-14"
+          >
+            {playing ? (
+              <Pause className="size-5" fill="currentColor" strokeWidth={0} />
+            ) : (
+              <Play className="size-5 translate-x-[1px]" fill="currentColor" strokeWidth={0} />
+            )}
+          </button>
+        </div>
       </div>
-      <Button size="lg" onClick={onChoose} className="w-full">
-        {side === 0 ? "← " : ""}
-        {t("battle.choose")}
-        {side === 1 ? " →" : ""}
-      </Button>
     </article>
   );
 }
@@ -500,8 +589,8 @@ function YouTubeSide({
       });
     });
     controlRef.current = {
-      play: () => player.current?.playVideo(),
-      pause: () => player.current?.pauseVideo(),
+      play: () => player.current?.playVideo?.(),
+      pause: () => player.current?.pauseVideo?.(),
     };
     return () => {
       destroyed = true;
@@ -619,7 +708,6 @@ function Champion({
   state,
   title,
   winStats,
-  signedIn,
   thumbOf,
   roundTitle,
   onListen,
@@ -628,7 +716,6 @@ function Champion({
   state: TournamentState<Track>;
   title: string;
   winStats: { wins: number; mine: number } | null;
-  signedIn: boolean;
   thumbOf: (t: Track) => string | null;
   roundTitle: (len: number) => string;
   onListen: () => void;
@@ -672,6 +759,12 @@ function Champion({
           <span className="mt-5 text-[13px] font-semibold text-accent">{t("battle.champion")}</span>
           <h2 className="serif-title mt-1 text-3xl sm:text-4xl">{champion.title}</h2>
           <p className="mt-1 text-muted">{champion.artists.map((a) => a.name).join(", ")}</p>
+          {/* Скільки разів ця пісня вигравала батли на всьому сайті. */}
+          {winStats?.wins ? (
+            <p className="mt-2 text-[15px] text-fg-2">
+              {winStats.wins} {t("battle.titles", { count: winStats.wins })}
+            </p>
+          ) : null}
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             <Button size="lg" onClick={onListen}>
               <Play className="size-4" fill="currentColor" /> {t("battle.listenWinner")}
@@ -687,34 +780,7 @@ function Champion({
           </div>
         </div>
 
-        {/* Перемоги — скільки разів ця пісня ставала чемпіоном батл роялю на N'Owl, а не дуелі цього турніру. */}
-        <div className="mt-8 grid grid-cols-3 gap-3">
-          {[
-            { n: state.size, label: t("battle.songs", { count: state.size }), note: null },
-            {
-              n: winStats ? winStats.wins : "…",
-              label: t("battle.titles", { count: winStats?.wins ?? 0 }),
-              note: !signedIn
-                ? t("battle.titlesSignIn")
-                : winStats && winStats.mine !== winStats.wins
-                  ? t("battle.titlesMine", { count: winStats.mine })
-                  : null,
-            },
-            { n: state.rounds, label: t("battle.rounds", { count: state.rounds }), note: null },
-          ].map(({ n, label, note }, i) => (
-            <div
-              key={label}
-              className="animate-rise rounded-lg border border-line bg-surface-2/60 p-3 text-center"
-              style={{ animationDelay: `${150 + i * 60}ms` }}
-            >
-              <div className="stat-num text-3xl">{n}</div>
-              <div className="text-sm text-muted">{label}</div>
-              {note ? <div className="mt-0.5 text-[11.5px] text-subtle">{note}</div> : null}
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-8 grid gap-6 lg:grid-cols-2">
+        <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2">
           <section>
             <h3 className="serif-title mb-3 text-xl">{t("battle.path")}</h3>
             <ol className="relative space-y-3 border-l border-line pl-5">

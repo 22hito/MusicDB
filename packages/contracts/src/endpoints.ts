@@ -194,7 +194,8 @@ const tracks = {
     auth: "optional",
     query: PageQuery.extend({
       source: TrackSource.optional(),
-      genre: z.string().max(80).optional(),
+      /** Жанр (slug або id); кілька — через кому: пісні будь-якого з них. */
+      genre: z.string().max(600).optional(),
       /** Текстовий фільтр: назва, виконавець, альбом (кілька слів — усі мають збігтися). */
       q: z.string().trim().max(200).optional(),
       /** Десятиліття за датою релізу: 1990 → 1990–1999. */
@@ -424,7 +425,7 @@ const discover = {
     summary: "Машина часу: скільки пісень у кожному десятилітті й році (усіх або одного жанру)",
     tag: "discover",
     auth: "public",
-    query: z.object({ genre: z.string().max(80).optional() }),
+    query: z.object({ genre: z.string().max(600).optional() }),
     response: Timeline,
     cacheSeconds: 600,
   }),

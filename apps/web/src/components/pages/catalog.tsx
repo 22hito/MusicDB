@@ -1,40 +1,42 @@
 "use client";
 /**
- * Каталог: мапа жанрів (площа — кількість пісень), смуга десятиліть і таблиця під ними. Заголовок — це
- * поточний відбір словами: «5 320 пісень, рок, 1990-ті», кожне слово можна зняти. Десятиліття рахуються
- * для обраного жанру. Ще: джерело (каталог, ком'юніті, «у фоні»), пошук, сортування колонок, перемішування.
+ * Каталог: сцена з фото обраної родини жанрів і пошуком, під нею родини, їхні жанри й десятиліття, далі
+ * пісні обкладинками або таблицею (із сортуванням колонок). Ще джерела: ком'юніті й «у фоні» (на телефоні).
  * Усі фільтри — в адресі сторінки, тож відібраним можна поділитися посиланням.
  */
-import { endpoints, type Track } from "@musicdb/contracts/client";
+import { endpoints, type Genre, type Track } from "@musicdb/contracts/client";
 import { formatDuration } from "@musicdb/i18n";
 import { useEndpoint, useInfiniteEndpoint } from "@musicdb/sdk/react";
 import {
   ArrowDown,
   ArrowUp,
-  Disc3,
   Headphones,
+  LayoutGrid,
   MoreHorizontal,
+  Play,
   Plus,
+  Rows3,
   Search,
   Shuffle,
-  Users,
   X,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { GenreMap } from "@/components/catalog/genre-map";
+import { familyOf } from "@/atlas/family-of";
+import { useAtlas } from "@/atlas/hooks";
 import { ArtistLinks, Equalizer, ExplicitBadge, LikeButton } from "@/components/music/common";
 import { useTrackMenu } from "@/components/music/track-actions";
 import { localDate } from "@/components/releases/dates";
 import { Button, IconButton } from "@/components/ui/button";
 import { Avatar, Cover } from "@/components/ui/cover";
-import { CountUp, Segmented } from "@/components/ui/heading";
 import { ContextMenu, DropdownMenu } from "@/components/ui/menu";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { GenreName, useGenreName } from "@/lib/genre-name";
 import { useI18n, useT } from "@/lib/i18n";
+import { sized } from "@/lib/image";
 import { useScrollElement } from "@/lib/scroll";
 import { useTouchDevice } from "@/lib/use-touch-device";
 import { playerStore, usePlayer } from "@/player/store";
@@ -50,7 +52,7 @@ function filtersFor(source: Source) {
 }
 
 export function CatalogView() {
-  const { t, locale } = useI18n();
+  const t = useT();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -61,6 +63,7 @@ export function CatalogView() {
     : "catalog";
   const source: Source = requested === "background" && !touch ? "catalog" : requested;
   const genre = params.get("genre") ?? "";
+  const table = params.get("view") === "list";
   const decadeParam = Number(params.get("decade"));
   const decade = decadeParam >= 1900 && decadeParam % 10 === 0 ? decadeParam : null;
   const sortParam = params.get("sort")?.split(":") ?? [];
@@ -80,7 +83,7 @@ export function CatalogView() {
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   };
   const setSource = (s: Source) => setParams({ source: s === "catalog" ? null : s });
-  const setGenre = (g: string) => setParams({ genre: g || null });
+  const setGenre = (g: string) => setParams({ genre: g || null, family: null });
   const setSort = (s: { column: Column; dir: "asc" | "desc" } | null) =>
     setParams({ sort: s ? `${s.column}:${s.dir}` : null });
 
@@ -94,32 +97,60 @@ export function CatalogView() {
     const id = setTimeout(() => setParams({ q: query || null }), 350);
     return () => clearTimeout(id);
   }, [query, urlQ]);
-  const timeline = useEndpoint(endpoints.discover.timeline, { query: genre ? { genre } : {} });
-
-  const stats = useEndpoint(endpoints.discover.stats, { query: filtersFor(source) });
+  const { families, photos } = useAtlas();
   const genres = useEndpoint(endpoints.genres.list);
   const genreLabel = useGenreName();
   const genreOptions = useMemo(
-    () =>
-      [...(genres.data?.items ?? [])]
-        .filter((g) => g.trackCount > 0)
-        .sort((a, b) => a.name.localeCompare(b.name)),
+    () => (genres.data?.items ?? []).filter((g) => g.trackCount > 0),
     [genres.data],
   );
+  const byFamily = useMemo(() => {
+    const map = new Map<string, Genre[]>();
+    for (const g of genreOptions) {
+      const slug = familyOf(g, families)?.slug;
+      if (slug) map.set(slug, [...(map.get(slug) ?? []), g]);
+    }
+    return map;
+  }, [genreOptions, families]);
+  const genreInfo = genreOptions.find((g) => g.slug === genre);
+  // Родина — обрана напряму або та, до якої належить обраний жанр.
+  const family =
+    families.find((f) => f.slug === params.get("family")) ??
+    (genreInfo ? familyOf(genreInfo, families) : null);
+  const familyGenres = family ? (byFamily.get(family.slug) ?? []) : [];
+  const wanted =
+    genre ||
+    familyGenres
+      .slice(0, 24)
+      .map((g) => g.slug)
+      .join(",");
+  // Родину вже обрано, а список жанрів ще вантажиться: без нього показали б увесь каталог.
+  const waiting = !!params.get("family") && !genres.data;
+
+  const timeline = useEndpoint(
+    endpoints.discover.timeline,
+    { query: wanted ? { genre: wanted } : {} },
+    { enabled: !waiting },
+  );
+  const stats = useEndpoint(endpoints.discover.stats, { query: filtersFor(source) });
 
   const baseQuery = {
     ...filtersFor(source),
-    ...(genre ? { genre } : {}),
+    ...(wanted ? { genre: wanted } : {}),
     ...(query ? { q: query } : {}),
     ...(decade ? { decade } : {}),
   };
-  const list = useInfiniteEndpoint(endpoints.tracks.browse, {
-    query: {
-      ...baseQuery,
-      limit: 50,
-      ...(sort ? { column: sort.column, dir: sort.dir } : { sort: "popular" }),
+  const list = useInfiniteEndpoint(
+    endpoints.tracks.browse,
+    {
+      query: {
+        ...baseQuery,
+        limit: 50,
+        ...(sort ? { column: sort.column, dir: sort.dir } : { sort: "popular" }),
+      },
     },
-  });
+    { enabled: !waiting },
+  );
   const tracks = useMemo(() => list.data?.pages.flatMap((p) => p.items as Track[]) ?? [], [list.data]);
   const context = {
     type: "catalog" as const,
@@ -162,187 +193,193 @@ export function CatalogView() {
   }, [root, list.hasNextPage, list.isFetchingNextPage, list.fetchNextPage]);
 
   const decades = timeline.data?.decades ?? [];
-  const most = Math.log(Math.max(1, ...decades.map((d) => d.tracks)) + 1);
-  const genreInfo = genreOptions.find((g) => g.slug === genre);
-  // Скільки пісень у відборі. Для тексту пошуку точного числа немає — тоді його не показуємо.
-  const total =
-    query || source !== "catalog"
-      ? !query && !genre && !decade
-        ? stats.data?.tracks
-        : undefined
-      : decade
+  const all = source === "catalog";
+  // Для тексту пошуку й чужих джерел із фільтром точного числа немає — тоді його не показуємо.
+  const total = query
+    ? undefined
+    : all
+      ? decade
         ? timeline.data && (decades.find((d) => d.decade === decade)?.tracks ?? 0)
-        : genre
-          ? genreInfo?.trackCount
-          : stats.data?.tracks;
-  const browsing = source === "catalog";
+        : timeline.data?.total
+      : wanted || decade
+        ? undefined
+        : stats.data?.tracks;
+  const title = genreInfo
+    ? genreLabel(genreInfo.name)
+    : (family?.name ??
+      t(source === "community" ? "catalog.fromPeople" : all ? "catalog.whole" : "catalog.sourceBackground"));
+  const photo = family ? photos[family.photos[0]] : null;
 
   return (
     <div className="pb-10">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4 sm:px-6">
-        <Segmented
-          value={source}
-          onChange={setSource}
-          options={[
-            {
-              value: "catalog",
-              label: (
-                <>
-                  <Disc3 className="size-4" /> {t("catalog.sourceCatalog")}
-                </>
-              ),
-            },
-            {
-              value: "community",
-              label: (
-                <>
-                  <Users className="size-4" /> {t("catalog.sourceCommunity")}
-                </>
-              ),
-            },
-            ...(touch
-              ? [
-                  {
-                    value: "background" as const,
-                    label: (
-                      <>
-                        <Headphones className="size-4" /> {t("catalog.sourceBackground")}
-                      </>
-                    ),
-                  },
-                ]
-              : []),
-          ]}
-        />
-        <Button asChild variant={browsing ? "ghost" : "accent"} size="sm">
-          <Link href="/upload">
-            <Plus className="size-4" /> {source === "community" ? t("catalog.addOwn") : t("catalog.request")}
-          </Link>
-        </Button>
-      </div>
-
-      {/* Відбір словами */}
-      <h1 className="serif-title flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 pt-4 text-[30px] leading-[1.15] sm:px-6 sm:text-[44px]">
-        <span className="max-sm:basis-full">
-          {total === undefined ? (
-            t(
-              source === "community"
-                ? "catalog.fromPeople"
-                : query
-                  ? "catalog.foundSongs"
-                  : "catalog.songsWord",
-            )
-          ) : (
-            <>
-              <CountUp value={total} /> {t("catalog.songsOf", { count: total }).replace(/^[\d\s,.]+/u, "")}
-            </>
-          )}
-        </span>
-        {genre ? (
-          <FilterWord onClear={() => setGenre("")}>{genreLabel(genreInfo?.name ?? genre)}</FilterWord>
-        ) : null}
-        {decade ? (
-          <FilterWord onClear={() => setParams({ decade: null })}>
-            {t("catalog.decadeShort", { decade: String(decade) })}
-          </FilterWord>
-        ) : null}
-        {query ? <FilterWord onClear={() => setQ("")}>«{query}»</FilterWord> : null}
-      </h1>
-      {source !== "catalog" ? (
-        <p className="mt-2 max-w-2xl px-4 text-[15px] text-muted sm:px-6">
-          {source === "community" ? t("catalog.communityHint") : t("catalog.backgroundHint")}
-        </p>
-      ) : null}
-
-      {browsing ? (
-        <div className="px-4 pt-5 sm:px-6">
-          <GenreMap genres={genreOptions} selected={genre} onSelect={setGenre} />
-          <div
-            className="mt-3 flex h-[92px] items-stretch gap-[3px]"
-            role="group"
-            aria-label={t("catalog.decade")}
-          >
-            {decades.map((d) => {
-              const on = decade === d.decade;
-              return (
-                <button
-                  key={d.decade}
-                  type="button"
-                  aria-pressed={on}
-                  title={t("release.songs", { count: d.tracks })}
-                  onClick={() => setParams({ decade: on ? null : String(d.decade) })}
-                  className={cn(
-                    "group flex min-w-0 flex-1 flex-col justify-end text-left",
-                    decade && !on && "opacity-55 hover:opacity-100",
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "block w-full transition-[height,background-color] duration-300 ease-[var(--ease-out-expo)]",
-                      on ? "bg-accent" : "bg-surface-3 group-hover:bg-line-strong",
-                    )}
-                    style={{ height: `${8 + (Math.log(d.tracks + 1) / most) * 32}px` }}
-                  />
-                  <span
-                    className={cn("cond mt-1.5 truncate text-[15px] sm:text-[17px]", on && "text-accent")}
-                  >
-                    <span className="sm:hidden">{`’${String(d.decade).slice(2)}`}</span>
-                    <span className="max-sm:hidden">
-                      {t("catalog.decadeShort", { decade: String(d.decade) })}
-                    </span>
-                  </span>
-                  <span className="truncate text-[13px] text-muted tabular-nums max-sm:hidden">
-                    {d.tracks.toLocaleString(locale)}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      ) : null}
-
-      <div className="flex flex-wrap items-center gap-2 px-4 pt-5 pb-3 sm:px-6">
-        <label className="relative basis-full sm:min-w-[240px] sm:flex-[2] sm:basis-auto">
-          <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted" />
+      <section className="relative isolate overflow-hidden bg-[#0b0b10] px-4 pt-4 pb-5 text-white sm:px-6 sm:pb-7">
+        {photo ? (
+          <Image
+            key={photo.src}
+            src={photo.src}
+            alt=""
+            fill
+            priority
+            sizes="100vw"
+            className="-z-20 animate-fade-in object-cover"
+          />
+        ) : (
+          <CoverRow tracks={tracks} />
+        )}
+        <div className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(8_8_12/0.94),rgb(8_8_12/0.45)_60%,rgb(8_8_12/0.6))]" />
+        <label className="relative block max-w-2xl">
+          <Search className="pointer-events-none absolute top-1/2 left-5 size-5 -translate-y-1/2 text-black/60" />
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={t("catalog.searchPlaceholder")}
-            className="h-11 w-full rounded-full border border-line bg-surface-2/70 pr-9 pl-10 text-[15px] outline-none focus:border-accent"
+            aria-label={t("catalog.searchPlaceholder")}
+            className="h-13 w-full rounded-full bg-white pr-12 pl-13 text-[16px] font-medium text-black outline-offset-4 placeholder:text-black/55"
           />
           {q ? (
             <button
               type="button"
               onClick={() => setQ("")}
               aria-label={t("common.close")}
-              className="absolute top-1/2 right-3 -translate-y-1/2 text-muted hover:text-fg"
+              className="absolute top-1/2 right-2 flex size-10 -translate-y-1/2 items-center justify-center text-black/60 hover:text-black"
             >
-              <X className="size-4" />
+              <X className="size-5" />
             </button>
           ) : null}
         </label>
-        {/* На мапі — найбільші жанри, у списку — всі. */}
-        <select
-          value={genre}
-          onChange={(e) => setGenre(e.target.value)}
-          aria-label={t("catalog.genres")}
-          className="h-11 min-w-0 flex-1 rounded-full border border-line bg-surface-2/70 px-4 text-[15px] outline-none focus:border-accent sm:max-w-[260px]"
-        >
-          <option value="">{t("catalog.allGenresCount", { count: genreOptions.length })}</option>
-          {genreOptions.map((g) => (
-            <option key={g.id} value={g.slug}>
-              {genreLabel(g.name)} ({g.trackCount})
-            </option>
+        <div className="flex min-h-[170px] flex-wrap items-end justify-between gap-4 pt-10 sm:min-h-[230px]">
+          <div className="min-w-0">
+            <h1 className="serif-title text-[44px] leading-[1] text-balance first-letter:uppercase sm:text-[76px]">
+              {title}
+            </h1>
+            <p className="mt-2 h-6 text-[16px] text-white/85 sm:text-[18px]">
+              {total === undefined ? "" : t("release.songs", { count: total })}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={shuffle}
+            className="inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-[15px] font-semibold text-black transition-transform active:scale-[0.97]"
+          >
+            <Shuffle className="size-4" /> {t("common.shuffle")}
+          </button>
+        </div>
+      </section>
+
+      {/* Родини */}
+      <nav
+        aria-label={t("catalog.genres")}
+        className="no-scrollbar flex gap-x-6 overflow-x-auto px-4 pt-5 sm:flex-wrap sm:gap-y-1 sm:px-6"
+      >
+        {[null, ...families.filter((f) => byFamily.has(f.slug))].map((f) => {
+          const on = (family?.slug ?? null) === (f?.slug ?? null);
+          return (
+            <button
+              key={f?.slug ?? "all"}
+              type="button"
+              aria-pressed={on}
+              onClick={() => setParams({ family: f?.slug ?? null, genre: null })}
+              className={cn(
+                "serif-title shrink-0 border-b-2 py-1 text-[20px] whitespace-nowrap transition-colors sm:text-[22px]",
+                on ? "border-accent text-fg" : "border-transparent text-muted hover:text-fg",
+              )}
+            >
+              {f?.name ?? t("catalog.everything")}
+            </button>
+          );
+        })}
+      </nav>
+
+      {familyGenres.length > 1 ? (
+        <div className="no-scrollbar flex gap-1.5 overflow-x-auto px-4 pt-4 sm:flex-wrap sm:px-6">
+          {familyGenres.slice(0, 14).map((g) => (
+            <button
+              key={g.id}
+              type="button"
+              aria-pressed={genre === g.slug}
+              onClick={() =>
+                genre === g.slug
+                  ? setParams({ genre: null, family: family?.slug ?? null })
+                  : setParams({ genre: g.slug, family: family?.slug ?? null })
+              }
+              className={cn(
+                "h-10 shrink-0 rounded-full border px-4 text-[14.5px] font-medium whitespace-nowrap transition-colors",
+                genre === g.slug
+                  ? "border-accent bg-accent text-on-accent"
+                  : "border-line text-fg-2 hover:border-line-strong hover:text-fg",
+              )}
+            >
+              {genreLabel(g.name)}
+            </button>
           ))}
-        </select>
-        <Button variant="outline" onClick={shuffle} className="h-11">
-          <Shuffle className="size-4" /> {t("common.shuffle")}
-        </Button>
+        </div>
+      ) : null}
+
+      <div className="flex flex-wrap items-center gap-2 px-4 pt-4 pb-4 sm:px-6">
+        <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 max-sm:basis-[calc(100%+32px)] sm:mx-0 sm:px-0">
+          <Select
+            label={t("catalog.decade")}
+            value={decade ? String(decade) : ""}
+            onChange={(v) => setParams({ decade: v || null })}
+          >
+            <option value="">{t("catalog.allDecades")}</option>
+            {[...decades].reverse().map((d) => (
+              <option key={d.decade} value={d.decade}>
+                {t("catalog.decadeShort", { decade: String(d.decade) })}
+              </option>
+            ))}
+          </Select>
+          <Select
+            label={t("catalog.sort")}
+            value={sort ? `${sort.column}:${sort.dir}` : ""}
+            onChange={(v) => setParams({ sort: v || null })}
+          >
+            <option value="">{t("catalog.sortPopular")}</option>
+            <option value="release:desc">{t("catalog.sortNew")}</option>
+            <option value="release:asc">{t("catalog.sortOld")}</option>
+            <option value="title:asc">{t("catalog.sortTitle")}</option>
+            {sort && !["release:desc", "release:asc", "title:asc"].includes(`${sort.column}:${sort.dir}`) ? (
+              <option value={`${sort.column}:${sort.dir}`}>{t("catalog.sortColumn")}</option>
+            ) : null}
+          </Select>
+          <Select label={t("catalog.source")} value={source} onChange={(v) => setSource(v as Source)}>
+            <option value="catalog">{t("catalog.sourceAll")}</option>
+            <option value="community">{t("catalog.fromPeople")}</option>
+            {touch ? <option value="background">{t("catalog.sourceBackground")}</option> : null}
+          </Select>
+        </div>
+        <div className="flex items-center gap-1 max-sm:w-full sm:ml-auto">
+          <IconButton
+            label={t("catalog.viewCovers")}
+            aria-pressed={!table}
+            onClick={() => setParams({ view: null })}
+            className={cn(!table && "bg-surface-2 text-accent")}
+          >
+            <LayoutGrid className="size-5" />
+          </IconButton>
+          <IconButton
+            label={t("catalog.viewTable")}
+            aria-pressed={table}
+            onClick={() => setParams({ view: "list" })}
+            className={cn(table && "bg-surface-2 text-accent")}
+          >
+            <Rows3 className="size-5" />
+          </IconButton>
+          <Button asChild variant="outline" size="sm" className="ml-auto sm:ml-1">
+            <Link href="/upload">
+              <Plus className="size-4" /> {t("catalog.add")}
+            </Link>
+          </Button>
+        </div>
       </div>
 
-      <div className="px-2 sm:px-4">
-        <div className="overflow-x-auto">
-          <table className="w-full table-fixed border-collapse text-sm sm:min-w-[640px]">
+      {!list.isLoading && !waiting && tracks.length === 0 ? (
+        <p className="px-6 py-16 text-center text-[16px] text-muted">
+          {query ? t("search.noResults", { query }) : t("catalog.nothing")}
+        </p>
+      ) : table ? (
+        <div className="overflow-x-auto px-2 sm:px-4">
+          <table className="w-full table-fixed border-collapse text-[14.5px] sm:min-w-[640px]">
             <thead className="sticky top-0 z-10">
               <tr className="border-b border-line text-left text-[13px] font-semibold text-muted">
                 <th className="w-10 px-2 py-2.5 text-center sm:w-12 sm:px-3">{t("catalog.number")}</th>
@@ -429,31 +466,141 @@ export function CatalogView() {
                 : null}
             </tbody>
           </table>
-          {!list.isLoading && tracks.length === 0 ? (
-            <p className="px-6 py-14 text-center text-muted">{t("search.noResults", { query: q || "…" })}</p>
-          ) : null}
         </div>
-        <div ref={sentinel} className="h-8" />
-        {list.isFetchingNextPage ? <div className="skeleton mx-2 h-9 rounded-md" /> : null}
-      </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-x-3 gap-y-6 px-4 sm:grid-cols-3 sm:gap-x-4 sm:px-6 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+          {tracks.map((track, i) => (
+            <TrackTile
+              key={track.id}
+              track={track}
+              context={context}
+              onPlay={() => playerStore.getState().playContext(tracks, i, context)}
+            />
+          ))}
+          {list.isLoading || waiting || list.isFetchingNextPage
+            ? Array.from({ length: 10 }, (_, i) => (
+                <div key={i}>
+                  <div className="skeleton aspect-square rounded-lg" />
+                  <div className="mt-3 h-10" />
+                </div>
+              ))
+            : null}
+        </div>
+      )}
+      <div ref={sentinel} className="h-8" />
     </div>
   );
 }
 
-/** Слово відбору в заголовку: натискання знімає фільтр. */
-function FilterWord({ onClear, children }: { onClear: () => void; children: React.ReactNode }) {
-  const t = useT();
+/** Тло сцени, коли родину не обрано: обкладинки перших пісень відбору великим рядом. */
+function CoverRow({ tracks }: { tracks: Track[] }) {
+  const covers = [...new Set(tracks.map((x) => x.release?.coverUrl).filter((x) => !!x))].slice(
+    0,
+    10,
+  ) as string[];
   return (
-    <button
-      type="button"
-      onClick={onClear}
-      title={t("catalog.removeFilter")}
-      className="group inline-flex max-w-full items-baseline gap-2 text-accent"
+    <div className="absolute inset-0 -z-20 flex flex-wrap content-start overflow-hidden" aria-hidden>
+      {covers.map((src) => (
+        <img
+          key={src}
+          src={sized(src, 400) ?? src}
+          alt=""
+          className="aspect-square w-1/3 animate-fade-in object-cover sm:w-1/5"
+        />
+      ))}
+    </div>
+  );
+}
+
+function Select({
+  label,
+  value,
+  onChange,
+  children,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <select
+      value={value}
+      aria-label={label}
+      onChange={(e) => onChange(e.target.value)}
+      className="h-10 max-w-52 rounded-full border border-line bg-surface-2/70 px-3.5 text-[14.5px] font-medium outline-none focus-visible:border-accent"
     >
-      <span className="truncate border-b-2 border-accent/50 group-hover:border-accent">{children}</span>
-      <X className="size-5 shrink-0 self-center opacity-70 group-hover:opacity-100 sm:size-6" aria-hidden />
-      <span className="sr-only">{t("catalog.removeFilter")}</span>
-    </button>
+      {children}
+    </select>
+  );
+}
+
+/** Пісня обкладинкою: натискання на обкладинку грає, на назву — відкриває. */
+function TrackTile({
+  track,
+  context,
+  onPlay,
+}: {
+  track: Track;
+  context: { type: string; id?: string };
+  onPlay: () => void;
+}) {
+  const t = useT();
+  const menu = useTrackMenu(track);
+  const current = usePlayer(
+    (s) =>
+      s.current?.track.id === track.id &&
+      s.context?.type === context.type &&
+      (s.context?.id ?? null) === (context.id ?? null),
+  );
+  const playing = usePlayer((s) => s.status === "playing");
+  return (
+    <ContextMenu items={menu}>
+      <div className="group min-w-0">
+        <button
+          type="button"
+          onClick={() => (current ? playerStore.getState().togglePlay() : onPlay())}
+          aria-label={`${t("common.play")} ${track.title}`}
+          className="relative block w-full rounded-lg outline-offset-4 transition-transform active:scale-[0.98]"
+        >
+          <Cover
+            src={track.release?.coverUrl}
+            alt=""
+            size={400}
+            seed={track.id}
+            rounded="lg"
+            className="w-full"
+          />
+          <span
+            className={cn(
+              "absolute inset-0 flex items-center justify-center rounded-lg bg-black/45 text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100",
+              current && "opacity-100",
+            )}
+          >
+            {current && playing ? (
+              <Equalizer />
+            ) : (
+              <Play className="size-10" fill="currentColor" strokeWidth={0} />
+            )}
+          </span>
+        </button>
+        <div className="mt-2.5 flex items-start gap-1">
+          <div className="min-w-0 flex-1">
+            <Link
+              href={`/track/${track.id}`}
+              className={cn(
+                "block truncate text-[15.5px] font-semibold hover:underline",
+                current && "text-accent",
+              )}
+            >
+              {track.title}
+            </Link>
+            <ArtistLinks artists={track.artists} className="block truncate text-[14px] text-muted" />
+          </div>
+          <LikeButton track={track} size="sm" />
+        </div>
+      </div>
+    </ContextMenu>
   );
 }
 

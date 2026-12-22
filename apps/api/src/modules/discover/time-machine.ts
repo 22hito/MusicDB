@@ -20,28 +20,33 @@ const yearOf = sql`extract(year from coalesce(t.release_date, r.release_date))::
 const base = sql`from tracks t left join releases r on r.id = t.primary_release_id where t.status = 'published'`;
 
 export async function timeline(db: DbOrTx, genre?: string): Promise<Timeline> {
-  // Рік 1900 пропускаємо: Deezer ставить 1900-01-01, коли дати не знає.
   const only = genre
-    ? sql` and t.id in (select tg.track_id from track_genres tg join genres g on g.id = tg.genre_id where g.slug = ${genre})`
+    ? sql` and t.id in (select tg.track_id from track_genres tg join genres g on g.id = tg.genre_id where g.slug in (${sql.join(
+        genre.split(",").map((g) => sql`${g}`),
+        sql`, `,
+      )}))`
     : sql``;
-  const rows = rowsOf<{ year: number; n: number }>(
+  const rows = rowsOf<{ year: number | null; n: number }>(
     await db.execute(sql`
       select year, count(*)::int n from (select ${yearOf} as year ${base}${only}) y
-      where year between 1901 and extract(year from now())::int + 1
       group by year order by year`),
   );
   const decades = new Map<
     number,
     { decade: number; tracks: number; years: { year: number; tracks: number }[] }
   >();
+  let total = 0;
   for (const r of rows) {
+    total += r.n;
+    // Рік 1900 пропускаємо: Deezer ставить 1900-01-01, коли дати не знає.
+    if (r.year === null || r.year <= 1900 || r.year > new Date().getFullYear() + 1) continue;
     const decade = Math.floor(r.year / 10) * 10;
     const d = decades.get(decade) ?? { decade, tracks: 0, years: [] };
     d.tracks += r.n;
     d.years.push({ year: r.year, tracks: r.n });
     decades.set(decade, d);
   }
-  return { decades: [...decades.values()] };
+  return { total, decades: [...decades.values()] };
 }
 
 export async function era(db: DbOrTx, from: number, to: number): Promise<Era> {

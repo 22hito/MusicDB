@@ -194,6 +194,7 @@ export const catalogRoutes = [
       );
     }
     if (query.genre) {
+      const wanted = query.genre.split(",");
       filters.push(
         inArray(
           tracks.id,
@@ -201,7 +202,7 @@ export const catalogRoutes = [
             .select({ id: trackGenres.trackId })
             .from(trackGenres)
             .innerJoin(genres, eq(genres.id, trackGenres.genreId))
-            .where(or(eq(genres.slug, query.genre), eq(genres.id, query.genre))),
+            .where(or(inArray(genres.slug, wanted), inArray(genres.id, wanted))),
         ),
       );
     }

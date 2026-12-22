@@ -419,105 +419,49 @@
   }
   @media (min-width: 1024px) {
     .wheel-readout {
-      font-size: calc(clamp(64px, 7.4vw, 128px) * var(--fit, 1));
+      font-size: calc(clamp(56px, 6.2vw, 108px) * var(--fit, 1));
+    }
+  }
+  .wheel-hub {
+    box-shadow:
+      0 0 0 6px #050507,
+      0 10px 30px rgb(0 0 0 / 0.5);
+    transition: scale 150ms ease-out;
+  }
+  .wheel-hub:not(:disabled):active {
+    scale: 0.95;
+  }
+  @media (hover: hover) {
+    .wheel-hub:not(:disabled):hover {
+      scale: 1.04;
     }
   }
 
-  /* Батл: дві половини сцени з косим розрізом (на телефоні — верх і низ). */
-  .duel {
-    height: clamp(560px, calc(100dvh - 190px), 680px);
-  }
-  .duel-side {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-  }
-  .duel-photo {
-    transition: filter 200ms ease;
-  }
-  .duel-side.is-left {
-    clip-path: polygon(0 0, 100% 0, 100% 45%, 0 55%);
-  }
-  .duel-side.is-right {
-    clip-path: polygon(0 calc(55% + 4px), 100% calc(45% + 4px), 100% 100%, 0 100%);
-  }
-  .duel-side.is-left .duel-photo {
-    bottom: 45%;
-  }
-  .duel-side.is-right .duel-photo {
-    top: 45%;
-  }
-  .duel-side.is-left .duel-text {
-    top: 25%;
-    left: 16px;
-    right: 88px;
-  }
-  .duel-side.is-right .duel-text {
-    bottom: 20px;
-    left: 16px;
-    right: 16px;
-  }
-  @media (hover: hover) {
-    .duel:has(.duel-side:hover) .duel-side:not(:hover) .duel-photo {
-      filter: grayscale(0.9) brightness(0.6);
-    }
+  /* Сітка батлу: висота сцени стала, обкладинка першого раунду займає свій рядок. --n — рядків з боку. */
+  .bracket {
+    --h: clamp(330px, 88vw, 430px);
+    height: var(--h);
   }
   @media (min-width: 640px) {
-    .duel {
-      height: clamp(440px, calc(100dvh - 330px), 620px);
+    .bracket {
+      --h: clamp(380px, calc(100dvh - 400px), 560px);
     }
-    .duel-side.is-left {
-      clip-path: polygon(0 0, 57% 0, 43% 100%, 0 100%);
-    }
-    .duel-side.is-right {
-      clip-path: polygon(calc(57% + 5px) 0, 100% 0, 100% 100%, calc(43% + 5px) 100%);
-    }
-    .duel-side.is-left .duel-photo {
-      bottom: 0;
-      right: 43%;
-    }
-    .duel-side.is-right .duel-photo {
-      top: 0;
-      left: 43%;
-    }
-    .duel-side.is-left .duel-text {
-      top: auto;
-      bottom: 28px;
-      left: 24px;
-      right: 60%;
-    }
-    .duel-side.is-right .duel-text {
-      bottom: 28px;
-      left: 58%;
-      right: 24px;
-      text-align: right;
-    }
-    .duel-side.is-right .duel-actions {
-      flex-direction: row-reverse;
-    }
+  }
+  .bracket-cover {
+    width: min(calc(var(--h) / var(--n) - 6px), 11vw, 92px);
+  }
+  .bracket-slot {
+    width: min(calc(var(--h) / var(--n) - 4px), 5.6vw, 46px);
   }
 
-  /* Мапа каталогу: ділянка жанру в кольорі родини. */
-  .genre-plot {
-    --plot: var(--c, var(--n-text-muted));
-    background: color-mix(in oklab, var(--plot) 46%, var(--n-surface-1));
-    color: var(--n-text);
-    transition:
-      background-color 160ms ease,
-      opacity 160ms ease;
-  }
-  .genre-plot.is-off {
-    opacity: 0.6;
-  }
-  .genre-plot.is-on {
-    background: var(--plot);
-    color: var(--n-bg);
-  }
-  @media (hover: hover) {
-    .genre-plot:not(.is-on):hover {
-      background: color-mix(in oklab, var(--plot) 68%, var(--n-surface-1));
-      opacity: 1;
-    }
+  /* Топ 100: сцена в кольорі обкладинки першого місця; темніша за неї, щоб білий текст читався. */
+  .chart-stage {
+    background: linear-gradient(
+      155deg,
+      color-mix(in oklab, var(--cover) 82%, #000),
+      color-mix(in oklab, var(--cover) 42%, #08080c)
+    );
+    transition: background-color 300ms ease;
   }
 
   /* Машина часу: сцена в кольорах десятиліття (--tb тло, --ti чорнило, --ta акцент). */
