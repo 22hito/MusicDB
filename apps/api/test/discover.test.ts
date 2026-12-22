@@ -84,6 +84,13 @@ describe("машина часу й десятиліття", () => {
     ]);
   });
 
+  it("шкала одного жанру — лише його пісні", async () => {
+    const res = await t.request<Timeline>("GET", "/v1/time-machine?genre=nu-metal");
+    expect(res.body.decades).toEqual([{ decade: 2000, tracks: 3, years: [{ year: 2003, tracks: 3 }] }]);
+    const none = await t.request<Timeline>("GET", "/v1/time-machine?genre=nema-takoho");
+    expect(none.body.decades).toEqual([]);
+  });
+
   it("епоха: пісні, альбоми, жанри й виконавці за рік або десятиліття", async () => {
     const year = await t.request<Era>("GET", "/v1/time-machine/2003/2003");
     expect(year.body.trackCount).toBe(3);

@@ -112,25 +112,6 @@
   }
 }
 
-@keyframes bulb-chase {
-  0% {
-    fill: #fff6dc;
-  }
-  50% {
-    fill: color-mix(in srgb, var(--n-accent) 35%, var(--n-surface-3));
-  }
-}
-
-@keyframes bulb-win {
-  0%,
-  100% {
-    fill: color-mix(in srgb, var(--n-accent) 45%, var(--n-surface-3));
-  }
-  50% {
-    fill: #fff6dc;
-  }
-}
-
 @keyframes grow {
   from {
     transform: scaleX(0);
@@ -409,19 +390,219 @@
     box-shadow: 0 18px 34px -16px rgba(0, 0, 0, 0.7);
   }
 
-  /* Лампочки обідка колеса фортуни. */
-  .wheel-bulb {
-    fill: color-mix(in srgb, var(--n-accent) 45%, var(--n-surface-3));
-    transition: fill 300ms var(--ease-standard);
+  /* Колесо фортуни: сектори платівки. data-on ставить скрипт жанру, що зараз під голкою. */
+  .wheel-face {
+    fill: oklch(0.42 0.1 var(--h) / 0.5);
+    stroke: #050507;
+    stroke-width: 0.7;
   }
-  .wheel-bulb.is-spinning {
-    animation: bulb-chase 260ms steps(1, end) infinite;
+  .wheel-edge {
+    fill: oklch(0.74 0.16 var(--h));
+    stroke: #050507;
+    stroke-width: 0.7;
   }
-  .wheel-bulb.is-won {
-    animation: bulb-win 520ms ease-in-out 5;
+  .wheel-label {
+    fill: rgba(255, 255, 255, 0.78);
+    font-family: var(--font-sans);
   }
-  .group\/disc:not(:disabled):hover .wheel-bulb:not(.is-spinning) {
-    fill: color-mix(in srgb, var(--n-accent) 80%, #fff);
+  .wheel-seg[data-on] .wheel-face {
+    fill: oklch(0.74 0.16 var(--h));
+  }
+  .wheel-seg[data-on] .wheel-label {
+    fill: #0a0a0d;
+  }
+  /* --fit зменшує кегль для довгих слів, щоб вони не ламалися посередині. */
+  .wheel-readout {
+    min-height: 1em;
+    font-size: calc(clamp(44px, 13.5vw, 76px) * var(--fit, 1));
+    line-height: 1.02;
+  }
+  @media (min-width: 1024px) {
+    .wheel-readout {
+      font-size: calc(clamp(64px, 7.4vw, 128px) * var(--fit, 1));
+    }
+  }
+
+  /* Батл: дві половини сцени з косим розрізом (на телефоні — верх і низ). */
+  .duel {
+    height: clamp(560px, calc(100dvh - 190px), 680px);
+  }
+  .duel-side {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+  .duel-photo {
+    transition: filter 200ms ease;
+  }
+  .duel-side.is-left {
+    clip-path: polygon(0 0, 100% 0, 100% 45%, 0 55%);
+  }
+  .duel-side.is-right {
+    clip-path: polygon(0 calc(55% + 4px), 100% calc(45% + 4px), 100% 100%, 0 100%);
+  }
+  .duel-side.is-left .duel-photo {
+    bottom: 45%;
+  }
+  .duel-side.is-right .duel-photo {
+    top: 45%;
+  }
+  .duel-side.is-left .duel-text {
+    top: 25%;
+    left: 16px;
+    right: 88px;
+  }
+  .duel-side.is-right .duel-text {
+    bottom: 20px;
+    left: 16px;
+    right: 16px;
+  }
+  @media (hover: hover) {
+    .duel:has(.duel-side:hover) .duel-side:not(:hover) .duel-photo {
+      filter: grayscale(0.9) brightness(0.6);
+    }
+  }
+  @media (min-width: 640px) {
+    .duel {
+      height: clamp(440px, calc(100dvh - 330px), 620px);
+    }
+    .duel-side.is-left {
+      clip-path: polygon(0 0, 57% 0, 43% 100%, 0 100%);
+    }
+    .duel-side.is-right {
+      clip-path: polygon(calc(57% + 5px) 0, 100% 0, 100% 100%, calc(43% + 5px) 100%);
+    }
+    .duel-side.is-left .duel-photo {
+      bottom: 0;
+      right: 43%;
+    }
+    .duel-side.is-right .duel-photo {
+      top: 0;
+      left: 43%;
+    }
+    .duel-side.is-left .duel-text {
+      top: auto;
+      bottom: 28px;
+      left: 24px;
+      right: 60%;
+    }
+    .duel-side.is-right .duel-text {
+      bottom: 28px;
+      left: 58%;
+      right: 24px;
+      text-align: right;
+    }
+    .duel-side.is-right .duel-actions {
+      flex-direction: row-reverse;
+    }
+  }
+
+  /* Мапа каталогу: ділянка жанру в кольорі родини. */
+  .genre-plot {
+    --plot: var(--c, var(--n-text-muted));
+    background: color-mix(in oklab, var(--plot) 46%, var(--n-surface-1));
+    color: var(--n-text);
+    transition:
+      background-color 160ms ease,
+      opacity 160ms ease;
+  }
+  .genre-plot.is-off {
+    opacity: 0.6;
+  }
+  .genre-plot.is-on {
+    background: var(--plot);
+    color: var(--n-bg);
+  }
+  @media (hover: hover) {
+    .genre-plot:not(.is-on):hover {
+      background: color-mix(in oklab, var(--plot) 68%, var(--n-surface-1));
+      opacity: 1;
+    }
+  }
+
+  /* Машина часу: сцена в кольорах десятиліття (--tb тло, --ti чорнило, --ta акцент). */
+  .era-stage {
+    background: var(--tb);
+    color: var(--ti);
+    transition:
+      background-color 350ms ease,
+      color 350ms ease;
+  }
+  .era-year {
+    font-size: clamp(92px, 27vw, 150px);
+    font-weight: 700;
+    line-height: 0.95;
+    letter-spacing: -0.03em;
+    font-feature-settings: "lnum", "tnum";
+    white-space: nowrap;
+  }
+  .era-year.is-decade {
+    font-size: clamp(68px, 19vw, 118px);
+  }
+  @media (min-width: 1024px) {
+    .era-year {
+      font-size: clamp(120px, 14.5vw, 232px);
+    }
+    .era-year.is-decade {
+      font-size: clamp(90px, 10vw, 158px);
+    }
+  }
+  .era-serif {
+    font-family: var(--font-serif);
+  }
+  .era-cond {
+    font-family: var(--font-cond);
+    letter-spacing: -0.02em;
+  }
+  .era-sans {
+    font-family: var(--font-sans);
+    font-weight: 800;
+    letter-spacing: -0.06em;
+  }
+  .era-in {
+    animation: era-in 380ms var(--ease-out-expo) both;
+  }
+  .era-spin {
+    animation: era-spin 5s linear infinite paused;
+  }
+  .era-spin.fast {
+    animation-duration: 2.6s;
+  }
+  .era-bar {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    transform: scaleY(0.35);
+    animation: era-bar 760ms ease-in-out infinite alternate paused;
+  }
+  .era-tune {
+    animation: era-tune 9s ease-in-out infinite alternate paused;
+  }
+  .era-device[data-playing] :is(.era-spin, .era-bar, .era-tune) {
+    animation-play-state: running;
+  }
+  @keyframes era-in {
+    from {
+      opacity: 0;
+      transform: translateX(48px) rotate(4deg);
+    }
+  }
+  @keyframes era-spin {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+  @keyframes era-bar {
+    from {
+      transform: scaleY(0.25);
+    }
+    to {
+      transform: scaleY(1);
+    }
+  }
+  @keyframes era-tune {
+    to {
+      transform: translateX(62px);
+    }
   }
 
   /* Платівка: борозенки й відблиск; обертається, лише коли грає. */

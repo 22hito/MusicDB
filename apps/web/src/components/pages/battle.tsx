@@ -1,22 +1,21 @@
 "use client";
 /**
- * Батл рояль з v1: турнір пісень на вибування (4…1024) з плейлиста — свого чи спільноти — або з жанру.
- * Пари слухаємо поруч (відео YouTube або аудіо), обираємо кращу; переможець — з п'єдесталом і шляхом.
+ * Батл рояль: турнір пісень на вибування (4…1024) з жанру або плейлиста — свого чи спільноти.
+ *
+ * Сторінка — це вже перша пара: дві обкладинки лоб у лоб. Натиснули кращу — турнір почався, без вікон і
+ * налаштувань. Під парою видно всіх учасників; арену (жанр) і розмір можна змінити тут же.
  */
 import { endpoints, type Genre, type Playlist, type Track } from "@musicdb/contracts/client";
 import { useEndpoint, useLibrary, useMe } from "@musicdb/sdk/react";
-import { Crown, Swords } from "lucide-react";
+import { placeholderGradient } from "@musicdb/tokens";
+import { Crown, Pause, Play, Shuffle, Swords } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
 import { useAtlas } from "@/atlas/hooks";
 import { familyGenres } from "@/atlas/play";
-import { FamilyTile } from "@/components/atlas/family-tile";
 import { Button } from "@/components/ui/button";
 import { confirm } from "@/components/ui/confirm";
 import { Cover } from "@/components/ui/cover";
-import { Dialog } from "@/components/ui/dialog";
-import { PageTitle } from "@/components/ui/heading";
 import { api } from "@/lib/api";
 import {
   type BattleWinner,
@@ -25,13 +24,16 @@ import {
   type SavedBattle,
   saveBattle,
 } from "@/lib/battle-storage";
+import { cn } from "@/lib/cn";
 import { useGenreName } from "@/lib/genre-name";
 import { useT } from "@/lib/i18n";
+import { sized } from "@/lib/image";
+import { playerStore, usePlayer } from "@/player/store";
 import { Tournament } from "./battle-tournament";
 
 export const BATTLE_SIZES = [4, 8, 16, 32, 64, 128, 256, 512, 1024];
 
-type Pool = { title: string; count: number; load: (size: number) => Promise<Track[]> };
+type Pool = { key: string; title: string; count: number; load: (size: number) => Promise<Track[]> };
 
 export function shuffled<T>(list: T[]): T[] {
   const a = [...list];
@@ -80,6 +82,50 @@ async function playlistTracks(id: string): Promise<Track[]> {
   return p.items.map((i) => i.track).filter((x) => !seen.has(x.id) && seen.add(x.id));
 }
 
+/** Пісні з усього каталогу: спершу ті, що тут слухають, далі випадкові. */
+async function anyTracks(size: number): Promise<Track[]> {
+  const seed = Math.random().toString(36).slice(2, 10);
+  const [known, random] = await Promise.all([
+    api.tracks.browse({ query: { sort: "popular", limit: 100 } }),
+    size > 64 ? randomTracks(seed, size) : Promise.resolve([] as Track[]),
+  ]);
+  const seen = new Set<string>();
+  return [...shuffled(known.items), ...random]
+    .filter((x) => !seen.has(x.id) && seen.add(x.id))
+    .slice(0, size);
+}
+
+async function randomTracks(seed: string, size: number): Promise<Track[]> {
+  const out: Track[] = [];
+  let cursor: string | undefined;
+  while (out.length < size) {
+    const page = await api.tracks.browse({
+      query: { sort: "random", seed, limit: 100, ...(cursor ? { cursor } : {}) },
+    });
+    out.push(...page.items);
+    if (!page.nextCursor) break;
+    cursor = page.nextCursor;
+  }
+  return out;
+}
+
+/**
+ * Жеребкування: беремо пісень із запасом і лишаємо по одній від виконавця, доки їх вистачає, —
+ * інакше альбом одного артиста займав би пів турніру.
+ */
+async function drawLots(pool: Pool, size: number): Promise<Track[]> {
+  const list = shuffled(await pool.load(size <= 128 ? Math.min(pool.count, size * 3) : size));
+  const seen = new Set<string>();
+  const first: Track[] = [];
+  const rest: Track[] = [];
+  for (const x of list) {
+    const artist = x.artists[0]?.id ?? x.id;
+    (seen.has(artist) ? rest : first).push(x);
+    seen.add(artist);
+  }
+  return [...first, ...rest].slice(0, size);
+}
+
 export function BattleView() {
   const t = useT();
   const me = useMe().data;
@@ -93,23 +139,34 @@ export function BattleView() {
         .sort((a, b) => b.trackCount - a.trackCount || a.name.localeCompare(b.name)),
     [genres.data],
   );
-  const [genreId, setGenreId] = useState("");
-  const genre = battleGenres.find((g) => g.id === genreId) ?? battleGenres[0];
   const { families } = useAtlas();
   const genreLabel = useGenreName();
-  const arenas = useMemo(
+  const anywhere: Pool = useMemo(
+    () => ({ key: "all", title: t("battle.anyGenre"), count: 1024, load: anyTracks }),
+    [t],
+  );
+  const arenas = useMemo<Pool[]>(
     () =>
       families
         .map((family) => {
           const list = familyGenres(family, battleGenres).slice(0, 4);
-          return { family, list, count: list.reduce((n, g) => n + g.trackCount, 0) };
+          return {
+            key: family.slug,
+            title: family.name,
+            count: list.reduce((n, g) => n + g.trackCount, 0),
+            load: (size: number) => familyTracks(list, size),
+          };
         })
         .filter((x) => x.count >= 4),
     [families, battleGenres],
   );
   const own = (library?.playlists ?? []).filter((p) => p.owner.id === me?.id && p.trackCount >= 4);
-  const [pool, setPool] = useState<Pool | null>(null);
-  const [loading, setLoading] = useState(false);
+
+  const [pool, setPool] = useState<Pool>(anywhere);
+  const [size, setSize] = useState(16);
+  const [round, setRound] = useState(0);
+  const [lineup, setLineup] = useState<Track[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [game, setGame] = useState<{
     tracks: Track[];
     title: string;
@@ -125,39 +182,59 @@ export function BattleView() {
     setWinners(loadWinners());
   }, [game]);
 
-  const start = async (size: number) => {
-    if (!pool) return;
-    setLoading(true);
-    try {
-      const tracks = shuffled(await pool.load(size)).slice(0, size);
-      if (tracks.length < size) throw new Error("not enough");
-      setGame({ tracks, title: pool.title, choices: [], pool });
-      setPool(null);
-    } catch {
-      toast.error(t("battle.notEnough"));
-    } finally {
-      setLoading(false);
-    }
-  };
+  const sizes = BATTLE_SIZES.filter((s) => s <= pool.count);
+  const actual = sizes.includes(size) ? size : (sizes.at(-1) ?? 4);
+  // Учасники — одразу, щойно змінили арену, розмір чи попросили інших.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: round перезапускає жеребкування
+  useEffect(() => {
+    let live = true;
+    setLineup(null);
+    setFailed(false);
+    drawLots(pool, actual)
+      .then((tracks) => {
+        if (!live) return;
+        if (tracks.length < actual) setFailed(true);
+        else setLineup(tracks);
+      })
+      .catch(() => live && setFailed(true));
+    return () => {
+      live = false;
+    };
+  }, [pool, actual, round]);
 
+  const choosePool = (p: Pool) => {
+    setPool(p);
+    document.getElementById("duel")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  };
   const playlistPool = (p: Playlist): Pool => ({
+    key: `playlist-${p.id}`,
     title: p.title,
     count: p.trackCount,
     load: async () => playlistTracks(p.id),
   });
+  const begin = (choices: (0 | 1)[]) =>
+    lineup && setGame({ tracks: lineup, title: pool.title, choices, pool });
+
+  const isArena = pool.key === "all" || arenas.some((a) => a.key === pool.key);
+  const exactGenre = battleGenres.find((g) => `genre-${g.id}` === pool.key);
 
   return (
     <div className="pb-10">
-      <PageTitle pre={t("battle.headingPre")} accent={t("battle.headingAccent")} sub={t("battle.how")} />
+      <h1 className="sr-only">{t("nav.battle")}</h1>
+      <Duel
+        pair={lineup ? [lineup[0]!, lineup[1]!] : null}
+        failed={failed}
+        title={pool.title}
+        size={actual}
+        onPick={(side) => begin([side])}
+        onReroll={() => setRound((n) => n + 1)}
+      />
 
       {saved ? (
-        <section className="mx-4 mb-4 flex animate-rise flex-wrap items-center gap-4 rounded-2xl border border-accent/50 bg-accent-soft p-4 sm:mx-6">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent">
-            <Swords className="size-6" />
-          </span>
+        <section className="mx-4 mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-accent-soft p-4 sm:mx-6">
           <div className="min-w-[200px] flex-1">
-            <strong className="block font-serif text-lg">{t("battle.resumeTitle")}</strong>
-            <span className="text-sm text-fg-2">
+            <strong className="block text-[16px] font-semibold">{t("battle.resumeTitle")}</strong>
+            <span className="text-[14.5px] text-fg-2">
               {t("battle.resumeText", {
                 title: saved.title,
                 x: saved.choices.length,
@@ -170,7 +247,7 @@ export function BattleView() {
               variant="ghost"
               onClick={async () => {
                 const ok = await confirm({
-                  title: t("battle.discard"),
+                  title: t("battle.dropSaved"),
                   description: t("battle.exitConfirm"),
                   danger: true,
                 });
@@ -179,7 +256,7 @@ export function BattleView() {
                 setSaved(null);
               }}
             >
-              {t("battle.discard")}
+              {t("battle.dropSaved")}
             </Button>
             <Button
               onClick={() =>
@@ -192,59 +269,73 @@ export function BattleView() {
         </section>
       ) : null}
 
-      <section className="px-4 sm:px-6">
-        <h2 className="serif-title text-[24px]">{t("battle.genreHeading")}</h2>
-        <p className="mt-1 mb-4 text-[15px] text-muted">{t("battle.genreHint")}</p>
-        {genres.isLoading ? (
-          <div className="skeleton h-64 rounded-2xl" />
-        ) : battleGenres.length ? (
-          <>
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-5">
-              {arenas.map(({ family, list, count }) => (
-                <FamilyTile
-                  key={family.slug}
-                  family={family}
-                  note={t("release.songs", { count })}
-                  onClick={() =>
-                    setPool({ title: family.name, count, load: (size) => familyTracks(list, size) })
-                  }
-                />
+      <section className="grid gap-x-10 gap-y-7 px-4 pt-7 sm:px-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+        <div className="min-w-0 space-y-6">
+          <div>
+            <h2 className="serif-title mb-3 text-[22px]">{t("battle.arena")}</h2>
+            <div className="flex flex-wrap gap-1.5">
+              {[anywhere, ...arenas].map((a) => (
+                <ArenaButton key={a.key} on={pool.key === a.key} onClick={() => choosePool(a)}>
+                  {a.title}
+                </ArenaButton>
               ))}
-            </div>
-            <div className="mt-5 flex flex-wrap items-center gap-2">
-              <label htmlFor="battle-genre" className="text-[15px] text-muted">
-                {t("battle.narrow")}
-              </label>
               <select
-                id="battle-genre"
-                value={genre?.id ?? ""}
-                onChange={(e) => setGenreId(e.target.value)}
-                className="h-11 min-w-0 flex-1 rounded-full border border-line bg-surface-2 px-4 text-[15px] outline-none focus-visible:border-accent sm:max-w-72"
+                value={exactGenre?.id ?? ""}
+                onChange={(e) => {
+                  const g = battleGenres.find((x) => x.id === e.target.value);
+                  if (g)
+                    choosePool({
+                      key: `genre-${g.id}`,
+                      title: genreLabel(g.name),
+                      count: g.trackCount,
+                      load: (n) => genreTracks(g, n),
+                    });
+                }}
+                aria-label={t("battle.narrow")}
+                className={cn(
+                  "h-10 max-w-52 rounded-full border bg-transparent px-3.5 text-[14.5px] font-medium outline-none focus-visible:border-accent",
+                  exactGenre ? "border-accent text-accent" : "border-line text-fg-2",
+                )}
               >
+                <option value="">{t("battle.narrow")}</option>
                 {battleGenres.map((g) => (
                   <option key={g.id} value={g.id}>
                     {genreLabel(g.name)} ({g.trackCount})
                   </option>
                 ))}
               </select>
-              <Button
-                variant="outline"
-                onClick={() =>
-                  genre &&
-                  setPool({
-                    title: genreLabel(genre.name),
-                    count: genre.trackCount,
-                    load: (size) => genreTracks(genre, size),
-                  })
-                }
-              >
-                <Swords className="size-4" /> {t("battle.genreStart")}
-              </Button>
+              {!isArena && !exactGenre ? (
+                <ArenaButton on onClick={() => choosePool(anywhere)}>
+                  {pool.title}
+                </ArenaButton>
+              ) : null}
             </div>
-          </>
-        ) : (
-          <p className="text-[15px] text-muted">{t("battle.genreEmpty")}</p>
-        )}
+          </div>
+          <div>
+            <h2 className="serif-title mb-3 text-[22px]">{t("battle.howMany")}</h2>
+            <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t("battle.howMany")}>
+              {sizes.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  role="radio"
+                  aria-checked={actual === s}
+                  onClick={() => setSize(s)}
+                  className={cn(
+                    "cond h-11 min-w-12 rounded-lg px-3 text-[20px] transition-colors",
+                    actual === s ? "bg-accent text-on-accent" : "bg-surface-2 text-fg-2 hover:bg-surface-3",
+                  )}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+            <p className="mt-2.5 text-[14.5px] text-muted">
+              {t("battle.choicesAhead", { count: actual - 1 })}
+            </p>
+          </div>
+        </div>
+        <Lineup tracks={lineup} size={actual} />
       </section>
 
       {winners.length ? (
@@ -264,10 +355,10 @@ export function BattleView() {
                   />
                 </div>
                 <div className="min-w-0">
-                  <div className="truncate text-sm font-semibold">{w.title}</div>
-                  <div className="truncate text-xs text-muted">{w.artists}</div>
-                  <div className="truncate text-[11px] text-subtle">
-                    {w.pool} · {w.size}
+                  <div className="truncate text-[14.5px] font-semibold">{w.title}</div>
+                  <div className="truncate text-[13px] text-muted">{w.artists}</div>
+                  <div className="truncate text-[13px] text-subtle">
+                    {w.pool}, {w.size}
                   </div>
                 </div>
               </Link>
@@ -285,43 +376,21 @@ export function BattleView() {
             </Button>
           </div>
         ) : own.length === 0 ? (
-          <p className="text-sm text-muted">{t("battle.ownEmpty")}</p>
+          <p className="text-[15px] text-muted">{t("battle.ownEmpty")}</p>
         ) : (
-          <PlaylistGrid playlists={own} onPick={(p) => setPool(playlistPool(p))} />
+          <PlaylistGrid playlists={own} onPick={(p) => choosePool(playlistPool(p))} />
         )}
       </PlaylistSection>
 
       {community.data?.items.length ? (
         <PlaylistSection title={t("battle.publicHeading")}>
-          <PlaylistGrid playlists={community.data.items} onPick={(p) => setPool(playlistPool(p))} showOwner />
+          <PlaylistGrid
+            playlists={community.data.items}
+            onPick={(p) => choosePool(playlistPool(p))}
+            showOwner
+          />
         </PlaylistSection>
       ) : null}
-
-      <Dialog
-        open={!!pool}
-        onOpenChange={(o) => !o && setPool(null)}
-        title={pool?.title ?? ""}
-        description={t("battle.chooseSize")}
-      >
-        {pool && BATTLE_SIZES.some((s) => s <= pool.count) ? (
-          <div className="flex flex-wrap justify-center gap-2">
-            {BATTLE_SIZES.filter((s) => s <= pool.count).map((s) => (
-              <Button
-                key={s}
-                variant="outline"
-                className="min-w-16"
-                disabled={loading}
-                onClick={() => start(s)}
-              >
-                {s}
-              </Button>
-            ))}
-          </div>
-        ) : (
-          <p className="text-sm text-muted">{t("battle.notEnough")}</p>
-        )}
-        {loading ? <p className="mt-4 text-center text-sm text-muted">{t("battle.loading")}</p> : null}
-      </Dialog>
 
       {game ? (
         <Tournament
@@ -330,14 +399,200 @@ export function BattleView() {
           title={game.title}
           initialChoices={game.choices}
           onRematch={async () => {
-            const size = game.tracks.length;
-            const tracks = game.pool
-              ? shuffled(await game.pool.load(size)).slice(0, size)
-              : shuffled(game.tracks);
+            const n = game.tracks.length;
+            const tracks = game.pool ? await drawLots(game.pool, n) : shuffled(game.tracks);
             setGame({ ...game, tracks, choices: [] });
           }}
-          onExit={() => setGame(null)}
+          onExit={() => {
+            setGame(null);
+            setRound((n) => n + 1);
+          }}
         />
+      ) : null}
+    </div>
+  );
+}
+
+/** Перша пара турніру: дві половини сцени, розрізані навскоси. Уся половина — кнопка «ця краща». */
+function Duel({
+  pair,
+  failed,
+  title,
+  size,
+  onPick,
+  onReroll,
+}: {
+  pair: [Track, Track] | null;
+  failed: boolean;
+  title: string;
+  size: number;
+  onPick: (side: 0 | 1) => void;
+  onReroll: () => void;
+}) {
+  const t = useT();
+  return (
+    <section id="duel" className="duel relative isolate overflow-hidden bg-[#08080b] text-white">
+      {pair ? (
+        pair.map((track, i) => (
+          <DuelSide
+            key={`${i}-${track.id}`}
+            track={track}
+            side={i as 0 | 1}
+            onPick={() => onPick(i as 0 | 1)}
+          />
+        ))
+      ) : (
+        <div className="absolute inset-0 flex items-center justify-center px-6 text-center text-[16px] text-white/75">
+          {failed ? t("battle.notEnough") : t("battle.drawing")}
+        </div>
+      )}
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-3 p-4 sm:px-6 sm:pt-5">
+        <p className="serif-title text-[24px] leading-tight [text-shadow:0_1px_12px_rgb(0_0_0/0.7)] sm:text-[30px]">
+          {t("nav.battle")}
+          <span className="block font-sans text-[14.5px] font-medium text-white/85">
+            {t("battle.arenaLine", { title, size })}
+          </span>
+        </p>
+        <button
+          type="button"
+          onClick={onReroll}
+          className="pointer-events-auto inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-black/60 whitespace-nowrap px-4 text-[14.5px] font-semibold backdrop-blur transition-transform active:scale-[0.97]"
+        >
+          <Shuffle className="size-4" /> {t("battle.reroll")}
+        </button>
+      </div>
+      {pair ? (
+        <span
+          className="serif-title pointer-events-none absolute top-1/2 left-1/2 z-20 -translate-x-1/2 -translate-y-1/2 text-[44px] italic [text-shadow:0_2px_18px_rgb(0_0_0/0.9)] sm:text-[84px]"
+          aria-hidden
+        >
+          {t("explore.or")}
+        </span>
+      ) : null}
+    </section>
+  );
+}
+
+function DuelSide({ track, side, onPick }: { track: Track; side: 0 | 1; onPick: () => void }) {
+  const t = useT();
+  const context = { type: "battle" as const, id: `duel-${track.id}`, name: t("nav.battle") };
+  const playing = usePlayer(
+    (s) => s.current?.track.id === track.id && (s.status === "playing" || s.status === "loading"),
+  );
+  const cover = sized(track.release?.coverUrl, 1000);
+  const [a, b] = placeholderGradient(track.id);
+  const artists = track.artists.map((x) => x.name).join(", ");
+  return (
+    <div className={cn("duel-side group", side ? "is-right" : "is-left")}>
+      <div
+        className="duel-photo absolute inset-0 bg-cover bg-center"
+        style={{ backgroundImage: cover ? `url("${cover}")` : `linear-gradient(135deg, ${a}, ${b})` }}
+      />
+      <div className="absolute inset-0 bg-[linear-gradient(to_top,rgb(0_0_0/0.9),rgb(0_0_0/0.35)_45%,rgb(0_0_0/0.25)_70%,rgb(0_0_0/0.55))]" />
+      <button
+        type="button"
+        onClick={onPick}
+        className="absolute inset-0 z-10 outline-offset-[-6px]"
+        aria-label={`${t("battle.choose")}: ${track.title} — ${artists}`}
+      />
+      <div className="duel-text pointer-events-none absolute z-10">
+        <h2 className="serif-title line-clamp-2 pb-1 text-[25px] leading-[1.1] sm:text-[38px]">
+          {track.title}
+        </h2>
+        <p className="mt-1 line-clamp-1 text-[15px] text-white/85 sm:text-[17px]">{artists}</p>
+        <div className="duel-actions mt-3 flex items-center gap-2 sm:mt-4">
+          <span className="inline-flex h-11 items-center rounded-full bg-white px-5 text-[15px] font-semibold text-black transition-transform group-hover:scale-[1.03] group-active:scale-[0.97]">
+            {t("battle.thisOne")}
+          </span>
+          <button
+            type="button"
+            onClick={() =>
+              playing
+                ? playerStore.getState().togglePlay()
+                : playerStore.getState().playContext([track], 0, context)
+            }
+            aria-label={`${playing ? t("common.pause") : t("battle.listen")}: ${track.title}`}
+            className="pointer-events-auto flex size-11 items-center justify-center rounded-full border-2 border-white/80 bg-black/40 active:scale-[0.95]"
+          >
+            {playing ? (
+              <Pause className="size-4" fill="currentColor" strokeWidth={0} />
+            ) : (
+              <Play className="size-4 translate-x-[1px]" fill="currentColor" strokeWidth={0} />
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ArenaButton({
+  on,
+  onClick,
+  children,
+}: {
+  on: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={cn(
+        "h-10 rounded-full border px-3.5 text-[14.5px] font-medium transition-colors",
+        on
+          ? "border-accent bg-accent text-on-accent"
+          : "border-line text-fg-2 hover:border-line-strong hover:text-fg",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Учасники парами, у порядку турніру. Більше 64 не малюємо — лише рахуємо. */
+function Lineup({ tracks, size }: { tracks: Track[] | null; size: number }) {
+  const t = useT();
+  const shown = Math.min(size, 64);
+  const pairs = Array.from({ length: shown / 2 }, (_, i) => i);
+  const width =
+    shown <= 8
+      ? "w-[132px] sm:w-[176px]"
+      : shown <= 16
+        ? "w-[104px] sm:w-[124px]"
+        : shown <= 32
+          ? "w-[76px]"
+          : "w-[60px]";
+  return (
+    <div className="min-w-0">
+      <h2 className="serif-title mb-3 text-[22px]">{t("battle.lineup")}</h2>
+      <ul className="flex flex-wrap gap-2.5">
+        {pairs.map((i) => (
+          <li key={i} className={cn("flex", width)}>
+            {[i * 2, i * 2 + 1].map((k) => {
+              const x = tracks?.[k];
+              return x ? (
+                <span key={k} className="min-w-0 flex-1" title={`${x.title} — ${x.artists[0]?.name ?? ""}`}>
+                  <Cover
+                    src={x.release?.coverUrl}
+                    alt=""
+                    size={100}
+                    seed={x.id}
+                    rounded="none"
+                    className="w-full"
+                  />
+                </span>
+              ) : (
+                <span key={k} className="aspect-square flex-1 bg-surface-2" />
+              );
+            })}
+          </li>
+        ))}
+      </ul>
+      {size > shown ? (
+        <p className="mt-2.5 text-[14.5px] text-muted">{t("battle.andMore", { count: size - shown })}</p>
       ) : null}
     </div>
   );

@@ -1,8 +1,9 @@
 "use client";
 /**
- * Головна таблиця з v1: статистика, три джерела (каталог, ком'юніті, «у фоні»), пошук, жанр, десятиліття,
- * сортування колонок, перемішування й нескінченне підвантаження. Усі фільтри — в адресі сторінки,
- * тож відфільтрованою таблицею можна поділитися посиланням.
+ * Каталог: мапа жанрів (площа — кількість пісень), смуга десятиліть і таблиця під ними. Заголовок — це
+ * поточний відбір словами: «5 320 пісень, рок, 1990-ті», кожне слово можна зняти. Десятиліття рахуються
+ * для обраного жанру. Ще: джерело (каталог, ком'юніті, «у фоні»), пошук, сортування колонок, перемішування.
+ * Усі фільтри — в адресі сторінки, тож відібраним можна поділитися посиланням.
  */
 import { endpoints, type Track } from "@musicdb/contracts/client";
 import { formatDuration } from "@musicdb/i18n";
@@ -22,12 +23,13 @@ import {
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { GenreMap } from "@/components/catalog/genre-map";
 import { ArtistLinks, Equalizer, ExplicitBadge, LikeButton } from "@/components/music/common";
 import { useTrackMenu } from "@/components/music/track-actions";
 import { localDate } from "@/components/releases/dates";
 import { Button, IconButton } from "@/components/ui/button";
 import { Avatar, Cover } from "@/components/ui/cover";
-import { CountUp, PageTitle, Segmented } from "@/components/ui/heading";
+import { CountUp, Segmented } from "@/components/ui/heading";
 import { ContextMenu, DropdownMenu } from "@/components/ui/menu";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
@@ -48,7 +50,7 @@ function filtersFor(source: Source) {
 }
 
 export function CatalogView() {
-  const t = useT();
+  const { t, locale } = useI18n();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -92,7 +94,7 @@ export function CatalogView() {
     const id = setTimeout(() => setParams({ q: query || null }), 350);
     return () => clearTimeout(id);
   }, [query, urlQ]);
-  const timeline = useEndpoint(endpoints.discover.timeline);
+  const timeline = useEndpoint(endpoints.discover.timeline, { query: genre ? { genre } : {} });
 
   const stats = useEndpoint(endpoints.discover.stats, { query: filtersFor(source) });
   const genres = useEndpoint(endpoints.genres.list);
@@ -159,22 +161,25 @@ export function CatalogView() {
     return () => io.disconnect();
   }, [root, list.hasNextPage, list.isFetchingNextPage, list.fetchNextPage]);
 
-  const heading = {
-    catalog: [t("catalog.headingPre"), t("catalog.headingAccent")],
-    community: [t("catalog.communityPre"), t("catalog.communityAccent")],
-    background: [t("catalog.backgroundPre"), t("catalog.backgroundAccent")],
-  }[source];
-
-  const statCards = [
-    { label: t("catalog.statSongs"), value: stats.data?.tracks, kind: "songs" },
-    { label: t("catalog.statGenres"), value: stats.data?.genres, kind: "genres" },
-    { label: t("catalog.statAlbums"), value: stats.data?.albums, kind: "albums" },
-    { label: t("catalog.statSingles"), value: stats.data?.singles, kind: "singles" },
-  ];
+  const decades = timeline.data?.decades ?? [];
+  const most = Math.log(Math.max(1, ...decades.map((d) => d.tracks)) + 1);
+  const genreInfo = genreOptions.find((g) => g.slug === genre);
+  // Скільки пісень у відборі. Для тексту пошуку точного числа немає — тоді його не показуємо.
+  const total =
+    query || source !== "catalog"
+      ? !query && !genre && !decade
+        ? stats.data?.tracks
+        : undefined
+      : decade
+        ? timeline.data && (decades.find((d) => d.decade === decade)?.tracks ?? 0)
+        : genre
+          ? genreInfo?.trackCount
+          : stats.data?.tracks;
+  const browsing = source === "catalog";
 
   return (
     <div className="pb-10">
-      <div className="px-4 pt-5 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4 sm:px-6">
         <Segmented
           value={source}
           onChange={setSource}
@@ -209,36 +214,101 @@ export function CatalogView() {
               : []),
           ]}
         />
+        <Button asChild variant={browsing ? "ghost" : "accent"} size="sm">
+          <Link href="/upload">
+            <Plus className="size-4" /> {source === "community" ? t("catalog.addOwn") : t("catalog.request")}
+          </Link>
+        </Button>
       </div>
 
-      <PageTitle
-        pre={heading[0]!}
-        accent={heading[1]!}
-        {...(source !== "catalog"
-          ? { sub: source === "community" ? t("catalog.communityHint") : t("catalog.backgroundHint") }
-          : {})}
-        className="pt-3 pb-3"
-      />
+      {/* Відбір словами */}
+      <h1 className="serif-title flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 pt-4 text-[30px] leading-[1.15] sm:px-6 sm:text-[44px]">
+        <span className="max-sm:basis-full">
+          {total === undefined ? (
+            t(
+              source === "community"
+                ? "catalog.fromPeople"
+                : query
+                  ? "catalog.foundSongs"
+                  : "catalog.songsWord",
+            )
+          ) : (
+            <>
+              <CountUp value={total} /> {t("catalog.songsOf", { count: total }).replace(/^[\d\s,.]+/u, "")}
+            </>
+          )}
+        </span>
+        {genre ? (
+          <FilterWord onClear={() => setGenre("")}>{genreLabel(genreInfo?.name ?? genre)}</FilterWord>
+        ) : null}
+        {decade ? (
+          <FilterWord onClear={() => setParams({ decade: null })}>
+            {t("catalog.decadeShort", { decade: String(decade) })}
+          </FilterWord>
+        ) : null}
+        {query ? <FilterWord onClear={() => setQ("")}>«{query}»</FilterWord> : null}
+      </h1>
+      {source !== "catalog" ? (
+        <p className="mt-2 max-w-2xl px-4 text-[15px] text-muted sm:px-6">
+          {source === "community" ? t("catalog.communityHint") : t("catalog.backgroundHint")}
+        </p>
+      ) : null}
 
-      <dl className="flex flex-wrap gap-x-8 gap-y-2 px-4 pb-5 sm:px-6">
-        {statCards.map((x) => (
-          <div key={x.kind} className="flex items-baseline gap-2">
-            <dd className="cond text-[24px] font-medium text-accent">
-              {x.value === undefined ? "—" : <CountUp value={x.value} />}
-            </dd>
-            <dt className="text-[14px] text-muted lowercase">{x.label}</dt>
+      {browsing ? (
+        <div className="px-4 pt-5 sm:px-6">
+          <GenreMap genres={genreOptions} selected={genre} onSelect={setGenre} />
+          <div
+            className="mt-3 flex h-[92px] items-stretch gap-[3px]"
+            role="group"
+            aria-label={t("catalog.decade")}
+          >
+            {decades.map((d) => {
+              const on = decade === d.decade;
+              return (
+                <button
+                  key={d.decade}
+                  type="button"
+                  aria-pressed={on}
+                  title={t("release.songs", { count: d.tracks })}
+                  onClick={() => setParams({ decade: on ? null : String(d.decade) })}
+                  className={cn(
+                    "group flex min-w-0 flex-1 flex-col justify-end text-left",
+                    decade && !on && "opacity-55 hover:opacity-100",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "block w-full transition-[height,background-color] duration-300 ease-[var(--ease-out-expo)]",
+                      on ? "bg-accent" : "bg-surface-3 group-hover:bg-line-strong",
+                    )}
+                    style={{ height: `${8 + (Math.log(d.tracks + 1) / most) * 32}px` }}
+                  />
+                  <span
+                    className={cn("cond mt-1.5 truncate text-[15px] sm:text-[17px]", on && "text-accent")}
+                  >
+                    <span className="sm:hidden">{`’${String(d.decade).slice(2)}`}</span>
+                    <span className="max-sm:hidden">
+                      {t("catalog.decadeShort", { decade: String(d.decade) })}
+                    </span>
+                  </span>
+                  <span className="truncate text-[13px] text-muted tabular-nums max-sm:hidden">
+                    {d.tracks.toLocaleString(locale)}
+                  </span>
+                </button>
+              );
+            })}
           </div>
-        ))}
-      </dl>
+        </div>
+      ) : null}
 
-      <div className="flex flex-wrap items-center gap-2 px-4 pb-3 sm:px-6">
+      <div className="flex flex-wrap items-center gap-2 px-4 pt-5 pb-3 sm:px-6">
         <label className="relative basis-full sm:min-w-[240px] sm:flex-[2] sm:basis-auto">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
+          <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted" />
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={t("catalog.searchPlaceholder")}
-            className="h-10 w-full rounded-full border border-line bg-surface-2/70 pr-9 pl-9 text-sm outline-none focus:border-accent"
+            className="h-11 w-full rounded-full border border-line bg-surface-2/70 pr-9 pl-10 text-[15px] outline-none focus:border-accent"
           />
           {q ? (
             <button
@@ -251,77 +321,29 @@ export function CatalogView() {
             </button>
           ) : null}
         </label>
+        {/* На мапі — найбільші жанри, у списку — всі. */}
         <select
           value={genre}
           onChange={(e) => setGenre(e.target.value)}
           aria-label={t("catalog.genres")}
-          className="h-10 min-w-0 flex-1 rounded-full sm:max-w-[220px] border border-line bg-surface-2/70 px-3 text-sm outline-none focus:border-accent"
+          className="h-11 min-w-0 flex-1 rounded-full border border-line bg-surface-2/70 px-4 text-[15px] outline-none focus:border-accent sm:max-w-[260px]"
         >
-          <option value="">{t("catalog.allGenres")}</option>
+          <option value="">{t("catalog.allGenresCount", { count: genreOptions.length })}</option>
           {genreOptions.map((g) => (
             <option key={g.id} value={g.slug}>
               {genreLabel(g.name)} ({g.trackCount})
             </option>
           ))}
         </select>
-        <select
-          value={decade ?? ""}
-          onChange={(e) => setParams({ decade: e.target.value || null })}
-          aria-label={t("catalog.decade")}
-          className="h-10 min-w-0 flex-1 rounded-full sm:max-w-[160px] border border-line bg-surface-2/70 px-3 text-sm outline-none focus:border-accent"
-        >
-          <option value="">{t("catalog.allDecades")}</option>
-          {(timeline.data?.decades ?? [])
-            .slice()
-            .reverse()
-            .map((d) => (
-              <option key={d.decade} value={d.decade}>
-                {t("catalog.decadeShort", { decade: String(d.decade) })} ({d.tracks})
-              </option>
-            ))}
-        </select>
-        <Button
-          variant="outline"
-          onClick={shuffle}
-          aria-label={t("common.shuffle")}
-          className="max-sm:w-10 max-sm:px-0"
-        >
-          <Shuffle className="size-4" /> <span className="max-sm:hidden">{t("common.shuffle")}</span>
-        </Button>
-        <Button asChild className="max-sm:order-last max-sm:w-full sm:ml-auto">
-          <Link href="/upload">
-            <Plus className="size-4" /> {source === "community" ? t("catalog.addOwn") : t("catalog.request")}
-          </Link>
+        <Button variant="outline" onClick={shuffle} className="h-11">
+          <Shuffle className="size-4" /> {t("common.shuffle")}
         </Button>
       </div>
 
-      {genre || decade ? (
-        <div className="flex flex-wrap gap-2 px-4 pb-3 sm:px-6">
-          {genre ? (
-            <button
-              type="button"
-              onClick={() => setGenre("")}
-              className="inline-flex h-7 animate-pop items-center gap-1.5 rounded-full bg-accent-soft px-3 text-xs font-semibold text-accent"
-            >
-              {genreOptions.find((g) => g.slug === genre)?.name ?? genre} <X className="size-3.5" />
-            </button>
-          ) : null}
-          {decade ? (
-            <button
-              type="button"
-              onClick={() => setParams({ decade: null })}
-              className="inline-flex h-7 animate-pop items-center gap-1.5 rounded-full bg-accent-soft px-3 text-xs font-semibold text-accent"
-            >
-              {t("catalog.decadeShort", { decade: String(decade) })} <X className="size-3.5" />
-            </button>
-          ) : null}
-        </div>
-      ) : null}
-
       <div className="px-2 sm:px-4">
-        <div className="overflow-x-auto rounded-lg border border-line bg-surface-1/60">
+        <div className="overflow-x-auto">
           <table className="w-full table-fixed border-collapse text-sm sm:min-w-[640px]">
-            <thead className="sticky top-0 z-10 bg-surface-1/95 backdrop-blur">
+            <thead className="sticky top-0 z-10">
               <tr className="border-b border-line text-left text-[13px] font-semibold text-muted">
                 <th className="w-10 px-2 py-2.5 text-center sm:w-12 sm:px-3">{t("catalog.number")}</th>
                 <SortTh
@@ -415,6 +437,23 @@ export function CatalogView() {
         {list.isFetchingNextPage ? <div className="skeleton mx-2 h-9 rounded-md" /> : null}
       </div>
     </div>
+  );
+}
+
+/** Слово відбору в заголовку: натискання знімає фільтр. */
+function FilterWord({ onClear, children }: { onClear: () => void; children: React.ReactNode }) {
+  const t = useT();
+  return (
+    <button
+      type="button"
+      onClick={onClear}
+      title={t("catalog.removeFilter")}
+      className="group inline-flex max-w-full items-baseline gap-2 text-accent"
+    >
+      <span className="truncate border-b-2 border-accent/50 group-hover:border-accent">{children}</span>
+      <X className="size-5 shrink-0 self-center opacity-70 group-hover:opacity-100 sm:size-6" aria-hidden />
+      <span className="sr-only">{t("catalog.removeFilter")}</span>
+    </button>
   );
 }
 

@@ -421,9 +421,10 @@ const discover = {
   timeline: endpoint({
     method: "GET",
     path: "/v1/time-machine",
-    summary: "Машина часу: скільки пісень у кожному десятилітті й році",
+    summary: "Машина часу: скільки пісень у кожному десятилітті й році (усіх або одного жанру)",
     tag: "discover",
     auth: "public",
+    query: z.object({ genre: z.string().max(80).optional() }),
     response: Timeline,
     cacheSeconds: 600,
   }),

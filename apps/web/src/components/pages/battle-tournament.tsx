@@ -264,21 +264,24 @@ export function Tournament({
         />
       ) : pair ? (
         <div className="scroll-area relative z-10 min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto grid max-w-6xl gap-4 p-4 sm:p-6 md:grid-cols-[1fr_auto_1fr] md:items-center">
+          <div className="mx-auto grid min-h-full max-w-[1500px] content-center gap-4 p-4 sm:p-6 md:grid-cols-[1fr_auto_1fr] md:items-center md:gap-8">
             {pair.map((track, i) => {
               const side = i as 0 | 1;
               return (
                 <div key={`${side}-${track.id}-${played}`} className="contents">
                   {side === 1 ? (
                     <div className="flex flex-row items-center justify-center gap-3 md:flex-col">
-                      <span className="flex size-14 items-center justify-center rounded-full border border-line bg-surface-2 font-serif text-xl font-bold text-accent shadow-lg">
-                        {t("battle.vs")}
+                      <span
+                        className="serif-title text-[34px] leading-none italic md:text-[64px]"
+                        aria-hidden
+                      >
+                        {t("explore.or")}
                       </span>
                       <button
                         type="button"
                         onClick={coin}
                         title={t("battle.coinHint")}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2/80 px-3 py-1.5 text-xs font-semibold text-muted transition-colors hover:border-accent hover:text-accent"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2/80 px-3.5 py-2 text-[13.5px] font-semibold text-muted transition-colors hover:border-accent hover:text-accent"
                       >
                         <Coins className="size-3.5" /> {t("battle.coin")}
                       </button>
@@ -301,7 +304,7 @@ export function Tournament({
               );
             })}
           </div>
-          <p className="hidden pb-4 text-center text-xs text-subtle md:block">{t("battle.keysHint")}</p>
+          <p className="hidden pb-4 text-center text-[13.5px] text-subtle md:block">{t("battle.keysHint")}</p>
         </div>
       ) : null}
     </div>,
@@ -311,7 +314,7 @@ export function Tournament({
 
 function BattleBackdrop({ a, b }: { a: string | null; b: string | null }) {
   return (
-    <div className="pointer-events-none absolute inset-0 grid grid-cols-2 opacity-30" aria-hidden>
+    <div className="pointer-events-none absolute inset-0 grid grid-cols-2 opacity-45" aria-hidden>
       {[a, b].map((src, i) => (
         <div
           key={i}
@@ -392,16 +395,15 @@ function BattleSide({
   return (
     <article
       className={cn(
-        "flex min-w-0 animate-rise flex-col gap-3 rounded-xl border border-line bg-surface-1/80 p-3 shadow-xl shadow-black/30 backdrop-blur transition-[transform,opacity,border-color,box-shadow] duration-300 sm:p-4",
-        flash === "win" &&
-          "scale-[1.02] border-accent shadow-[0_0_0_1px_var(--n-accent),0_20px_50px_-20px_var(--n-accent)]",
+        "flex min-w-0 animate-rise flex-col gap-3 transition-[transform,opacity] duration-300 sm:gap-4",
+        flash === "win" && "scale-[1.02]",
         flash === "lose" && "scale-[0.96] opacity-35",
       )}
       style={{ animationDelay: `${side * 70}ms` }}
       onMouseEnter={() => hover && proxy.play()}
       onMouseLeave={() => hover && proxy.pause()}
     >
-      <div className="relative aspect-video overflow-hidden rounded-lg bg-black">
+      <div className="relative aspect-video overflow-hidden rounded-xl bg-black">
         {media?.kind === "youtube" ? (
           <YouTubeSide
             videoId={media.videoId}
@@ -430,10 +432,13 @@ function BattleSide({
       </div>
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
-          <div className="truncate text-base font-bold sm:text-lg" title={track.title}>
+          <div
+            className="serif-title line-clamp-2 pb-0.5 text-[20px] leading-[1.12] sm:text-[30px]"
+            title={track.title}
+          >
             {track.title}
           </div>
-          <div className="truncate text-sm text-muted">{track.artists.map((x) => x.name).join(", ")}</div>
+          <div className="truncate text-[15px] text-fg-2">{track.artists.map((x) => x.name).join(", ")}</div>
         </div>
         <IconButton
           label={playing ? t("common.pause") : t("battle.listen")}

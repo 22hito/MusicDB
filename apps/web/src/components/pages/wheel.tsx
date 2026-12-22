@@ -2,25 +2,49 @@
 /**
  * Колесо фортуни: випадковий жанр → готовий перемішаний плейлист цього жанру.
  *
- * Звичайний режим: жанр, на якому зупинилось колесо, — переможець. Режим «на вибування»: жанр, на якому
- * зупинилось колесо, вибуває й зникає з колеса; гра триває, доки не лишиться один — він і переможець,
- * і лише тоді з'являється плейлист. Під час обертання (і посеред гри на вибування) склад колеса змінювати
- * не можна; на колесі щонайменше 2 жанри. Обертання рахується в JS — працює і зі «зменшеними анімаціями».
+ * Колесо — величезна платівка, що не вміщається в екран; голка стоїть збоку (на телефоні — згори), і поруч
+ * великими літерами біжить назва жанру, який зараз під нею. Платівку можна крутнути кнопкою, пробілом або
+ * рукою: потягнути й відпустити. Результат завжди випадковий, сила кидка змінює лише напрямок і тривалість.
+ *
+ * Режим «на вибування»: жанр, на якому зупинилось колесо, зникає; гра триває, доки не лишиться один.
+ * Під час обертання (і посеред такої гри) склад колеса змінювати не можна; жанрів щонайменше 2.
+ * Обертання рахується в JS — працює і зі «зменшеними анімаціями».
  */
 import { endpoints, type Genre, type Track } from "@musicdb/contracts/client";
 import { useEndpoint, useInfiniteEndpoint, useMe } from "@musicdb/sdk/react";
-import { wheelColor } from "@musicdb/tokens";
-import { Check, ListMusic, Play, Plus, RotateCcw, Search, Swords, Volume2, VolumeX, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Check,
+  ListMusic,
+  Play,
+  Plus,
+  RotateCcw,
+  Search,
+  SlidersHorizontal,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
+import Link from "next/link";
+import {
+  type CSSProperties,
+  type ReactNode,
+  type PointerEvent as ReactPointerEvent,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { toast } from "sonner";
-import { ArtistLinks } from "@/components/music/common";
+import { familyOf } from "@/atlas/family-of";
+import { useAtlas } from "@/atlas/hooks";
+import "@/atlas/atlas.css";
 import { SavePlaylistDialog } from "@/components/music/save-playlist";
-import { OwlGlyph } from "@/components/shell/logo";
 import { Button, IconButton } from "@/components/ui/button";
 import { Confetti } from "@/components/ui/confetti";
 import { Cover } from "@/components/ui/cover";
 import { Dialog } from "@/components/ui/dialog";
-import { PageTitle, Segmented } from "@/components/ui/heading";
+import { Segmented } from "@/components/ui/heading";
 import { NumStepper } from "@/components/ui/stepper";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
@@ -32,7 +56,6 @@ import { playerStore } from "@/player/store";
 const MIN_SONGS = 5;
 const MIN_ON_WHEEL = 2;
 const STORE_KEY = "nowl-wheel";
-const BULBS = 24;
 
 type Settings = {
   mode: "random" | "custom";
@@ -142,32 +165,32 @@ function useWheelSound(enabled: boolean) {
   };
 }
 
-/** Розмір квадрата, що вміщається в контейнер (колесо не розтягує сторінку). */
-function useFitSquare<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
-  const [size, setSize] = useState(0);
+type Outcome = { genre: Genre; kind: "winner" | "out"; left: number };
+
+/** Де голка: на широкому екрані — ліворуч (270° за годинниковою від верху), на телефоні — згори. */
+function useNeedle() {
+  const [side, setSide] = useState(true);
   useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([e]) => {
-      if (!e) return;
-      setSize(Math.floor(Math.min(e.contentRect.width, e.contentRect.height || e.contentRect.width)));
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
+    const mq = matchMedia("(min-width: 1024px)");
+    const on = () => setSide(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
   }, []);
-  return [ref, size] as const;
+  return side ? 270 : 0;
 }
 
-type Outcome = { genre: Genre; kind: "winner" | "out"; left: number };
+const mod = (x: number, n: number) => ((x % n) + n) % n;
 
 export function WheelView() {
   const t = useT();
+  const genreLabel = useGenreName();
+  const { families } = useAtlas();
   const { data } = useEndpoint(endpoints.genres.list);
   const all = useMemo(
     () =>
       (data?.items ?? [])
-        .filter((g) => g.trackCount >= MIN_SONGS)
+        .filter((g) => g.trackCount >= MIN_SONGS && g.slug !== "audiobooks")
         .sort((a, b) => b.trackCount - a.trackCount || a.name.localeCompare(b.name)),
     [data],
   );
@@ -183,7 +206,7 @@ export function WheelView() {
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [winner, setWinner] = useState<{ genre: Genre; seed: string } | null>(null);
   const [history, setHistory] = useState<Genre[]>([]);
-  const [tab, setTab] = useState<"genres" | "playlist" | "history">("genres");
+  const [tuning, setTuning] = useState(false);
   const [picking, setPicking] = useState(false);
   const [confettiKey, setConfettiKey] = useState("");
   const inGame = settings.eliminate && roster !== null && !winner;
@@ -192,6 +215,10 @@ export function WheelView() {
   const update = (patch: Partial<Settings>, opts: { composition?: boolean } = {}) => {
     if (spinningRef.current) return;
     if (opts.composition && inGame) return;
+    if (opts.composition) {
+      setOutcome(null);
+      setWinner(null);
+    }
     setSettings((s) => {
       const next = { ...s, ...patch };
       try {
@@ -203,7 +230,8 @@ export function WheelView() {
     });
   };
 
-  const order = useMemo(() => shuffled(all), [all]);
+  // Випадковий склад — переважно з жанрів, де є що слухати: спершу 60 найбільших, решта — коли просять більше.
+  const order = useMemo(() => [...shuffled(all.slice(0, 60)), ...shuffled(all.slice(60))], [all]);
   const count = Math.min(Math.max(settings.count, MIN_ON_WHEEL), Math.max(MIN_ON_WHEEL, all.length));
   const base = useMemo(
     () =>
@@ -214,18 +242,22 @@ export function WheelView() {
     () => (roster ?? base).filter((g) => !removed.includes(g.id)),
     [roster, base, removed],
   );
-  // Колір сектора закріплений за жанром — після вибування решта кольорів не «перескакує».
-  const colorOf = useMemo(() => {
+  // Колір жанру — відтінок його родини в атласі; у чужих атласу жанрів — за місцем на колесі.
+  const hues = useMemo(() => {
     const list = roster ?? base;
-    const map = new Map(list.map((g, i) => [g.id, wheelColor(i, list.length)]));
-    return (g: Genre) => map.get(g.id) ?? "#777";
-  }, [roster, base]);
+    return new Map(list.map((g, i) => [g.id, familyOf(g, families)?.hue ?? Math.round((i * 137.5) % 360)]));
+  }, [roster, base, families]);
+  const hueOf = useCallback((g: Genre) => hues.get(g.id) ?? 80, [hues]);
 
   const sound = useWheelSound(settings.sound);
+  const needle = useNeedle();
+  const stageRef = useRef<HTMLElement>(null);
   const discRef = useRef<HTMLDivElement>(null);
-  const pinRef = useRef<SVGSVGElement>(null);
+  const pinRef = useRef<HTMLDivElement>(null);
+  const readout = useRef<HTMLDivElement>(null);
   const angle = useRef(0);
   const raf = useRef(0);
+  const lastSeg = useRef(-1);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(
     () => () => {
@@ -235,17 +267,51 @@ export function WheelView() {
     [],
   );
 
+  /**
+   * Ставить платівку на кут і, якщо під голкою інший жанр, міняє назву й колір сцени. Напряму в DOM:
+   * на старті жанри змінюються частіше, ніж React встиг би перемалювати сторінку.
+   */
+  const place = useCallback(
+    (a: number, list: Genre[]) => {
+      angle.current = a;
+      if (discRef.current) discRef.current.style.transform = `rotate(${a}deg)`;
+      if (!list.length) return false;
+      const under = Math.floor(mod(needle - a, 360) / (360 / list.length)) % list.length;
+      const g = list[under]!;
+      const changed = under !== lastSeg.current;
+      lastSeg.current = under;
+      const name = genreLabel(g.name);
+      if (readout.current) {
+        readout.current.textContent = name;
+        // Довгі назви («альтернативний рок») — меншим кеглем, щоб слово не ламалося посередині.
+        const longest = Math.max(...name.split(/[\s/-]+/).map((w) => w.length));
+        readout.current.style.setProperty("--fit", String(Math.min(1, 7.4 / longest)));
+      }
+      stageRef.current?.style.setProperty("--h", String(hueOf(g)));
+      for (const el of discRef.current?.querySelectorAll<SVGElement>("[data-seg]") ?? [])
+        el.toggleAttribute("data-on", Number(el.dataset.seg) === under);
+      return changed;
+    },
+    [needle, genreLabel, hueOf],
+  );
+  // Склад, мова чи розкладка змінилися — перечитуємо, що під голкою.
+  useLayoutEffect(() => {
+    if (spinningRef.current) return;
+    lastSeg.current = -1;
+    place(angle.current, genres);
+  }, [place, genres]);
+
   const enough = genres.length >= MIN_ON_WHEEL;
   const canSpin = !spinning && !leaving && enough && !(settings.eliminate && winner && roster);
 
-  const flick = () => {
+  const flick = (dir: 1 | -1) => {
     const pin = pinRef.current;
     if (!pin) return;
     pin.style.transition = "none";
-    pin.style.transform = "translateX(-50%) rotate(-24deg)";
+    pin.style.rotate = `${dir * -7}deg`;
     requestAnimationFrame(() => {
-      pin.style.transition = "transform 140ms cubic-bezier(.34,1.56,.64,1)";
-      pin.style.transform = "translateX(-50%) rotate(0deg)";
+      pin.style.transition = "rotate 160ms cubic-bezier(.34,1.56,.64,1)";
+      pin.style.rotate = "0deg";
     });
   };
 
@@ -256,50 +322,42 @@ export function WheelView() {
     setLeaving(null);
     setOutcome(null);
     setWinner(null);
-    setTab("genres");
   };
 
   const finishWin = (genre: Genre) => {
     setWinner({ genre, seed: Math.random().toString(36).slice(2, 10) });
     setOutcome({ genre, kind: "winner", left: 1 });
-    setHistory((h) => [genre, ...h.filter((x) => x.id !== genre.id)].slice(0, 12));
+    setHistory((h) => [genre, ...h.filter((x) => x.id !== genre.id)].slice(0, 8));
     setConfettiKey(Math.random().toString(36));
-    setTab("playlist");
     sound.win();
   };
 
-  const spin = () => {
+  const spin = (dir: 1 | -1 = 1) => {
     if (!canSpin) return;
     sound.unlock();
     const wheel = genres;
     if (settings.eliminate && !roster) setRoster(wheel);
-    if (!settings.eliminate) setWinner(null);
+    setWinner(null);
+    setOutcome(null);
     const dur = settings.secMin + Math.random() * (settings.secMax - settings.secMin);
     const n = wheel.length;
     const seg = 360 / n;
     const landed = Math.floor(Math.random() * n);
-    const fullSpins = Math.max(4, Math.round(dur * 1.4)) + Math.floor(Math.random() * 2);
+    const turns = Math.max(3, Math.round(dur * 1.1)) + Math.floor(Math.random() * 2);
     // Не в центр сектора — у випадкову точку всередині (без самого краю): виглядає природніше.
     const target = landed * seg + seg * (0.18 + Math.random() * 0.64);
     const start = angle.current;
-    const end = start + fullSpins * 360 + ((((360 - target - start) % 360) + 360) % 360);
-    setOutcome(null);
+    const goal = needle - target;
+    const end =
+      dir > 0 ? start + turns * 360 + mod(goal - start, 360) : start - turns * 360 - mod(start - goal, 360);
     spinningRef.current = true;
     setSpinning(true);
     const t0 = performance.now();
-    let lastSeg = -1;
     const frame = (now: number) => {
       const p = Math.min(1, (now - t0) / (dur * 1000));
-      const a = start + (end - start) * spinEase(p);
-      angle.current = a;
-      if (discRef.current) discRef.current.style.transform = `rotate(${a}deg)`;
-      const under = Math.floor(((((360 - (a % 360)) % 360) + 360) % 360) / seg);
-      if (under !== lastSeg) {
-        if (lastSeg !== -1) {
-          flick();
-          sound.tick();
-        }
-        lastSeg = under;
+      if (place(start + (end - start) * spinEase(p), wheel)) {
+        flick(dir);
+        sound.tick();
       }
       if (p < 1) {
         raf.current = requestAnimationFrame(frame);
@@ -321,14 +379,54 @@ export function WheelView() {
         setTimeout(() => {
           setRemoved((r) => [...r, genre.id]);
           setLeaving(null);
+          setOutcome(null);
           if (left === 1) {
             const last = wheel.find((g) => g.id !== genre.id)!;
             timers.current.push(setTimeout(() => finishWin(last), 350));
           }
-        }, 900),
+        }, 1300),
       );
     };
     raf.current = requestAnimationFrame(frame);
+  };
+
+  // Рукою: тягнемо платівку за пальцем, а кинули досить швидко — крутиться далі сама.
+  const grab = useRef<{ from: number; angle: number; last: number; at: number; v: number } | null>(null);
+  const pointerAngle = (e: ReactPointerEvent) => {
+    const r = discRef.current!.getBoundingClientRect();
+    return (
+      (Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180) / Math.PI
+    );
+  };
+  const onGrab = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!canSpin) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const a = pointerAngle(e);
+    grab.current = { from: a, angle: angle.current, last: a, at: e.timeStamp, v: 0 };
+  };
+  const onDrag = (e: ReactPointerEvent) => {
+    const g = grab.current;
+    if (!g) return;
+    const a = pointerAngle(e);
+    const step = mod(a - g.last + 180, 360) - 180;
+    const dt = Math.max(1, e.timeStamp - g.at);
+    g.v = g.v * 0.5 + (step / dt) * 0.5;
+    g.angle += step;
+    g.last = a;
+    g.at = e.timeStamp;
+    if (place(g.angle, genres)) sound.tick();
+  };
+  const onRelease = (e: ReactPointerEvent) => {
+    const g = grab.current;
+    grab.current = null;
+    if (!g) return;
+    const still = e.timeStamp - g.at > 90;
+    const moved = Math.abs(g.angle - angle.current) > 0.1 || Math.abs(g.v) > 0;
+    if (!moved || still || Math.abs(g.v) < 0.12) {
+      if (moved) setOutcome(null);
+      return;
+    }
+    spin(g.v > 0 ? 1 : -1);
   };
 
   // Пробіл або Enter — крутити (якщо фокус ні на чому: кнопка «Крутити» сама реагує на пробіл).
@@ -337,7 +435,7 @@ export function WheelView() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (document.activeElement as HTMLElement | null)?.tagName;
-      if ((tag && tag !== "BODY") || picking) return;
+      if ((tag && tag !== "BODY") || picking || tuning) return;
       if (e.code === "Space" || e.key === "Enter") {
         e.preventDefault();
         spinRef.current();
@@ -345,286 +443,221 @@ export function WheelView() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [picking]);
+  }, [picking, tuning]);
 
-  const [stageRef, size] = useFitSquare<HTMLDivElement>();
-  const lockedComposition = spinning || inGame;
-  const highlight = outcome ? outcome.genre.id : null;
+  const locked = spinning || inGame;
+  const won = winner && !spinning ? winner : null;
 
   return (
     <div className="pb-6">
-      <PageTitle
-        pre={t("wheel.headingPre")}
-        accent={t("wheel.headingAccent")}
-        sub={t("wheel.sub")}
-        className="pb-3"
-        actions={
-          <IconButton
-            label={settings.sound ? t("wheel.soundOff") : t("wheel.soundOn")}
-            onClick={() => update({ sound: !settings.sound })}
-            className="bg-surface-2/70"
-          >
-            {settings.sound ? <Volume2 className="size-5" /> : <VolumeX className="size-5" />}
-          </IconButton>
-        }
-      />
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 px-4 sm:px-6 lg:h-[clamp(500px,calc(100dvh-290px),740px)] lg:grid-cols-[minmax(0,1fr)_380px]">
-        {/* Сцена: колесо вписується в доступну висоту */}
-        <section className="relative flex min-h-0 flex-col overflow-hidden rounded-2xl border border-line bg-[radial-gradient(ellipse_at_50%_40%,color-mix(in_srgb,var(--n-accent)_12%,transparent),transparent_65%)] p-4">
-          {settings.eliminate && roster ? (
-            <div className="mb-2 flex items-center justify-between gap-2 text-sm">
-              <span className="inline-flex items-center gap-2 text-fg-2">
-                <Swords className="size-4 text-accent" />
-                {winner
-                  ? t("wheel.koDone")
-                  : t("wheel.koLeft", { count: genres.length, total: roster.length })}
-              </span>
-              <Button variant="ghost" size="sm" onClick={reset} disabled={spinning}>
-                <RotateCcw className="size-4" /> {t("wheel.restart")}
-              </Button>
-            </div>
-          ) : null}
-          <div ref={stageRef} className="flex min-h-[280px] flex-1 items-center justify-center lg:min-h-0">
-            <div
-              className="relative"
-              style={{ width: size || "100%", height: size || "auto", aspectRatio: "1" }}
-            >
-              <svg
-                ref={pinRef}
-                viewBox="0 0 40 52"
-                className="absolute top-[-3%] left-1/2 z-20 w-[8%] min-w-7 origin-[50%_28%] drop-shadow-[0_4px_6px_rgba(0,0,0,0.5)]"
-                style={{ transform: "translateX(-50%)" }}
-                aria-hidden
-              >
-                <path
-                  d="M20 50 C14 38 4 28 4 17 A16 16 0 0 1 36 17 C36 28 26 38 20 50Z"
-                  fill="var(--n-accent)"
-                  stroke="var(--n-bg)"
-                  strokeWidth="2"
-                />
-                <circle cx="20" cy="16" r="6" fill="var(--n-bg)" opacity="0.85" />
-              </svg>
-              <button
-                type="button"
-                onClick={spin}
-                disabled={!canSpin}
-                aria-label={t("wheel.spin")}
-                className="group/disc relative block size-full rounded-full disabled:cursor-default"
-              >
-                <Rim spinning={spinning} won={outcome?.kind === "winner"} />
-                <div
-                  ref={discRef}
-                  className="absolute inset-[5.5%] rounded-full will-change-transform"
-                  style={{ transform: `rotate(${angle.current}deg)` }}
-                >
-                  <Disc genres={genres} colorOf={colorOf} highlight={highlight} leaving={leaving} />
-                </div>
-              </button>
-              <div className="pointer-events-none absolute top-1/2 left-1/2 z-10 flex size-[19%] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[3px] border-[color-mix(in_srgb,var(--n-accent)_60%,transparent)] bg-surface-1 shadow-[0_6px_20px_rgba(0,0,0,0.55)]">
-                <OwlGlyph className="size-[62%]" />
-              </div>
-              {outcome ? (
-                <>
-                  {outcome.kind === "winner" ? <Confetti key={confettiKey} /> : null}
-                  <div
-                    className={cn(
-                      "absolute top-1/2 left-1/2 z-30 flex aspect-square w-[54%] flex-col items-center justify-center gap-1 rounded-full border-2 bg-surface-1/95 p-4 text-center shadow-2xl shadow-black/60 backdrop-blur",
-                      outcome.kind === "winner" ? "border-accent" : "border-line-strong",
-                    )}
-                    style={{
-                      transform: "translate(-50%, -50%)",
-                      animation: "pop-in .35s cubic-bezier(.34,1.56,.64,1)",
-                    }}
-                  >
-                    <button
-                      type="button"
-                      aria-label={t("common.close")}
-                      onClick={() => setOutcome(null)}
-                      className="absolute top-[13%] right-[17%] flex size-7 items-center justify-center rounded-full border border-line bg-surface-2 text-muted transition-colors hover:border-accent hover:text-accent"
-                    >
-                      <X className="size-3.5" />
-                    </button>
-                    <span className="text-xs text-muted">
-                      {outcome.kind === "winner" ? t("wheel.result") : t("wheel.out")}
-                    </span>
-                    <span
-                      className={cn(
-                        "font-serif text-xl leading-tight font-bold break-words sm:text-2xl",
-                        outcome.kind === "winner" ? "text-accent" : "text-fg-2 line-through decoration-1",
-                      )}
-                    >
-                      <GenreName name={outcome.genre.name} />
-                    </span>
-                    <span className="text-xs text-subtle">
-                      {outcome.kind === "winner"
-                        ? t("release.songs", { count: outcome.genre.trackCount })
-                        : t("wheel.koLeftShort", { count: outcome.left })}
-                    </span>
-                  </div>
-                </>
-              ) : null}
-            </div>
-          </div>
-          <div className="mt-3 flex shrink-0 flex-col items-center gap-1">
-            <Button size="lg" className="min-w-48" disabled={!canSpin} onClick={spin}>
-              {spinning ? t("wheel.spinning") : t("wheel.spin")}
-            </Button>
-            {settings.eliminate && winner && roster ? (
-              <p className="text-xs text-subtle">{t("wheel.koAgain")}</p>
-            ) : !enough ? (
-              <p className="text-sm text-warning">{t("wheel.customEmpty")}</p>
-            ) : (
-              <p className="hidden text-xs text-subtle sm:block">{t("wheel.hint")}</p>
-            )}
-          </div>
-        </section>
+      <section
+        ref={stageRef}
+        className="atlas-hue wheel-stage relative isolate h-[clamp(620px,calc(100dvh-150px),720px)] overflow-hidden lg:h-[clamp(560px,calc(100dvh-110px),820px)]"
+        style={{ "--h": 80 } as CSSProperties}
+      >
+        <div className="absolute inset-0 -z-10 bg-[radial-gradient(90%_120%_at_85%_60%,var(--c-soft),transparent_70%)]" />
 
-        {/* Бічна панель: компактні параметри + вкладки */}
-        <aside className="flex min-h-0 min-w-0 flex-col gap-3">
+        {/* Платівка: більша за сцену, видно лише її край біля голки. */}
+        <div className="absolute top-[340px] left-1/2 aspect-square w-[max(150vw,620px)] -translate-x-1/2 lg:top-1/2 lg:left-[47%] lg:h-[142%] lg:w-auto lg:translate-x-0 lg:-translate-y-1/2">
           <div
+            ref={discRef}
+            onPointerDown={onGrab}
+            onPointerMove={onDrag}
+            onPointerUp={onRelease}
+            onPointerCancel={() => {
+              grab.current = null;
+            }}
             className={cn(
-              "shrink-0 space-y-3 rounded-2xl border border-line bg-surface-2/60 p-3.5 transition-opacity",
-              spinning && "opacity-60",
+              "size-full touch-pan-y rounded-full will-change-transform select-none",
+              canSpin ? "cursor-grab active:cursor-grabbing" : "cursor-default",
             )}
-            aria-disabled={spinning}
+            style={{ transform: `rotate(${angle.current}deg)` }}
           >
-            <div className="flex items-center justify-between gap-2">
-              <Segmented
-                value={settings.mode}
-                disabled={lockedComposition}
-                onChange={(mode) => update({ mode }, { composition: true })}
-                options={[
-                  { value: "random", label: t("wheel.modeRandom") },
-                  { value: "custom", label: t("wheel.modeCustom") },
-                ]}
-              />
-              {settings.mode === "random" ? (
-                <NumStepper
-                  label={t("wheel.count")}
-                  value={count}
-                  min={MIN_ON_WHEEL}
-                  max={Math.max(MIN_ON_WHEEL, all.length)}
-                  disabled={lockedComposition}
-                  onChange={(v) => update({ count: v }, { composition: true })}
-                />
+            <Disc genres={genres} hueOf={hueOf} leaving={leaving} vertical={needle === 0} />
+          </div>
+        </div>
+
+        {/* Голка */}
+        <div
+          ref={pinRef}
+          className="pointer-events-none absolute top-[322px] left-1/2 z-10 h-12 w-[5px] -translate-x-1/2 origin-top rounded-full bg-accent shadow-[0_0_0_4px_var(--n-bg)] lg:top-1/2 lg:left-[calc(47%-26px)] lg:h-[5px] lg:w-[72px] lg:translate-x-0 lg:-translate-y-1/2 lg:origin-left"
+          aria-hidden
+        />
+
+        {/* Табло */}
+        <div className="absolute inset-x-0 top-0 z-10 flex h-[312px] flex-col px-4 pt-4 sm:px-6 lg:inset-y-0 lg:right-auto lg:h-auto lg:w-[44%]">
+          <div className="flex items-start justify-between gap-3">
+            <h1 className="serif-title text-[24px] leading-tight sm:text-[28px]">{t("nav.wheel")}</h1>
+            <div className="flex gap-1.5">
+              <IconButton
+                label={t("wheel.settings")}
+                onClick={() => setTuning(true)}
+                className="bg-surface-2/80"
+                disabled={spinning}
+              >
+                <SlidersHorizontal className="size-5" />
+              </IconButton>
+              <IconButton
+                label={settings.sound ? t("wheel.soundOff") : t("wheel.soundOn")}
+                onClick={() => update({ sound: !settings.sound })}
+                className="bg-surface-2/80"
+              >
+                {settings.sound ? <Volume2 className="size-5" /> : <VolumeX className="size-5" />}
+              </IconButton>
+            </div>
+          </div>
+
+          <div className="flex min-h-0 flex-1 flex-col justify-center lg:pb-10">
+            <p className="text-[15px] text-muted" aria-live="polite">
+              {spinning
+                ? t("wheel.spinning")
+                : outcome?.kind === "out"
+                  ? t("wheel.out")
+                  : won
+                    ? t("wheel.result")
+                    : settings.eliminate && roster
+                      ? t("wheel.koLeft", { count: genres.length, total: roster.length })
+                      : t("wheel.underNeedle")}
+            </p>
+            {/* Текст ставить place(), React його не чіпає. */}
+            <div
+              ref={readout}
+              className={cn(
+                "wheel-readout serif-title mt-1 text-[var(--c)]",
+                outcome?.kind === "out" && "line-through decoration-2 opacity-60",
+              )}
+            />
+            {won ? <About genre={won.genre} /> : null}
+            <div className="mt-4 flex flex-wrap items-center gap-2 lg:mt-6">
+              {won ? <WheelActions genre={won.genre} seed={won.seed} /> : null}
+              {settings.eliminate && winner && roster ? (
+                <Button size="lg" variant="outline" onClick={reset}>
+                  <RotateCcw className="size-4" /> {t("wheel.restart")}
+                </Button>
               ) : (
                 <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={lockedComposition}
-                  onClick={() => !lockedComposition && setPicking(true)}
+                  size="lg"
+                  variant={won ? "outline" : "accent"}
+                  className={cn(!won && "min-w-44")}
+                  disabled={!canSpin}
+                  onClick={() => spin()}
                 >
-                  <Plus className="size-4" /> {t("wheel.pick")}
+                  {won ? <RotateCcw className="size-4" /> : null}
+                  {won ? t("wheel.spinAgain") : t("wheel.spin")}
                 </Button>
               )}
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-sm whitespace-nowrap text-fg-2">{t("wheel.durationShort")}</span>
-              <span className="flex items-center gap-1">
-                <NumStepper
-                  label={t("wheel.duration")}
-                  value={settings.secMin}
-                  min={1}
-                  max={30}
-                  disabled={spinning}
-                  onChange={(v) => update({ secMin: v, secMax: Math.max(v, settings.secMax) })}
-                />
-                <span className="text-muted">—</span>
-                <NumStepper
-                  label={t("wheel.duration")}
-                  value={settings.secMax}
-                  min={1}
-                  max={30}
-                  disabled={spinning}
-                  onChange={(v) => update({ secMax: v, secMin: Math.min(v, settings.secMin) })}
-                />
-              </span>
-            </div>
-            <label
-              className={cn(
-                "flex items-center justify-between gap-3 text-sm text-fg-2",
-                lockedComposition ? "cursor-default" : "cursor-pointer",
-              )}
-              title={t("wheel.eliminateHint")}
-            >
-              <span>{t("wheel.eliminate")}</span>
-              <input
-                type="checkbox"
-                checked={settings.eliminate}
-                disabled={lockedComposition}
-                onChange={(e) => {
-                  update({ eliminate: e.target.checked }, { composition: true });
-                  reset();
-                }}
-                className="size-5 accent-[var(--n-accent)]"
-              />
-            </label>
-          </div>
-
-          <div className="flex min-h-[320px] flex-1 flex-col overflow-hidden rounded-2xl border border-line bg-surface-2/60 lg:min-h-0">
-            <div className="flex shrink-0 gap-1 border-b border-line p-1.5" role="tablist">
-              {(
-                [
-                  ["genres", `${t("wheel.legend")} · ${genres.length}`],
-                  ["playlist", t("wheel.playlistTab")],
-                  ["history", `${t("wheel.history")}${history.length ? ` · ${history.length}` : ""}`],
-                ] as const
-              ).map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === id}
-                  disabled={id === "playlist" && !winner}
-                  onClick={() => setTab(id)}
-                  className={cn(
-                    "h-8 min-w-0 flex-auto truncate rounded-lg px-2.5 text-[13px] font-semibold whitespace-nowrap transition-colors disabled:opacity-40",
-                    tab === id ? "bg-accent-soft text-accent" : "text-muted hover:text-fg",
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <div className="scroll-area relative min-h-0 flex-1 overflow-y-auto p-2">
-              {tab === "genres" ? (
-                <Legend
-                  genres={genres}
-                  colorOf={colorOf}
-                  highlight={highlight}
-                  removed={roster?.filter((g) => removed.includes(g.id)) ?? []}
-                />
-              ) : tab === "playlist" && winner ? (
-                <WheelPlaylist genre={winner.genre} seed={winner.seed} />
-              ) : tab === "history" ? (
-                history.length ? (
-                  <ul className="space-y-0.5">
-                    {history.map((g) => (
-                      <li key={g.id}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setWinner({ genre: g, seed: Math.random().toString(36).slice(2, 10) });
-                            setTab("playlist");
-                          }}
-                          className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-surface-3/60"
-                        >
-                          <span className="truncate">
-                            <GenreName name={g.name} />
-                          </span>
-                          <span className="text-xs text-subtle tabular-nums">{g.trackCount}</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="px-3 py-8 text-center text-sm text-muted">{t("wheel.playlistEmpty")}</p>
-                )
+              {inGame && !spinning ? (
+                <Button variant="ghost" onClick={reset}>
+                  {t("wheel.restart")}
+                </Button>
               ) : null}
             </div>
+            {!enough && all.length ? (
+              <p className="mt-3 text-sm text-warning">{t("wheel.customEmpty")}</p>
+            ) : !won && !spinning ? (
+              <p className="mt-3 hidden text-[14px] text-subtle lg:block">{t("wheel.hintDrag")}</p>
+            ) : null}
           </div>
-        </aside>
-      </div>
+
+          {history.length > 1 && !spinning ? (
+            <p className="hidden pb-5 text-[14px] text-muted lg:block">
+              {t("wheel.before")}{" "}
+              {history.slice(won ? 1 : 0, 6).map((g, i) => (
+                <span key={g.id}>
+                  {i ? ", " : ""}
+                  <button
+                    type="button"
+                    onClick={() => setWinner({ genre: g, seed: Math.random().toString(36).slice(2, 10) })}
+                    className="text-fg-2 underline-offset-2 hover:text-fg hover:underline"
+                  >
+                    <GenreName name={g.name} />
+                  </button>
+                </span>
+              ))}
+            </p>
+          ) : null}
+        </div>
+        {outcome?.kind === "winner" ? <Confetti key={confettiKey} /> : null}
+      </section>
+
+      {won ? <WheelPlaylist key={won.seed} genre={won.genre} seed={won.seed} /> : null}
+
+      <Dialog open={tuning} onOpenChange={setTuning} title={t("wheel.settings")}>
+        <div className="space-y-5 text-[15px]">
+          <Row label={t("wheel.which")}>
+            <Segmented
+              value={settings.mode}
+              disabled={locked}
+              onChange={(mode) => update({ mode }, { composition: true })}
+              options={[
+                { value: "random", label: t("wheel.modeRandom") },
+                { value: "custom", label: t("wheel.modeCustom") },
+              ]}
+            />
+          </Row>
+          {settings.mode === "random" ? (
+            <Row label={t("wheel.count")}>
+              <NumStepper
+                label={t("wheel.count")}
+                value={count}
+                min={MIN_ON_WHEEL}
+                max={Math.max(MIN_ON_WHEEL, Math.min(60, all.length))}
+                disabled={locked}
+                onChange={(v) => update({ count: v }, { composition: true })}
+              />
+            </Row>
+          ) : (
+            <Row label={t("wheel.selected", { count: settings.custom.length })}>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={locked}
+                onClick={() => {
+                  setTuning(false);
+                  setPicking(true);
+                }}
+              >
+                <Plus className="size-4" /> {t("wheel.pick")}
+              </Button>
+            </Row>
+          )}
+          <Row label={t("wheel.duration")}>
+            <span className="flex items-center gap-1">
+              <NumStepper
+                label={t("wheel.duration")}
+                value={settings.secMin}
+                min={1}
+                max={30}
+                onChange={(v) => update({ secMin: v, secMax: Math.max(v, settings.secMax) })}
+              />
+              <span className="text-muted">—</span>
+              <NumStepper
+                label={t("wheel.duration")}
+                value={settings.secMax}
+                min={1}
+                max={30}
+                onChange={(v) => update({ secMax: v, secMin: Math.min(v, settings.secMin) })}
+              />
+            </span>
+          </Row>
+          <label className="flex cursor-pointer items-start justify-between gap-4">
+            <span>
+              {t("wheel.eliminate")}
+              <span className="block text-[13.5px] text-muted">{t("wheel.eliminateHint")}</span>
+            </span>
+            <input
+              type="checkbox"
+              checked={settings.eliminate}
+              disabled={locked}
+              onChange={(e) => {
+                update({ eliminate: e.target.checked }, { composition: true });
+                reset();
+              }}
+              className="mt-1 size-5 accent-[var(--n-accent)]"
+            />
+          </label>
+        </div>
+      </Dialog>
 
       <GenrePicker
         open={picking}
@@ -637,47 +670,51 @@ export function WheelView() {
   );
 }
 
-/** Обідок з лампочками: під час обертання «біжать», після перемоги — блимають. */
-function Rim({ spinning, won }: { spinning: boolean; won: boolean }) {
+function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <svg viewBox="-110 -110 220 220" className="absolute inset-0 size-full" aria-hidden>
-      <defs>
-        <radialGradient id="wheel-rim" r="0.5">
-          <stop offset="0.86" stopColor="var(--n-surface-3)" />
-          <stop offset="0.93" stopColor="var(--n-surface-1)" />
-          <stop offset="1" stopColor="var(--n-bg)" />
-        </radialGradient>
-      </defs>
-      <circle r="109" fill="url(#wheel-rim)" />
-      <circle r="104.5" fill="none" stroke="var(--n-accent)" strokeWidth="2.2" />
-      <circle r="96.5" fill="none" stroke="var(--n-accent-lo)" strokeWidth="1.4" />
-      {Array.from({ length: BULBS }, (_, i) => {
-        const a = (i / BULBS) * Math.PI * 2;
-        return (
-          <circle
-            key={i}
-            cx={(Math.sin(a) * 100.5).toFixed(3)}
-            cy={(-Math.cos(a) * 100.5).toFixed(3)}
-            r="2.3"
-            className={cn("wheel-bulb", spinning && "is-spinning", won && "is-won")}
-            style={{ animationDelay: spinning ? `${(i % 2) * 140}ms` : `${(i % 3) * 120}ms` }}
-          />
-        );
-      })}
-    </svg>
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <span>{label}</span>
+      {children}
+    </div>
   );
 }
 
+/** Що це за жанр — одним реченням з атласу, якщо він там описаний. */
+function About({ genre }: { genre: Genre }) {
+  const t = useT();
+  const { families, allSubgenres } = useAtlas();
+  const family = familyOf(genre, families);
+  const sub = allSubgenres.find((s) => s.slug === genre.slug);
+  const text = sub?.text ?? family?.tagline;
+  return (
+    <p className="mt-2 max-w-[46ch] text-[15px] text-pretty text-fg-2 max-lg:line-clamp-2 sm:text-[17px]">
+      {text ? `${text} ` : ""}
+      {family ? (
+        <Link
+          href={`/atlas/${(sub?.family ?? family).slug}${sub ? `#${sub.slug}` : ""}`}
+          className="font-semibold whitespace-nowrap text-fg underline underline-offset-4 hover:text-[var(--c)]"
+        >
+          {t("wheel.inAtlas")}
+        </Link>
+      ) : null}
+    </p>
+  );
+}
+
+/**
+ * Платівка: чорний вініл з доріжками, кожен жанр — сектор із кольоровим краєм. Сектор під голкою
+ * (data-on, ставить place()) заливається кольором повністю — видно, що саме зараз «грає».
+ */
 function Disc({
   genres,
-  colorOf,
-  highlight,
+  hueOf,
   leaving,
+  vertical,
 }: {
   genres: Genre[];
-  colorOf: (g: Genre) => string;
-  highlight: string | null;
+  hueOf: (g: Genre) => number;
   leaving: string | null;
+  vertical: boolean;
 }) {
   const genreLabel = useGenreName();
   const n = Math.max(1, genres.length);
@@ -686,126 +723,59 @@ function Disc({
     const rad = (deg * Math.PI) / 180;
     return `${(Math.sin(rad) * r).toFixed(3)} ${(-Math.cos(rad) * r).toFixed(3)}`;
   };
-  // Підпис — уздовж радіуса; що більше сегментів, то менший шрифт; на лівій половині — розвернутий.
-  const fontSize = n <= 6 ? 7.2 : n <= 10 ? 6.2 : n <= 16 ? 5.2 : n <= 28 ? 4.2 : 3.4;
-  const maxChars = Math.max(6, Math.round(66 / fontSize));
+  const slice = (a0: number, a1: number, r0: number, r1: number) =>
+    n === 1
+      ? `M0 ${-r1} A${r1} ${r1} 0 1 1 -0.01 ${-r1} Z`
+      : `M${point(a0, r0)} L${point(a0, r1)} A${r1} ${r1} 0 ${seg > 180 ? 1 : 0} 1 ${point(a1, r1)} L${point(a1, r0)} A${r0} ${r0} 0 ${seg > 180 ? 1 : 0} 0 ${point(a0, r0)} Z`;
+  const fontSize = n <= 8 ? 5.4 : n <= 14 ? 4.6 : n <= 24 ? 3.6 : n <= 40 ? 2.6 : 1.9;
+  const maxChars = Math.max(8, Math.round(100 / fontSize));
   return (
-    <svg viewBox="-100 -100 200 200" className="size-full overflow-visible" aria-hidden>
-      <defs>
-        <radialGradient id="wheel-depth" r="0.5">
-          <stop offset="0" stopColor="#fff" stopOpacity="0.2" />
-          <stop offset="0.55" stopColor="#fff" stopOpacity="0" />
-          <stop offset="1" stopColor="#000" stopOpacity="0.3" />
-        </radialGradient>
-      </defs>
+    <svg viewBox="-101 -101 202 202" className="pointer-events-none size-full" aria-hidden>
+      <circle r="100.6" fill="#050507" />
       {genres.map((g, i) => {
         const a0 = i * seg;
-        const a1 = (i + 1) * seg;
-        const d =
-          n === 1
-            ? "M0 -100 A100 100 0 1 1 -0.01 -100 Z"
-            : `M0 0 L${point(a0, 100)} A100 100 0 ${seg > 180 ? 1 : 0} 1 ${point(a1, 100)} Z`;
         const mid = a0 + seg / 2;
         const full = genreLabel(g.name);
         const label = full.length > maxChars ? `${full.slice(0, maxChars - 1)}…` : full;
-        const flip = mid > 180;
-        const isLeaving = leaving === g.id;
-        const dim = highlight !== null && highlight !== g.id;
         return (
           <g
             key={g.id}
-            style={{
-              opacity: isLeaving ? 0.15 : dim ? 0.5 : 1,
-              transition: "opacity .6s ease",
-            }}
+            data-seg={i}
+            className="atlas-hue wheel-seg"
+            style={
+              {
+                "--h": hueOf(g),
+                opacity: leaving === g.id ? 0.2 : 1,
+                transition: "opacity .8s ease",
+              } as CSSProperties
+            }
           >
-            <path
-              d={d}
-              fill={colorOf(g)}
-              stroke={highlight === g.id ? "#fff" : "rgba(0,0,0,0.18)"}
-              strokeWidth={highlight === g.id ? 1.6 : 0.5}
-            />
+            <path d={slice(a0, a0 + seg, 30, 100)} className="wheel-face" />
+            <path d={slice(a0, a0 + seg, 95.5, 100)} className="wheel-edge" />
+            {/* Підпис від краю до центра: біля голки його видно рівно (на телефоні — вздовж голки). */}
             <text
               transform={
-                flip ? `rotate(${mid + 90}) translate(-24 0)` : `rotate(${mid - 90}) translate(24 0)`
+                vertical ? `rotate(${mid - 90}) translate(86 0)` : `rotate(${mid + 90}) translate(-86 0)`
               }
-              textAnchor={flip ? "end" : "start"}
-              dominantBaseline="middle"
+              textAnchor={vertical ? "end" : "start"}
+              dominantBaseline="central"
               fontSize={fontSize}
-              fontWeight={700}
-              fill="#fff"
-              stroke="rgba(0,0,0,0.55)"
-              strokeWidth={fontSize / 6}
-              paintOrder="stroke"
-              style={{
-                fontFamily: "var(--font-sans)",
-                textDecoration: isLeaving ? "line-through" : undefined,
-              }}
+              fontWeight={600}
+              className="wheel-label"
             >
               {label}
             </text>
           </g>
         );
       })}
-      <circle r="100" fill="url(#wheel-depth)" pointerEvents="none" />
-      {n > 1
-        ? genres.map((g, i) => (
-            <line
-              key={`sep-${g.id}`}
-              x1="0"
-              y1="0"
-              x2={(Math.sin((i * seg * Math.PI) / 180) * 100).toFixed(3)}
-              y2={(-Math.cos((i * seg * Math.PI) / 180) * 100).toFixed(3)}
-              stroke="var(--n-accent)"
-              strokeOpacity="0.5"
-              strokeWidth="0.7"
-            />
-          ))
-        : null}
+      {/* Доріжки вінілу */}
+      {[88, 81, 74, 67, 60, 53, 46, 39].map((r) => (
+        <circle key={r} r={r} fill="none" stroke="#fff" strokeOpacity="0.05" strokeWidth="0.35" />
+      ))}
+      <circle r="30" fill="var(--n-accent)" />
+      <circle r="28.4" fill="none" stroke="#000" strokeOpacity="0.25" strokeWidth="0.4" />
+      <circle r="2.2" fill="#050507" />
     </svg>
-  );
-}
-
-function Legend({
-  genres,
-  colorOf,
-  highlight,
-  removed,
-}: {
-  genres: Genre[];
-  colorOf: (g: Genre) => string;
-  highlight: string | null;
-  removed: Genre[];
-}) {
-  return (
-    <ul className="space-y-0.5">
-      {genres.map((g) => (
-        <li
-          key={g.id}
-          className={cn(
-            "flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm transition-colors duration-300",
-            g.id === highlight && "bg-accent-soft font-semibold text-accent",
-          )}
-        >
-          <span className="size-3 shrink-0 rounded-full" style={{ background: colorOf(g) }} />
-          <span className="min-w-0 flex-1 truncate">
-            <GenreName name={g.name} />
-          </span>
-          <span className="text-xs text-subtle tabular-nums">{g.trackCount}</span>
-        </li>
-      ))}
-      {removed.map((g) => (
-        <li
-          key={g.id}
-          className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-subtle line-through"
-        >
-          <span className="size-3 shrink-0 rounded-full opacity-40" style={{ background: colorOf(g) }} />
-          <span className="min-w-0 flex-1 truncate">
-            <GenreName name={g.name} />
-          </span>
-        </li>
-      ))}
-    </ul>
   );
 }
 
@@ -824,21 +794,20 @@ async function loadGenreTracks(slug: string, seed: string, max = 200): Promise<T
   return out.slice(0, max);
 }
 
-function WheelPlaylist({ genre, seed }: { genre: Genre; seed: string }) {
+function useWheelContext(genre: Genre) {
+  const t = useT();
+  const genreLabel = useGenreName();
+  return { type: "wheel" as const, id: genre.id, name: `${t("nav.wheel")}, ${genreLabel(genre.name)}` };
+}
+
+/** «Слухати» й «Зберегти» біля назви жанру, що випав. */
+function WheelActions({ genre, seed }: { genre: Genre; seed: string }) {
   const genreLabel = useGenreName();
   const t = useT();
   const me = useMe().data;
   const gate = useAuthGate();
+  const context = useWheelContext(genre);
   const [saving, setSaving] = useState(false);
-  const list = useInfiniteEndpoint(endpoints.tracks.browse, {
-    query: { genre: genre.slug, sort: "random", seed, limit: 30 },
-  });
-  const tracks = useMemo(() => list.data?.pages.flatMap((p) => p.items as Track[]) ?? [], [list.data]);
-  const context = {
-    type: "wheel" as const,
-    id: genre.id,
-    name: `${t("nav.wheel")}, ${genreLabel(genre.name)}`,
-  };
   const [busy, setBusy] = useState(false);
   const playAll = async () => {
     setBusy(true);
@@ -851,57 +820,18 @@ function WheelPlaylist({ genre, seed }: { genre: Genre; seed: string }) {
     }
   };
   return (
-    <div>
-      <div className="flex flex-wrap items-center justify-between gap-2 px-1 pb-2">
-        <h3 className="serif-title min-w-0 truncate text-base">
-          {t("wheel.playlistTitle", { genre: genreLabel(genre.name), count: genre.trackCount })}
-        </h3>
-        <div className="flex gap-1.5">
-          {me ? (
-            <Button variant="outline" size="sm" onClick={gate(() => setSaving(true))}>
-              <ListMusic className="size-4" /> {t("wheel.save")}
-            </Button>
-          ) : null}
-          <Button size="sm" onClick={playAll} loading={busy} disabled={!tracks.length}>
-            <Play className="size-4" fill="currentColor" /> {t("wheel.play")}
-          </Button>
-        </div>
-      </div>
-      <ul className="space-y-0.5">
-        {tracks.map((track, i) => (
-          <li key={track.id}>
-            <button
-              type="button"
-              onClick={() => playerStore.getState().playContext(tracks, i, context)}
-              className="group flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-surface-3/60"
-            >
-              <span className="relative shrink-0">
-                <Cover src={track.release?.coverUrl} alt="" size={40} seed={track.id} className="w-9" />
-                <span className="absolute inset-0 hidden items-center justify-center rounded-md bg-black/50 group-hover:flex">
-                  <Play className="size-3.5 text-white" fill="currentColor" strokeWidth={0} />
-                </span>
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium">{track.title}</span>
-                <ArtistLinks artists={track.artists} className="block truncate text-xs text-muted" />
-              </span>
-            </button>
-          </li>
-        ))}
-        {list.isLoading
-          ? Array.from({ length: 6 }, (_, i) => <li key={i} className="skeleton h-11 rounded-md" />)
-          : null}
-      </ul>
-      {list.hasNextPage ? (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="mt-2 w-full"
-          loading={list.isFetchingNextPage}
-          onClick={() => list.fetchNextPage()}
+    <>
+      <Button size="lg" variant="accent" onClick={playAll} loading={busy}>
+        <Play className="size-4" fill="currentColor" /> {t("wheel.play")}
+      </Button>
+      {me ? (
+        <IconButton
+          label={t("wheel.save")}
+          onClick={gate(() => setSaving(true))}
+          className="size-11 bg-surface-2/80"
         >
-          {t("wheel.more")}
-        </Button>
+          <ListMusic className="size-5" />
+        </IconButton>
       ) : null}
       <SavePlaylistDialog
         open={saving}
@@ -909,7 +839,61 @@ function WheelPlaylist({ genre, seed }: { genre: Genre; seed: string }) {
         defaultTitle={t("wheel.savedTitle", { genre: genreLabel(genre.name) })}
         loadTracks={() => loadGenreTracks(genre.slug, seed)}
       />
-    </div>
+    </>
+  );
+}
+
+function WheelPlaylist({ genre, seed }: { genre: Genre; seed: string }) {
+  const genreLabel = useGenreName();
+  const t = useT();
+  const list = useInfiniteEndpoint(endpoints.tracks.browse, {
+    query: { genre: genre.slug, sort: "random", seed, limit: 24 },
+  });
+  const tracks = useMemo(() => list.data?.pages.flatMap((p) => p.items as Track[]) ?? [], [list.data]);
+  const context = useWheelContext(genre);
+  return (
+    <section className="animate-rise px-2 pt-8 sm:px-4">
+      <h2 className="serif-title mb-3 px-2 text-[24px]">
+        {t("wheel.playlistTitle", { genre: genreLabel(genre.name), count: genre.trackCount })}
+      </h2>
+      <ul className="grid gap-x-4 sm:grid-cols-2 xl:grid-cols-3">
+        {tracks.map((track, i) => (
+          <li key={track.id} className="min-w-0">
+            <button
+              type="button"
+              onClick={() => playerStore.getState().playContext(tracks, i, context)}
+              className="group flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-surface-2/70"
+            >
+              <span className="relative shrink-0">
+                <Cover src={track.release?.coverUrl} alt="" size={56} seed={track.id} className="w-13" />
+                <span className="absolute inset-0 hidden items-center justify-center rounded-md bg-black/50 group-hover:flex">
+                  <Play className="size-4 text-white" fill="currentColor" strokeWidth={0} />
+                </span>
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[15px] font-medium">{track.title}</span>
+                <span className="block truncate text-[13.5px] text-muted">
+                  {track.artists.map((a) => a.name).join(", ")}
+                </span>
+              </span>
+            </button>
+          </li>
+        ))}
+        {list.isLoading
+          ? Array.from({ length: 9 }, (_, i) => <li key={i} className="skeleton m-2 h-12 rounded-md" />)
+          : null}
+      </ul>
+      {list.hasNextPage ? (
+        <Button
+          variant="outline"
+          className="mx-2 mt-4"
+          loading={list.isFetchingNextPage}
+          onClick={() => list.fetchNextPage()}
+        >
+          {t("wheel.more")}
+        </Button>
+      ) : null}
+    </section>
   );
 }
 

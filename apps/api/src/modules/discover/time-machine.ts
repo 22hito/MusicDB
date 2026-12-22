@@ -19,11 +19,15 @@ import {
 const yearOf = sql`extract(year from coalesce(t.release_date, r.release_date))::int`;
 const base = sql`from tracks t left join releases r on r.id = t.primary_release_id where t.status = 'published'`;
 
-export async function timeline(db: DbOrTx): Promise<Timeline> {
+export async function timeline(db: DbOrTx, genre?: string): Promise<Timeline> {
+  // Рік 1900 пропускаємо: Deezer ставить 1900-01-01, коли дати не знає.
+  const only = genre
+    ? sql` and t.id in (select tg.track_id from track_genres tg join genres g on g.id = tg.genre_id where g.slug = ${genre})`
+    : sql``;
   const rows = rowsOf<{ year: number; n: number }>(
     await db.execute(sql`
-      select year, count(*)::int n from (select ${yearOf} as year ${base}) y
-      where year between 1900 and extract(year from now())::int + 1
+      select year, count(*)::int n from (select ${yearOf} as year ${base}${only}) y
+      where year between 1901 and extract(year from now())::int + 1
       group by year order by year`),
   );
   const decades = new Map<
@@ -43,35 +47,41 @@ export async function timeline(db: DbOrTx): Promise<Timeline> {
 export async function era(db: DbOrTx, from: number, to: number): Promise<Era> {
   if (to < from || to - from > 9)
     throw badRequest("invalid_range", "Діапазон — один рік або одне десятиліття");
-  const inRange = sql`${yearOf} between ${from} and ${to}`;
-  const [count, trackRows, releaseRows, artistRows, genreRows] = await Promise.all([
-    db.execute(sql`select count(*)::int n ${base} and ${inRange}`),
-    // Головні пісні: прослуховування, оцінки, з обкладинкою; далі — стабільно-випадково, щоб не лише за алфавітом.
-    db.execute(sql`
-      select t.id ${base} and ${inRange}
-      order by t.play_count desc, t.rating_count desc, (r.cover_url is null), md5(t.id || ${String(from)}) limit 40`),
-    db.execute(sql`
-      select rel.id from releases rel
-        join release_tracks rt on rt.release_id = rel.id
-        join tracks t on t.id = rt.track_id and t.status = 'published'
-      where extract(year from rel.release_date)::int between ${from} and ${to}
-      group by rel.id, rel.type, rel.track_count
-      order by sum(t.play_count) desc, (rel.type = 'album') desc, rel.track_count desc, md5(rel.id) limit 12`),
-    db.execute(sql`
-      select ta.artist_id id, count(*)::int n from track_artists ta
-        join tracks t on t.id = ta.track_id left join releases r on r.id = t.primary_release_id
-      where t.status = 'published' and ${inRange}
-      group by 1 order by 2 desc, 1 limit 10`),
-    db.execute(sql`
-      select tg.genre_id id, count(*)::int n from track_genres tg
-        join tracks t on t.id = tg.track_id left join releases r on r.id = t.primary_release_id
-      where t.status = 'published' and ${inRange}
-      group by 1 order by 2 desc, 1 limit 10`),
-  ]);
-  const trackIds = rowsOf<{ id: string }>(trackRows).map((r) => r.id);
-  const releaseIds = rowsOf<{ id: string }>(releaseRows).map((r) => r.id);
-  const artistCounts = rowsOf<{ id: string; n: number }>(artistRows);
-  const genreCounts = rowsOf<{ id: string; n: number }>(genreRows);
+  // Усе за один прохід каталогом: вибірка епохи рахується раз (materialized), а підсумки — вже з неї.
+  // П'ять окремих запитів, кожен зі своїм проходом, на 400 тис. пісень тривали 3–4 секунди.
+  const [found] = rowsOf<{
+    n: number;
+    tracks: string[] | null;
+    releases: string[] | null;
+    artists: { id: string; n: number }[] | null;
+    genres: { id: string; n: number }[] | null;
+  }>(
+    await db.execute(sql`
+      with era as materialized (
+        select t.id, t.primary_release_id rid, t.play_count plays, t.rating_count ratings,
+          r.cover_url is null bare, r.type, r.track_count size
+        from tracks t left join releases r on r.id = t.primary_release_id
+        where t.status = 'published'
+          and coalesce(t.release_date, r.release_date) between ${`${from}-01-01`}::date and ${`${to}-12-31`}::date
+      )
+      select (select count(*)::int from era) n,
+        -- Головні пісні: прослуховування, оцінки, з обкладинкою; далі — стабільно-випадково, не за алфавітом.
+        (select json_agg(id) from (
+          select id from era order by plays desc, ratings desc, bare, md5(id || ${String(from)}) limit 40) x) tracks,
+        (select json_agg(rid) from (
+          select rid from era where rid is not null group by rid, type, size
+          order by sum(plays) desc, (type = 'album') desc, size desc, md5(rid) limit 12) x) releases,
+        (select json_agg(x) from (
+          select ta.artist_id id, count(*)::int n from era join track_artists ta on ta.track_id = era.id
+          group by 1 order by 2 desc, 1 limit 10) x) artists,
+        (select json_agg(x) from (
+          select tg.genre_id id, count(*)::int n from era join track_genres tg on tg.track_id = era.id
+          group by 1 order by 2 desc, 1 limit 10) x) genres`),
+  );
+  const trackIds = found?.tracks ?? [];
+  const releaseIds = found?.releases ?? [];
+  const artistCounts = found?.artists ?? [];
+  const genreCounts = found?.genres ?? [];
 
   const [tracksOut, releaseList, artistList, genreList] = await Promise.all([
     loadTracks(db, trackIds),
@@ -104,7 +114,7 @@ export async function era(db: DbOrTx, from: number, to: number): Promise<Era> {
   return {
     from,
     to,
-    trackCount: rowsOf<{ n: number }>(count)[0]?.n ?? 0,
+    trackCount: found?.n ?? 0,
     tracks: tracksOut,
     releases: await hydrateReleases(db, order(releaseIds, releaseList)),
     artists: order(

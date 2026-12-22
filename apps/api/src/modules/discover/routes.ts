@@ -594,8 +594,8 @@ export const discoverRoutes = [
     memo(`stats:${JSON.stringify(query)}`, 60_000, () => catalogStats(deps.db, query)),
   ),
 
-  implement(endpoints.discover.timeline, async ({ deps }) =>
-    memo("timeline", 5 * 60_000, () => timeline(deps.db)),
+  implement(endpoints.discover.timeline, async ({ deps, query }) =>
+    memo(`timeline:${query.genre ?? ""}`, 5 * 60_000, () => timeline(deps.db, query.genre)),
   ),
 
   implement(endpoints.discover.era, async ({ deps, params }) =>
