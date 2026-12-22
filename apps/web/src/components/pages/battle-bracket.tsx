@@ -52,7 +52,7 @@ export function Bracket({
       for (const m of played) lost.add(`${n}:${m.loser.id}`);
     }
     const cells: Cell[] = [];
-    const lines: string[] = [];
+    const lines: { d: string; side: "red" | "blue"; done: boolean }[] = [];
     // Колонки займають по третині ширини з кожного боку, центр лишається вільним.
     const x = (col: number, right: boolean) => {
       const v = 4 + (col / Math.max(1, cols - 1)) * 27;
@@ -75,8 +75,13 @@ export function Bracket({
         if (c < rounds.length - 1) {
           const next = (Math.floor((right ? i - side : i) / 2) + 0.5) / (side / 2);
           const mid = (x(c, right) + x(c + 1, right)) / 2;
-          lines.push(`M${x(c, right)} ${y} H${mid} V${next * 100} H${x(c + 1, right)}`);
-        } else lines.push(`M${x(c, right)} ${y} H50`);
+          lines.push({
+            d: `M${x(c, right)} ${y} H${mid} V${next * 100} H${x(c + 1, right)}`,
+            side: right ? "blue" : "red",
+            // Золотом — шлях того, хто пройшов далі.
+            done: !!track && rounds[c + 1]?.[Math.floor(i / 2)]?.id === track.id,
+          });
+        } else lines.push({ d: `M${x(c, right)} ${y} H50`, side: right ? "blue" : "red", done: false });
       }
     }
     return { cells, lines };
@@ -90,14 +95,14 @@ export function Bracket({
         className="absolute inset-0 size-full overflow-visible"
         aria-hidden
       >
-        {lines.map((d) => (
+        {lines.map((l) => (
           <path
-            key={d}
-            d={d}
+            key={l.d}
+            d={l.d}
             fill="none"
-            stroke="currentColor"
-            strokeOpacity="0.32"
-            strokeWidth="1.5"
+            stroke={l.done ? "var(--n-accent)" : `var(--${l.side})`}
+            strokeOpacity={l.done ? 1 : 0.75}
+            strokeWidth={l.done ? 3 : 2}
             vectorEffect="non-scaling-stroke"
           />
         ))}
@@ -108,8 +113,15 @@ export function Bracket({
           className={cn(
             "absolute aspect-square -translate-x-1/2 -translate-y-1/2",
             c.first ? "bracket-cover" : "bracket-slot",
+            c.first && !c.out && "rounded-sm shadow-[0_0_0_2px_var(--side),0_8px_24px_-6px_var(--side)]",
           )}
-          style={{ left: `${c.x}%`, top: `${c.y}%` }}
+          style={
+            {
+              left: `${c.x}%`,
+              top: `${c.y}%`,
+              "--side": `var(--${c.x > 50 ? "blue" : "red"})`,
+            } as CSSProperties
+          }
           title={c.track ? `${c.track.title} — ${c.track.artists[0]?.name ?? ""}` : undefined}
         >
           {c.track ? (

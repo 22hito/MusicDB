@@ -5,6 +5,13 @@ import { sized } from "./image";
 
 const cache = new Map<string, string>();
 
+/** Насиченість кольору «rgb(r, g, b)»: 0 — сірий. */
+export function saturation(color: string) {
+  const [r = 0, g = 0, b = 0] = color.match(/\d+/g)?.map(Number) ?? [];
+  const max = Math.max(r, g, b);
+  return max < 28 ? 0 : (max - Math.min(r, g, b)) / max;
+}
+
 /** Домінантний колір обкладинки (для градієнта шапки). Без CORS у CDN — детермінований колір за seed. */
 export function useDominantColor(url: string | null | undefined, seed: string): string {
   const fallback = placeholderGradient(seed)[0];

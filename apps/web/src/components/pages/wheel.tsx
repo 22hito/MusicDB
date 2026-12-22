@@ -13,6 +13,7 @@
 import { endpoints, type Genre, type Track } from "@musicdb/contracts/client";
 import { useEndpoint, useInfiniteEndpoint, useMe } from "@musicdb/sdk/react";
 import { Check, ListMusic, Play, RotateCcw, Search, Volume2, VolumeX } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   type CSSProperties,
@@ -41,6 +42,7 @@ import { GenreName, useGenreName } from "@/lib/genre-name";
 import { useT } from "@/lib/i18n";
 import { useAuthGate } from "@/lib/use-auth-gate";
 import { playerStore } from "@/player/store";
+import "./stages.css";
 
 const MIN_SONGS = 5;
 const MIN_ON_WHEEL = 2;
@@ -180,7 +182,7 @@ const mod = (x: number, n: number) => ((x % n) + n) % n;
 export function WheelView() {
   const t = useT();
   const genreLabel = useGenreName();
-  const { families } = useAtlas();
+  const { families, photos } = useAtlas();
   const { data } = useEndpoint(endpoints.genres.list);
   const all = useMemo(
     () =>
@@ -449,6 +451,9 @@ export function WheelView() {
 
   const locked = spinning || inGame;
   const won = winner && !spinning ? winner : null;
+  const mood = spinning ? "spin" : won ? "won" : "idle";
+  // Перемога: сцену заповнює фото родини жанру.
+  const wonFamily = won ? familyOf(won.genre, families) : null;
   const live = spinning || !!winner || !!outcome || inGame || dragged;
 
   return (
@@ -458,7 +463,22 @@ export function WheelView() {
         className="atlas-hue relative isolate flex flex-col items-center gap-5 overflow-hidden px-4 pt-4 pb-6 sm:px-6 lg:h-[clamp(560px,calc(100dvh-110px),820px)] lg:flex-row lg:justify-between lg:gap-10 lg:py-0"
         style={{ "--h": 80 } as CSSProperties}
       >
-        <div className="absolute inset-0 -z-10 bg-[radial-gradient(80%_110%_at_75%_60%,var(--c-soft),transparent_70%)]" />
+        <div className="wheel-sky" aria-hidden>
+          <div className="wheel-rays" data-state={mood} />
+        </div>
+        <div className="absolute inset-0 -z-20 bg-[radial-gradient(80%_110%_at_75%_60%,var(--c-soft),transparent_70%)]" />
+        {wonFamily ? (
+          <div className="absolute inset-0 -z-20 animate-fade-in" aria-hidden>
+            <Image
+              src={photos[wonFamily.photos[0]].src}
+              alt=""
+              fill
+              sizes="100vw"
+              className="object-cover opacity-45"
+            />
+            <div className="absolute inset-0 bg-[linear-gradient(90deg,var(--n-bg)_4%,transparent_60%),linear-gradient(0deg,var(--n-bg),transparent_40%)]" />
+          </div>
+        ) : null}
         <div className="absolute top-4 right-4 z-10 flex gap-1.5 sm:right-6">
           <button
             type="button"
@@ -510,7 +530,8 @@ export function WheelView() {
           </div>
         </div>
 
-        <div className="relative aspect-square w-[min(92vw,430px)] shrink-0 lg:w-[min(56%,calc(100dvh-180px),660px)]">
+        <div className="relative aspect-square w-[min(82vw,400px)] shrink-0 max-lg:my-4 lg:mr-6 lg:w-[min(52%,calc(100dvh-220px),620px)]">
+          <Rim state={mood} />
           <div
             ref={discRef}
             onPointerDown={onGrab}
@@ -530,9 +551,11 @@ export function WheelView() {
           {/* Голка */}
           <div
             ref={pinRef}
-            className="pointer-events-none absolute -top-3 left-1/2 z-10 h-10 w-[7px] origin-top -translate-x-1/2 rounded-full bg-fg shadow-[0_0_0_4px_var(--n-bg)] lg:top-1/2 lg:-left-5 lg:h-[8px] lg:w-16 lg:origin-left lg:translate-x-0 lg:-translate-y-1/2"
+            className="pointer-events-none absolute -top-[8.5%] left-1/2 z-10 w-[11%] origin-[50%_22%] -translate-x-1/2 lg:top-1/2 lg:-left-[8.5%] lg:origin-[22%_50%] lg:translate-x-0 lg:-translate-y-1/2"
             aria-hidden
-          />
+          >
+            <Pointer />
+          </div>
           {/* Яблуко платівки — єдина кнопка: крутити */}
           <button
             type="button"
@@ -657,6 +680,62 @@ function Chip({
     >
       {children}
     </button>
+  );
+}
+
+/** Обід колеса: латунне кільце з 32 лампами, стоїть нерухомо довкола платівки. */
+function Rim({ state }: { state: string }) {
+  return (
+    <svg
+      viewBox="-112 -112 224 224"
+      className="wheel-rim pointer-events-none absolute -inset-[6%] size-[112%]"
+      data-state={state}
+      aria-hidden
+    >
+      <defs>
+        <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#f6cf7a" />
+          <stop offset="0.45" stopColor="#8a5a1c" />
+          <stop offset="1" stopColor="#e2a94c" />
+        </linearGradient>
+      </defs>
+      <circle r="106" fill="none" stroke="url(#rim)" strokeWidth="11" />
+      <circle r="106" fill="none" stroke="#241507" strokeWidth="7.4" />
+      {Array.from({ length: 32 }, (_, i) => {
+        const a = ((i + 0.5) * Math.PI) / 16;
+        return (
+          <circle
+            key={i}
+            cx={(Math.sin(a) * 106).toFixed(2)}
+            cy={(-Math.cos(a) * 106).toFixed(2)}
+            r="2.3"
+            className="bulb"
+            data-odd={i % 2 || undefined}
+            style={{ "--i": i % 4 } as CSSProperties}
+          />
+        );
+      })}
+    </svg>
+  );
+}
+
+/** Язичок колеса: краплею до центра; на широкому екрані дивиться праворуч, на телефоні — вниз. */
+function Pointer() {
+  return (
+    <svg
+      viewBox="0 0 40 40"
+      className="w-full drop-shadow-[0_4px_8px_rgb(0_0_0/0.6)] max-lg:rotate-90"
+      aria-hidden
+    >
+      <path
+        d="M39 20 L15 9 A11.5 11.5 0 1 0 15 31 Z"
+        fill="var(--n-accent)"
+        stroke="#140c03"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <circle cx="11" cy="20" r="3.6" fill="#140c03" />
+    </svg>
   );
 }
 

@@ -54,9 +54,7 @@ export function BattleSharedView({ id, initial }: { id: string; initial: BattleD
               <ArrowLeft className="mr-1.5 inline size-4 align-[-2px]" />
               {t("battle.allBattles")}
             </Link>
-            <h1 className="serif-title max-w-4xl text-[36px] leading-[1.03] text-balance sm:text-[60px]">
-              {data.title}
-            </h1>
+            <h1 className="arena-title max-w-5xl text-[44px] text-balance sm:text-[88px]">{data.title}</h1>
             <Link
               href={`/user/${data.author.username ?? data.author.id}`}
               className="mt-3 flex items-center gap-2 text-[15.5px] text-white/85 hover:text-white"

@@ -1,0 +1,359 @@
+/* Сцени чотирьох вкладок: полиця «Топ 100», заголовок-речення каталогу, обід колеса й арена батлу. */
+
+@property --cover {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgb(150, 84, 22);
+}
+
+@layer components {
+  /* ── Топ 100 ──────────────────────────────────────────────────────────── */
+  .chart-stage {
+    transition: --cover 600ms ease;
+  }
+  .flow {
+    --w: min(52vw, 300px);
+    position: relative;
+    height: calc(var(--w) * 1.22);
+    perspective: 1100px;
+    cursor: grab;
+  }
+  .flow:active {
+    cursor: grabbing;
+  }
+  @media (min-width: 640px) {
+    .flow {
+      --w: clamp(240px, 38dvh, 380px);
+    }
+  }
+  /* Сусіди розвернуті боком до центра; що далі, то глибше й темніше. */
+  .flow-item {
+    position: absolute;
+    top: 6%;
+    left: 50%;
+    width: var(--w);
+    margin-left: calc(var(--w) / -2);
+    border-radius: 8px;
+    outline-offset: 6px;
+    transform-style: preserve-3d;
+    transform: translate3d(
+        calc(var(--dir) * var(--w) * 0.52 + var(--off) * var(--w) * 0.36),
+        0,
+        calc(min(var(--near), 1) * -140px - var(--near) * 40px)
+      )
+      rotateY(calc(var(--dir) * -52deg));
+    transition:
+      transform 520ms cubic-bezier(0.23, 1, 0.32, 1),
+      opacity 300ms ease;
+  }
+  .flow-item::after {
+    position: absolute;
+    inset: 0;
+    border-radius: 8px;
+    background: #000;
+    opacity: calc(min(var(--near), 4) * 0.13);
+    content: "";
+    transition: opacity 400ms ease;
+    pointer-events: none;
+  }
+  .flow-disc {
+    opacity: 0;
+    transition:
+      translate 620ms cubic-bezier(0.23, 1, 0.32, 1),
+      opacity 200ms ease;
+  }
+  .flow-item[data-center] .flow-disc {
+    translate: 38% 0;
+    opacity: 1;
+    transition-delay: 160ms, 160ms;
+  }
+  .flow-badge {
+    position: absolute;
+    bottom: 6px;
+    left: 12px;
+    z-index: 1;
+    color: #fff;
+    font-size: calc(var(--w) * 0.26);
+    line-height: 1;
+    text-shadow: 0 2px 18px rgb(0 0 0 / 0.7);
+  }
+  .flow-rank {
+    position: absolute;
+    top: 50%;
+    right: calc(50% + var(--w) * 0.36);
+    z-index: 21;
+    color: #fff;
+    font-size: calc(var(--w) * 0.86);
+    line-height: 0.8;
+    letter-spacing: -0.05em;
+    text-shadow: 0 10px 50px rgb(0 0 0 / 0.45);
+    transform: translateY(-34%);
+    pointer-events: none;
+    animation: rank-in 420ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+  @keyframes rank-in {
+    from {
+      opacity: 0;
+      transform: translateY(-14%);
+    }
+  }
+}
+
+@layer components {
+  /* ── Каталог ──────────────────────────────────────────────────────────── */
+  /* Світло згори — колір родини або обкладинки, на яку навели чи яка грає. */
+  .catalog-glow {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: -1;
+    height: 620px;
+    background:
+      radial-gradient(62% 60% at 22% 34%, color-mix(in oklab, var(--cover) 58%, transparent), transparent 74%),
+      radial-gradient(46% 46% at 88% 40%, color-mix(in oklab, var(--cover) 34%, transparent), transparent 74%);
+    mask-image: linear-gradient(transparent, #000 26%);
+    transition: --cover 700ms ease;
+    pointer-events: none;
+  }
+  /* Платівка визирає з конверта: під курсором і в пісні, що грає. */
+  .sleeve-disc {
+    transition: translate 420ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .sleeve[data-on] .sleeve-disc {
+    translate: 34% 0;
+  }
+  .sleeve[data-on] {
+    z-index: 5;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .sleeve:hover {
+      z-index: 5;
+    }
+    .sleeve:hover .sleeve-disc {
+      translate: 34% 0;
+    }
+  }
+  /* Раз на кілька рядів пісня вдвічі більша: стіна обкладинок, а не таблиця. */
+  .wall {
+    display: grid;
+    grid-auto-flow: dense;
+  }
+  .wall > :nth-child(18n + 1),
+  .wall > :nth-child(18n + 11) {
+    grid-column: span 2;
+    grid-row: span 2;
+  }
+}
+
+@layer components {
+  /* ── Колесо ───────────────────────────────────────────────────────────── */
+  /* Промені з-за колеса: у спокої ледь видні, під час гри обертаються. */
+  .wheel-rays {
+    position: absolute;
+    top: var(--y);
+    left: var(--x);
+    width: 2200px;
+    aspect-ratio: 1;
+    margin: -1100px 0 0 -1100px;
+    border-radius: 50%;
+    background: repeating-conic-gradient(var(--c) 0 7deg, transparent 7deg 20deg);
+    opacity: 0.09;
+    mask-image: radial-gradient(#000 12%, transparent 62%);
+    transition: opacity 500ms ease;
+    animation: wheel-rays 60s linear infinite;
+    animation-play-state: paused;
+    pointer-events: none;
+  }
+  /* Центр променів — центр колеса; до низу сцени вони згасають. */
+  .wheel-sky {
+    --x: 50%;
+    --y: 62%;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    mask-image: linear-gradient(#000 62%, transparent);
+    pointer-events: none;
+  }
+  @media (min-width: 1024px) {
+    .wheel-sky {
+      --x: calc(100% - 48px - min(26%, (100dvh - 220px) / 2, 310px));
+      --y: 50%;
+    }
+  }
+  .wheel-rays[data-state="spin"] {
+    opacity: 0.2;
+    animation-play-state: running;
+  }
+  .wheel-rays[data-state="won"] {
+    opacity: 0.34;
+    animation-play-state: running;
+  }
+  @keyframes wheel-rays {
+    to {
+      rotate: 360deg;
+    }
+  }
+  /* Обід із лампами: світять через одну, під час обертання біжать, на перемозі блимають усі. */
+  .bulb {
+    fill: #fff3d0;
+    opacity: 0.32;
+  }
+  .bulb[data-odd] {
+    opacity: 1;
+    filter: drop-shadow(0 0 2.4px #ffc24d);
+  }
+  .wheel-rim[data-state="spin"] .bulb {
+    animation: bulb-run 640ms linear infinite;
+    animation-delay: calc(var(--i) * -160ms);
+  }
+  .wheel-rim[data-state="won"] .bulb {
+    animation: bulb-win 420ms steps(2, jump-none) 9 alternate both;
+  }
+  @keyframes bulb-run {
+    0%,
+    30% {
+      opacity: 1;
+      filter: drop-shadow(0 0 2.8px #ffc24d);
+    }
+    60%,
+    100% {
+      opacity: 0.25;
+      filter: none;
+    }
+  }
+  @keyframes bulb-win {
+    from {
+      opacity: 0.3;
+      filter: none;
+    }
+    to {
+      opacity: 1;
+      filter: drop-shadow(0 0 3px #ffc24d);
+    }
+  }
+
+  /* ── Батл: арена ──────────────────────────────────────────────────────── */
+  /* Два кути рингу: червоний і синій. Ті самі кольори — у сітці, парі й картках батлів. */
+  .arena {
+    --red: oklch(0.63 0.23 25);
+    --blue: oklch(0.6 0.2 258);
+    /* Арена темна в будь-якій темі, тож золото завжди світле. */
+    --n-accent: #f0bd62;
+    --n-on-accent: #1c1305;
+    background:
+      radial-gradient(46% 90% at 0% 62%, color-mix(in oklab, var(--red) 62%, transparent), transparent 78%),
+      radial-gradient(46% 90% at 100% 62%, color-mix(in oklab, var(--blue) 66%, transparent), transparent 78%),
+      #0b0b10;
+  }
+  /* Прожектори згори й ринг унизу. */
+  .arena-lights {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      conic-gradient(from 146deg at 26% -14%, transparent, rgb(255 255 255 / 0.2) 9deg, transparent 19deg),
+      conic-gradient(from 194deg at 74% -14%, transparent, rgb(255 255 255 / 0.2) 9deg, transparent 19deg),
+      radial-gradient(38% 20% at 50% 100%, rgb(255 214 130 / 0.34), transparent);
+    mask-image: linear-gradient(#000 40%, transparent);
+    pointer-events: none;
+  }
+  .arena-title {
+    font-family: var(--font-cond);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+    /* Запас згори й знизу: без нього «Й» і «Щ» у великих літерах зрізає обмеження рядків. */
+    padding-top: 0.12em;
+    line-height: 1.12;
+  }
+  /* «VS» і плакат картки: діагональ між кутами. */
+  .poster-a {
+    clip-path: polygon(0 0, 62% 0, 42% 100%, 0 100%);
+  }
+  .poster-b {
+    clip-path: polygon(63.5% 0, 100% 0, 100% 100%, 43.5% 100%);
+  }
+  .duel-a,
+  .duel-b {
+    animation: duel-in 460ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+  .duel-a {
+    --from: -9% 0;
+  }
+  .duel-b {
+    --from: 9% 0;
+  }
+  @media (max-width: 767px) {
+    .duel-a {
+      --from: 0 -9%;
+    }
+    .duel-b {
+      --from: 0 9%;
+    }
+  }
+  @media (min-width: 768px) {
+    .duel-a {
+      clip-path: polygon(0 0, 100% 0, calc(100% - 9vw) 100%, 0 100%);
+      margin-right: -4.5vw;
+    }
+    .duel-b {
+      clip-path: polygon(9vw 0, 100% 0, 100% 100%, 0 100%);
+      margin-left: -4.5vw;
+    }
+  }
+  @keyframes duel-in {
+    from {
+      opacity: 0;
+      translate: var(--from);
+    }
+  }
+  /* Золоті промені за переможцем. */
+  .champion-rays {
+    position: absolute;
+    top: 200px;
+    left: 50%;
+    width: 1300px;
+    aspect-ratio: 1;
+    margin: -650px 0 0 -650px;
+    background: repeating-conic-gradient(var(--n-accent) 0 6deg, transparent 6deg 18deg);
+    mask-image: radial-gradient(rgb(0 0 0 / 0.32) 10%, transparent 60%);
+    animation: wheel-rays 90s linear infinite;
+    pointer-events: none;
+  }
+  .vs-mark {
+    font-family: var(--font-cond);
+    font-weight: 700;
+    font-style: italic;
+    letter-spacing: -0.04em;
+    animation: vs-in 420ms 140ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+  @keyframes vs-in {
+    from {
+      opacity: 0;
+      scale: 2.4;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wheel-rays,
+  .bulb,
+  .duel-a,
+  .duel-b,
+  .champion-rays,
+  .vs-mark {
+    animation: none !important;
+  }
+  .sleeve-disc,
+  .catalog-glow {
+    transition: none;
+  }
+  .flow-item,
+  .flow-disc,
+  .chart-stage {
+    transition: opacity 200ms ease;
+  }
+  .flow-rank {
+    animation: none;
+  }
+}

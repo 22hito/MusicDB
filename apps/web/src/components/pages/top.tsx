@@ -1,26 +1,26 @@
 "use client";
 /**
- * «Топ 100»: перше місце — на всю сцену в кольорі своєї обкладинки, поруч друге — п'яте, далі список.
+ * «Топ 100»: перша десятка — полиця обкладинок у кольорі обраної (chart-flow.tsx), під нею весь список.
  * Показуємо лише те, що справді слухали: без «добірок» замість місць.
  */
 import { type ChartEntry, endpoints } from "@musicdb/contracts/client";
 import { formatDuration } from "@musicdb/i18n";
 import { useEndpoint } from "@musicdb/sdk/react";
-import { Pause, Play } from "lucide-react";
+import { Play } from "lucide-react";
 import Link from "next/link";
-import { type CSSProperties, useMemo, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useState } from "react";
 import { ArtistLinks, Equalizer, LikeButton } from "@/components/music/common";
 import { useTrackMenu } from "@/components/music/track-actions";
 import { Cover } from "@/components/ui/cover";
 import { ContextMenu } from "@/components/ui/menu";
 import { Picker } from "@/components/ui/picker";
-import { Vinyl } from "@/components/ui/vinyl";
 import { cn } from "@/lib/cn";
-import { useDominantColor } from "@/lib/color";
+import { saturation, useDominantColor } from "@/lib/color";
 import { useGenreName } from "@/lib/genre-name";
 import { useT } from "@/lib/i18n";
 import { sized } from "@/lib/image";
 import { playerStore, usePlayer } from "@/player/store";
+import { ChartFlow } from "./chart-flow";
 
 const periods = ["day", "week", "month", "all"] as const;
 type Period = (typeof periods)[number];
@@ -59,8 +59,12 @@ export function TopView() {
       .join(", "),
   };
   const play = (i: number) => playerStore.getState().playContext(tracks, i, context);
-  const leader = tracks[0];
-  const color = useStageColor(tracks);
+  // Яка обкладинка першої десятки зараз у центрі; новий чарт — знову з першого місця.
+  const [at, setAt] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: лише зміна чарту повертає на початок
+  useEffect(() => setAt(0), [context.id]);
+  const leader = tracks[Math.min(at, tracks.length - 1, 9)];
+  const color = useStageColor(leader, tracks);
 
   return (
     <div className="pb-10">
@@ -128,21 +132,22 @@ export function TopView() {
             ) : null}
           </div>
         ) : (
-          <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-7 lg:mt-9 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-center">
-            <Leader track={leader} tracks={tracks} context={context} />
-            <ol className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
-              {tracks.slice(1, 5).map((x, i) => (
-                <Runner key={x.id} track={x} context={context} onPlay={() => play(i + 1)} />
-              ))}
-            </ol>
+          <div className="mt-3 sm:mt-5">
+            <ChartFlow
+              tracks={tracks.slice(0, 10)}
+              at={Math.min(at, tracks.length - 1)}
+              onMove={setAt}
+              context={context}
+              onPlay={play}
+            />
           </div>
         )}
       </section>
 
-      {tracks.length > 5 ? (
-        <ol className="mt-5 gap-x-8 px-2 sm:px-4 xl:columns-2">
-          {tracks.slice(5).map((x, i) => (
-            <TopRow key={x.id} track={x} onPlay={() => play(i + 5)} context={context} />
+      {tracks.length ? (
+        <ol className="mt-6 gap-x-8 px-2 sm:px-4 xl:columns-2">
+          {tracks.map((x, i) => (
+            <TopRow key={x.id} track={x} onPlay={() => play(i)} context={context} />
           ))}
         </ol>
       ) : null}
@@ -150,142 +155,16 @@ export function TopView() {
   );
 }
 
-/** Насиченість кольору «rgb(r, g, b)»: 0 — сірий. */
-function saturation(color: string) {
-  const [r = 0, g = 0, b = 0] = color.match(/\d+/g)?.map(Number) ?? [];
-  const max = Math.max(r, g, b);
-  return max < 28 ? 0 : (max - Math.min(r, g, b)) / max;
-}
-
-/**
- * Колір сцени — з обкладинки лідера; якщо вона чорно-біла, з найближчої кольорової серед перших п'яти,
- * інакше сцена зливалася б із тлом сайту.
- */
-function useStageColor(tracks: ChartEntry[]) {
-  const at = (i: number) => [tracks[i]?.release?.coverUrl, tracks[i]?.id ?? "top"] as const;
+/** Колір сцени — з обраної обкладинки; якщо вона чорно-біла, з першої кольорової, інакше бурштин сайту. */
+function useStageColor(track: ChartEntry | undefined, tracks: ChartEntry[]) {
+  const at = (x: ChartEntry | undefined) => [x?.release?.coverUrl, x?.id ?? "top"] as const;
   const colors = [
-    useDominantColor(...at(0)),
-    useDominantColor(...at(1)),
-    useDominantColor(...at(2)),
-    useDominantColor(...at(3)),
-    useDominantColor(...at(4)),
+    useDominantColor(...at(track)),
+    useDominantColor(...at(tracks[0])),
+    useDominantColor(...at(tracks[1])),
+    useDominantColor(...at(tracks[2])),
   ];
   return colors.find((c) => saturation(c) > 0.35) ?? "rgb(150, 84, 22)";
-}
-
-/** Перше місце: велика обкладинка й назва, кнопка вмикає весь чарт. */
-function Leader({ track, tracks, context }: { track: ChartEntry; tracks: ChartEntry[]; context: Context }) {
-  const t = useT();
-  const active = usePlayer((s) => s.context?.type === context.type && s.context?.id === context.id);
-  const playing = usePlayer((s) => s.status === "playing" || s.status === "loading") && active;
-  return (
-    <div className="flex min-w-0 flex-col gap-5 sm:flex-row sm:items-end sm:gap-7">
-      <Link
-        href={`/track/${track.id}`}
-        className="relative block w-[72%] shrink-0 sm:mr-[88px] sm:w-[260px] xl:mr-[116px] xl:w-[340px]"
-        tabIndex={-1}
-        aria-hidden
-      >
-        <Vinyl
-          src={track.release?.coverUrl}
-          seed={track.id}
-          playing={playing}
-          imageSize={600}
-          className="absolute top-[3%] left-[36%] aspect-square w-[94%]"
-        />
-        <Cover
-          src={track.release?.coverUrl}
-          alt=""
-          size={600}
-          seed={track.id}
-          rounded="sm"
-          priority
-          className="relative w-full shadow-[14px_0_40px_-8px_rgb(0_0_0/0.75)]"
-        />
-      </Link>
-      <div className="min-w-0">
-        <span className="flex items-end gap-3">
-          <span className="serif-title text-[92px] leading-[0.78] sm:text-[132px]">1</span>
-          <span className="pb-0.5 text-[15px] font-medium text-white/80">
-            {t("top.listeners", { count: score(track) })}
-          </span>
-        </span>
-        <Link
-          href={`/track/${track.id}`}
-          className="serif-title mt-4 line-clamp-3 pb-1 text-[34px] leading-[1.05] text-balance hover:underline sm:text-[44px]"
-        >
-          {track.title}
-        </Link>
-        <ArtistLinks artists={track.artists} className="mt-1 block truncate text-[17px] text-white/85" />
-        <button
-          type="button"
-          onClick={() =>
-            active
-              ? playerStore.getState().togglePlay()
-              : playerStore.getState().playContext(tracks, 0, context)
-          }
-          className="mt-5 inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-[15px] font-semibold text-black transition-transform active:scale-[0.97]"
-        >
-          {playing ? (
-            <Pause className="size-4" fill="currentColor" />
-          ) : (
-            <Play className="size-4" fill="currentColor" />
-          )}
-          {playing ? t("common.pause") : t("top.playChart")}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-/** Друге — п'яте місця на сцені. */
-function Runner({ track, context, onPlay }: { track: ChartEntry; context: Context; onPlay: () => void }) {
-  const t = useT();
-  const current = useCurrent(track.id, context);
-  const playing = usePlayer((s) => s.status === "playing");
-  return (
-    <li className="group relative flex items-center gap-4 rounded-2xl bg-black/20 p-2 transition-colors hover:bg-black/35">
-      <span className="serif-title w-10 shrink-0 text-center text-[40px] leading-none">{track.rank}</span>
-      <button
-        type="button"
-        onClick={onPlay}
-        className="relative shrink-0 after:absolute after:inset-0"
-        aria-label={`${t("common.play")} ${track.title}`}
-      >
-        <Cover
-          src={track.release?.coverUrl}
-          alt=""
-          size={160}
-          seed={track.id}
-          className="w-[72px] sm:w-[84px]"
-        />
-        <span
-          className={cn(
-            "absolute inset-0 flex items-center justify-center rounded-md bg-black/50 opacity-0 group-hover:opacity-100",
-            current && "opacity-100",
-          )}
-        >
-          {current && playing ? (
-            <Equalizer />
-          ) : (
-            <Play className="size-6" fill="currentColor" strokeWidth={0} />
-          )}
-        </span>
-      </button>
-      <span className="min-w-0 flex-1">
-        <Link
-          href={`/track/${track.id}`}
-          className="block truncate text-[17px] font-semibold hover:underline sm:text-[19px]"
-        >
-          {track.title}
-        </Link>
-        <ArtistLinks artists={track.artists} className="block truncate text-[15px] text-white/80" />
-      </span>
-      <span className="shrink-0 pr-2 text-[14px] text-white/75 max-sm:hidden">
-        {t("top.listeners", { count: score(track) })}
-      </span>
-    </li>
-  );
 }
 
 function useCurrent(trackId: string, context: { type: string; id?: string }) {
@@ -323,13 +202,13 @@ function TopRow({ track, onPlay, context }: { track: ChartEntry; onPlay: () => v
   return (
     <ContextMenu items={menu}>
       <li
-        className="group grid break-inside-avoid grid-cols-[48px_56px_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-surface-2/70 sm:gap-4"
+        className="group grid break-inside-avoid grid-cols-[52px_64px_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-surface-2/70 sm:gap-4"
         onDoubleClick={onPlay}
       >
         <span
           className={cn(
             "flex justify-center font-serif leading-none font-semibold tabular-nums",
-            track.rank <= 10 ? "text-[32px] text-accent" : "text-[24px] text-fg-2",
+            track.rank <= 10 ? "text-[42px] text-accent" : "text-[24px] text-fg-2",
           )}
         >
           {current && playing ? <Equalizer /> : track.rank}
@@ -340,7 +219,7 @@ function TopRow({ track, onPlay, context }: { track: ChartEntry; onPlay: () => v
           className="relative"
           aria-label={`${t("common.play")} ${track.title}`}
         >
-          <Cover src={track.release?.coverUrl} alt="" size={120} seed={track.id} className="w-14" />
+          <Cover src={track.release?.coverUrl} alt="" size={120} seed={track.id} className="w-16" />
           <span className="absolute inset-0 hidden items-center justify-center rounded-md bg-black/50 group-hover:flex">
             <Play className="size-5 text-white" fill="currentColor" strokeWidth={0} />
           </span>

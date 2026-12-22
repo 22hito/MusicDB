@@ -496,7 +496,6 @@
       color-mix(in oklab, var(--cover) 82%, #000),
       color-mix(in oklab, var(--cover) 42%, #08080c)
     );
-    transition: background-color 300ms ease;
   }
 
   /* Машина часу: сцена в кольорах десятиліття (--tb тло, --ti чорнило, --ta акцент). */

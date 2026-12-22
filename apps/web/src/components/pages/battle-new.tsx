@@ -118,7 +118,7 @@ function BattleNew() {
       <div className="pb-10">
         <BattleStage
           pool={solo}
-          heading={<h1 className="serif-title text-[34px] leading-none sm:text-[52px]">{solo.title}</h1>}
+          heading={<h1 className="arena-title text-[44px] sm:text-[88px]">{solo.title}</h1>}
           controls={
             <button
               type="button"
@@ -134,7 +134,7 @@ function BattleNew() {
 
   return (
     <div className="px-4 pt-5 pb-28 sm:px-6 sm:pt-7">
-      <h1 className="serif-title text-[40px] leading-[1.02] sm:text-[56px]">{t("battle.newTitle")}</h1>
+      <h1 className="arena-title text-[48px] sm:text-[76px]">{t("battle.newTitle")}</h1>
 
       <div className="mt-6 grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         {/* Звідки беремо */}

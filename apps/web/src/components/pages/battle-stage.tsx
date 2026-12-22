@@ -12,6 +12,7 @@ import type { SavedBattle } from "@/lib/battle-storage";
 import { useT } from "@/lib/i18n";
 import { BRACKET_MAX, Bracket } from "./battle-bracket";
 import { Tournament } from "./battle-tournament";
+import "./stages.css";
 
 export const BATTLE_SIZES = [4, 8, 16, 32, 64, 128, 256, 512, 1024];
 
@@ -203,8 +204,8 @@ export function BattleStage({
 
   return (
     <>
-      <section className="relative isolate overflow-hidden bg-[#0b0b10] px-4 pt-5 pb-7 text-white sm:px-6 sm:pt-7">
-        <div className="absolute inset-0 -z-10 bg-[radial-gradient(60%_70%_at_50%_55%,color-mix(in_oklab,var(--n-accent)_26%,transparent),transparent)]" />
+      <section className="arena relative isolate overflow-hidden px-4 pt-5 pb-7 text-white sm:px-6 sm:pt-7">
+        <div className="arena-lights" aria-hidden />
         <div className="flex flex-col items-center text-center">
           {heading}
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2">

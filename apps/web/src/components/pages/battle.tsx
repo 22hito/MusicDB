@@ -94,7 +94,7 @@ export function BattleView() {
         pool={pool}
         resume={resume}
         onClosed={() => setClosed((n) => n + 1)}
-        heading={<h1 className="serif-title text-[42px] leading-none sm:text-[64px]">{t("nav.battle")}</h1>}
+        heading={<h1 className="arena-title text-[54px] sm:text-[104px]">{t("nav.battle")}</h1>}
         controls={
           <button
             type="button"
@@ -333,25 +333,35 @@ function BattleCard({ battle }: { battle: Battle }) {
       href={`/battle/${battle.id}`}
       className="group overflow-hidden rounded-3xl bg-surface-1 transition-[background-color,scale] hover:bg-surface-2 active:scale-[0.99]"
     >
-      <span className="relative grid grid-cols-4">
-        {Array.from({ length: 8 }, (_, i) => (
-          <Cover
-            key={i}
-            src={battle.covers[i % Math.max(1, battle.covers.length)]}
-            alt=""
-            size={200}
-            seed={`${battle.id}-${i}`}
-            rounded="none"
-            className="w-full"
-          />
+      {/* Плакат: дві пісні по кутах рингу, навскоси. */}
+      <span className="arena relative block aspect-[16/10] overflow-hidden text-white">
+        {[0, 1].map((i) => (
+          <span key={i} className={cn("absolute inset-0", i ? "poster-b" : "poster-a")}>
+            <Cover
+              src={battle.covers[i % Math.max(1, battle.covers.length)]}
+              alt=""
+              size={500}
+              seed={`${battle.id}-${i}`}
+              rounded="none"
+              className={cn(
+                "absolute top-1/2 w-[66%] -translate-y-1/2 transition-transform duration-300 group-hover:scale-[1.05]",
+                i ? "right-0" : "left-0",
+              )}
+            />
+            <span
+              className={cn(
+                "absolute inset-0 mix-blend-multiply",
+                i ? "bg-[var(--blue)] opacity-55" : "bg-[var(--red)] opacity-55",
+              )}
+            />
+          </span>
         ))}
-        <span className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-        <span className="absolute right-4 bottom-4 flex size-12 items-center justify-center rounded-full bg-accent text-on-accent shadow-lg">
-          <Swords className="size-6" />
+        <span className="vs-mark absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-[64px] leading-none drop-shadow-[0_4px_16px_rgb(0_0_0/0.8)]">
+          VS
         </span>
       </span>
       <span className="block p-4 sm:p-5">
-        <span className="serif-title line-clamp-2 text-[22px] leading-tight">{battle.title}</span>
+        <span className="arena-title line-clamp-2 text-[26px]">{battle.title}</span>
         <span className="mt-2 flex items-center gap-2 text-[14.5px] text-muted">
           <Avatar src={battle.author.image} name={battle.author.name} size={22} />
           <span className="truncate">{battle.author.name}</span>

@@ -1,7 +1,7 @@
 "use client";
 /**
- * Каталог: заголовок із кількістю, один ряд керування (пошук, що показати, роки, порядок) і пісні великими
- * обкладинками або таблицею. «Що показати» — це весь каталог, родина жанрів, окремий жанр, ком'юніті чи
+ * Каталог: заголовок-речення, у якому кожне слово — фільтр («Рок, 1990-ті, спершу нові»), пошук і стіна
+ * обкладинок або таблиця. Сторінку підсвічує обкладинка під курсором або та, що грає. «Що показати» — це весь каталог, родина жанрів, окремий жанр, ком'юніті чи
  * пісні «у фоні» (на телефоні). Усі фільтри — в адресі сторінки, тож відібраним можна поділитися.
  */
 import { endpoints, type Genre, type Track } from "@musicdb/contracts/client";
@@ -13,6 +13,7 @@ import {
   Headphones,
   LayoutGrid,
   MoreHorizontal,
+  Pause,
   Play,
   Rows3,
   Search,
@@ -21,7 +22,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { familyOf } from "@/atlas/family-of";
 import { useAtlas } from "@/atlas/hooks";
 import { ArtistLinks, Equalizer, ExplicitBadge, LikeButton } from "@/components/music/common";
@@ -31,13 +32,16 @@ import { IconButton } from "@/components/ui/button";
 import { Avatar, Cover } from "@/components/ui/cover";
 import { ContextMenu, DropdownMenu } from "@/components/ui/menu";
 import { Picker } from "@/components/ui/picker";
+import { Vinyl } from "@/components/ui/vinyl";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { saturation, useDominantColor } from "@/lib/color";
 import { GenreName, useGenreName } from "@/lib/genre-name";
 import { useI18n, useT } from "@/lib/i18n";
 import { useScrollElement } from "@/lib/scroll";
 import { useTouchDevice } from "@/lib/use-touch-device";
 import { playerStore, usePlayer } from "@/player/store";
+import "./stages.css";
 
 type Source = "catalog" | "community" | "background";
 type Column = "title" | "artist" | "release" | "duration" | "album" | "plays" | "rating";
@@ -244,29 +248,66 @@ export function CatalogView() {
     });
   };
 
+  // Світло сторінки: обкладинка під курсором, інакше та, що грає, інакше колір родини, інакше перша пісня.
+  const [hovered, setHovered] = useState<Track | null>(null);
+  const nowPlaying = usePlayer((s) => (s.context?.type === "catalog" ? s.current?.track : null));
+  const lit = hovered ?? nowPlaying ?? tracks[0];
+  const litColor = useDominantColor(lit?.release?.coverUrl, lit?.id ?? "catalog");
+  // Чорно-біла обкладинка світила б сірим — тоді колір родини або бурштин сайту.
+  const own = family ? `oklch(0.6 0.16 ${family.hue})` : "rgb(176, 104, 30)";
+  const glow = (family && !hovered && !nowPlaying) || saturation(litColor) < 0.35 ? own : litColor;
+
   return (
-    <div className="pb-10">
-      <header className="flex items-end justify-between gap-4 px-4 pt-5 sm:px-6 sm:pt-7">
-        <div className="min-w-0">
-          <h1 className="serif-title text-[40px] leading-[1.02] first-letter:uppercase sm:text-[60px]">
-            {title}
-          </h1>
-          <p className="mt-1.5 h-6 text-[16px] text-muted">
-            {total === undefined ? "" : t("release.songs", { count: total })}
-          </p>
+    <div className="relative isolate pb-10" style={{ "--cover": glow } as CSSProperties}>
+      <div className="catalog-glow" aria-hidden />
+      {/* Заголовок і є фільтром: кожне підкреслене слово можна змінити. */}
+      <header className="px-4 pt-6 sm:px-6 sm:pt-9">
+        <h1 className="sr-only">{title}</h1>
+        <div className="serif-title flex flex-wrap items-baseline gap-x-[0.3em] text-[33px] leading-[1.22] sm:text-[clamp(48px,5.4vw,88px)] sm:leading-[1.1]">
+          <Picker
+            tone="headline"
+            label={t("catalog.what")}
+            value={shownNow}
+            onChange={setShow}
+            options={show}
+          />
+          <Picker
+            tone="headline"
+            label={t("catalog.decade")}
+            value={decade ? String(decade) : ""}
+            onChange={(v) => setParams({ decade: v || null })}
+            options={[
+              { value: "", label: t("catalog.allDecades").toLowerCase() },
+              ...[...decades].reverse().map((d) => ({
+                value: String(d.decade),
+                label: t("catalog.decadeShort", { decade: String(d.decade) }),
+              })),
+            ]}
+          />
+          <Picker
+            tone="headline"
+            label={t("catalog.sort")}
+            placeholder={t("catalog.sortColumn").toLowerCase()}
+            value={sort ? `${sort.column}:${sort.dir}` : ""}
+            onChange={(v) => setParams({ sort: v || null })}
+            options={[
+              { value: "", label: t("catalog.sortPopular").toLowerCase() },
+              { value: "release:desc", label: t("catalog.sortNew").toLowerCase() },
+              { value: "release:asc", label: t("catalog.sortOld").toLowerCase() },
+              { value: "title:asc", label: t("catalog.sortTitle").toLowerCase() },
+            ]}
+          />
         </div>
+      </header>
+
+      <div className="flex flex-wrap items-center gap-2.5 px-4 pt-6 pb-7 sm:px-6">
         <button
           type="button"
           onClick={shuffle}
-          aria-label={t("common.shuffle")}
-          title={t("common.shuffle")}
-          className="accent-grad mb-1 flex size-14 shrink-0 items-center justify-center rounded-full transition-transform outline-offset-4 active:scale-[0.95]"
+          className="accent-grad inline-flex h-12 shrink-0 items-center gap-2.5 rounded-full px-6 text-[16px] font-bold transition-transform outline-offset-4 active:scale-[0.97] max-sm:order-1 max-sm:px-5 max-sm:text-[15px]"
         >
-          <Shuffle className="size-6" />
+          <Shuffle className="size-5" /> {t("common.shuffle")}
         </button>
-      </header>
-
-      <div className="flex flex-wrap items-center gap-2 px-4 pt-5 pb-6 sm:px-6">
         <label className="relative min-w-0 flex-1 max-sm:basis-full sm:max-w-sm">
           <Search className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted" />
           <input
@@ -274,57 +315,31 @@ export function CatalogView() {
             onChange={(e) => setQ(e.target.value)}
             placeholder={t("catalog.find")}
             aria-label={t("catalog.find")}
-            className="h-11 w-full rounded-full bg-surface-2 pr-10 pl-11 text-[15px] outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="h-12 w-full rounded-full bg-surface-2/80 pr-10 pl-11 text-[16px] outline-none focus-visible:ring-2 focus-visible:ring-accent"
           />
           {q ? (
             <button
               type="button"
               onClick={() => setQ("")}
               aria-label={t("common.close")}
-              className="absolute top-1/2 right-1 flex size-9 -translate-y-1/2 items-center justify-center text-muted hover:text-fg"
+              className="absolute top-1/2 right-1 flex size-10 -translate-y-1/2 items-center justify-center text-muted hover:text-fg"
             >
               <X className="size-4" />
             </button>
           ) : null}
         </label>
-        <Picker
-          label={t("catalog.what")}
-          value={shownNow}
-          onChange={setShow}
-          options={show}
-          className="max-w-56"
-        />
-        <Picker
-          label={t("catalog.decade")}
-          value={decade ? String(decade) : ""}
-          onChange={(v) => setParams({ decade: v || null })}
-          options={[
-            { value: "", label: t("catalog.allDecades") },
-            ...[...decades].reverse().map((d) => ({
-              value: String(d.decade),
-              label: t("catalog.decadeShort", { decade: String(d.decade) }),
-            })),
-          ]}
-        />
-        <Picker
-          label={t("catalog.sort")}
-          placeholder={t("catalog.sortColumn")}
-          value={sort ? `${sort.column}:${sort.dir}` : ""}
-          onChange={(v) => setParams({ sort: v || null })}
-          options={[
-            { value: "", label: t("catalog.sortPopular") },
-            { value: "release:desc", label: t("catalog.sortNew") },
-            { value: "release:asc", label: t("catalog.sortOld") },
-            { value: "title:asc", label: t("catalog.sortTitle") },
-          ]}
-        />
-        <IconButton
-          label={t(table ? "catalog.viewCovers" : "catalog.viewTable")}
-          onClick={() => setParams({ view: table ? null : "list" })}
-          className="ml-auto size-11 bg-surface-2"
-        >
-          {table ? <LayoutGrid className="size-5" /> : <Rows3 className="size-5" />}
-        </IconButton>
+        <span className="ml-auto flex items-center gap-3 max-sm:order-2">
+          <span className="text-[16px] text-fg-2 tabular-nums max-sm:text-[14.5px]">
+            {total === undefined ? "" : t("release.songs", { count: total })}
+          </span>
+          <IconButton
+            label={t(table ? "catalog.viewCovers" : "catalog.viewTable")}
+            onClick={() => setParams({ view: table ? null : "list" })}
+            className="size-12 bg-surface-2/80"
+          >
+            {table ? <LayoutGrid className="size-5" /> : <Rows3 className="size-5" />}
+          </IconButton>
+        </span>
       </div>
 
       {!list.isLoading && !waiting && tracks.length === 0 ? (
@@ -422,12 +437,14 @@ export function CatalogView() {
           </table>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-x-3 gap-y-6 px-4 sm:grid-cols-3 sm:gap-x-4 sm:px-6 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+        <div className="wall grid-cols-2 gap-x-3 gap-y-6 px-4 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-7 sm:px-6 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
           {tracks.map((track, i) => (
             <TrackTile
               key={track.id}
               track={track}
+              big={i % 18 === 0 || i % 18 === 10}
               context={context}
+              onHover={setHovered}
               onPlay={() => playerStore.getState().playContext(tracks, i, context)}
             />
           ))}
@@ -449,10 +466,15 @@ export function CatalogView() {
 /** Пісня обкладинкою: натискання на обкладинку грає, на назву — відкриває. */
 function TrackTile({
   track,
+  big,
   context,
+  onHover,
   onPlay,
 }: {
   track: Track;
+  /** Подвійна плитка (розмір ставить .wall): більша картинка й назва. */
+  big: boolean;
+  onHover: (t: Track | null) => void;
   context: { type: string; id?: string };
   onPlay: () => void;
 }) {
@@ -467,31 +489,43 @@ function TrackTile({
   const playing = usePlayer((s) => s.status === "playing");
   return (
     <ContextMenu items={menu}>
-      <div className="group min-w-0">
+      <div
+        className="sleeve group relative min-w-0"
+        data-on={current || undefined}
+        onPointerEnter={(e) => e.pointerType === "mouse" && onHover(track)}
+        onPointerLeave={() => onHover(null)}
+      >
         <button
           type="button"
           onClick={() => (current ? playerStore.getState().togglePlay() : onPlay())}
           aria-label={`${t("common.play")} ${track.title}`}
-          className="relative block w-full rounded-lg outline-offset-4 transition-transform active:scale-[0.98]"
+          className="relative block w-full rounded-sm outline-offset-4 transition-transform active:scale-[0.98]"
         >
+          <Vinyl
+            src={track.release?.coverUrl}
+            seed={track.id}
+            playing={current && playing}
+            imageSize={big ? 800 : 400}
+            className="sleeve-disc absolute top-[3%] left-[3%] aspect-square w-[94%]"
+          />
           <Cover
             src={track.release?.coverUrl}
             alt=""
-            size={400}
+            size={big ? 800 : 400}
             seed={track.id}
-            rounded="lg"
-            className="w-full"
+            rounded="sm"
+            className="relative w-full"
           />
           <span
             className={cn(
-              "absolute inset-0 flex items-center justify-center rounded-lg bg-black/45 text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100",
-              current && "opacity-100",
+              "absolute right-3 bottom-3 flex size-12 scale-90 items-center justify-center rounded-full bg-white text-black opacity-0 transition-[opacity,scale] duration-150 group-hover:scale-100 group-hover:opacity-100",
+              current && "scale-100 opacity-100",
             )}
           >
             {current && playing ? (
-              <Equalizer />
+              <Pause className="size-5" fill="currentColor" strokeWidth={0} />
             ) : (
-              <Play className="size-10" fill="currentColor" strokeWidth={0} />
+              <Play className="size-5 translate-x-px" fill="currentColor" strokeWidth={0} />
             )}
           </span>
         </button>
@@ -500,7 +534,10 @@ function TrackTile({
             <Link
               href={`/track/${track.id}`}
               className={cn(
-                "block truncate text-[15.5px] font-semibold hover:underline",
+                "block hover:underline",
+                big
+                  ? "serif-title line-clamp-2 pb-0.5 text-[22px] leading-[1.12] sm:text-[28px]"
+                  : "truncate text-[15.5px] font-semibold",
                 current && "text-accent",
               )}
             >

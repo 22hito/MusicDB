@@ -45,6 +45,7 @@ import { useAuthGate } from "@/lib/use-auth-gate";
 import { playerStore } from "@/player/store";
 import { loadYouTubeApi, type YTPlayer } from "@/player/youtube";
 import { BRACKET_MAX, Bracket } from "./battle-bracket";
+import "./stages.css";
 
 type Media = { kind: "youtube"; videoId: string } | { kind: "audio"; url: string } | { kind: "none" };
 
@@ -224,13 +225,14 @@ export function Tournament({
   return createPortal(
     <div
       className={cn(
-        "fixed inset-0 z-[60] flex animate-fade-in flex-col",
-        champion ? "bg-bg" : "bg-[#0b0b10] text-white",
+        "fixed inset-0 z-[60] flex animate-fade-in flex-col overflow-hidden",
+        champion ? "bg-bg" : "arena text-white",
       )}
       role="dialog"
       aria-modal="true"
       aria-label={t("nav.battle")}
     >
+      {champion ? <div className="champion-rays" aria-hidden /> : null}
       {champion || !pair ? null : <Backdrop pair={pair} flash={flash} />}
 
       <header className="relative z-20 flex items-center gap-2 px-4 pt-3 pb-2 sm:px-6 sm:pt-4">
@@ -238,9 +240,7 @@ export function Tournament({
           <span className="flex-1" />
         ) : (
           <div className="min-w-0 flex-1">
-            <div className="serif-title truncate text-[21px] leading-tight sm:text-[28px]">
-              {roundTitle(stage)}
-            </div>
+            <div className="arena-title truncate pb-0.5 text-[24px] sm:text-[34px]">{roundTitle(stage)}</div>
             <Pips round={state.round.length} match={state.match} />
           </div>
         )}
@@ -286,8 +286,9 @@ export function Tournament({
       </header>
 
       {board && drawn && !champion ? (
-        <div className="absolute inset-0 z-30 flex animate-fade-in flex-col items-center justify-center gap-6 overflow-y-auto bg-[#0b0b10] px-4 py-8 sm:px-10">
-          <h2 className="serif-title text-[38px] leading-none sm:text-[60px]">{roundTitle(stage)}</h2>
+        <div className="absolute inset-0 z-30 flex animate-fade-in flex-col items-center justify-center arena isolate gap-6 overflow-y-auto px-4 py-8 sm:px-10">
+          <div className="arena-lights" aria-hidden />
+          <h2 className="arena-title animate-pop text-[56px] sm:text-[110px]">{roundTitle(stage)}</h2>
           <div className="w-full max-w-[1180px]">
             <Bracket tracks={drawn} size={drawn.length} state={state}>
               <button
@@ -336,10 +337,11 @@ export function Tournament({
             );
           })}
           <span
-            className="serif-title pointer-events-none absolute top-1/2 left-1/2 z-10 flex size-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white pb-1 text-[24px] text-black italic shadow-[0_0_0_6px_#0b0b10] md:size-[76px] md:text-[34px]"
+            key={played}
+            className="vs-mark pointer-events-none absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 text-[58px] leading-none text-white drop-shadow-[0_6px_24px_rgb(0_0_0/0.9)] md:top-[22%] md:text-[150px]"
             aria-hidden
           >
-            {t("explore.or")}
+            VS
           </span>
         </div>
       ) : null}
@@ -351,7 +353,10 @@ export function Tournament({
 /** Дві обкладинки на всю сцену: ліва й права половини (на телефоні — верх і низ). */
 function Backdrop({ pair, flash }: { pair: [Track, Track]; flash: 0 | 1 | null }) {
   return (
-    <div className="absolute inset-0 grid grid-rows-2 gap-[6px] md:grid-cols-2 md:grid-rows-1" aria-hidden>
+    <div
+      className="absolute inset-0 grid grid-rows-2 gap-[6px] bg-white md:grid-cols-2 md:grid-rows-1"
+      aria-hidden
+    >
       {pair.map((track, i) => {
         const cover = sized(track.release?.coverUrl, 1000);
         const [a, b] = placeholderGradient(track.id);
@@ -359,7 +364,8 @@ function Backdrop({ pair, flash }: { pair: [Track, Track]; flash: 0 | 1 | null }
           <div
             key={`${i}-${track.id}`}
             className={cn(
-              "relative animate-fade-in overflow-hidden transition-[filter] duration-300",
+              "relative overflow-hidden transition-[filter] duration-300",
+              i ? "duel-b" : "duel-a",
               flash !== null && flash !== i && "brightness-[0.35] grayscale",
             )}
           >
@@ -367,7 +373,13 @@ function Backdrop({ pair, flash }: { pair: [Track, Track]; flash: 0 | 1 | null }
               className="absolute inset-0 bg-cover bg-center"
               style={{ backgroundImage: cover ? `url("${cover}")` : `linear-gradient(135deg, ${a}, ${b})` }}
             />
-            <div className="absolute inset-0 bg-[linear-gradient(to_top,rgb(8_8_12/0.96),rgb(8_8_12/0.6)_55%,rgb(8_8_12/0.72))]" />
+            <div
+              className={cn(
+                "absolute inset-0 opacity-70 mix-blend-multiply",
+                i ? "bg-[var(--blue)]" : "bg-[var(--red)]",
+              )}
+            />
+            <div className="absolute inset-0 bg-[linear-gradient(to_top,rgb(8_8_12/0.94),rgb(8_8_12/0.35)_60%,rgb(8_8_12/0.6))]" />
           </div>
         );
       })}
@@ -526,12 +538,15 @@ function BattleSide({
         )}
       </div>
       <div className="w-full min-w-0 max-w-[620px]">
-        <h2
-          className="serif-title line-clamp-1 pb-0.5 text-[21px] leading-[1.1] text-balance sm:text-[26px] md:line-clamp-2 md:text-[34px]"
-          title={track.title}
-        >
-          {track.title}
-        </h2>
+        {/* Місце під два рядки: відео обох сторін стоять на одній висоті. */}
+        <div className="md:flex md:min-h-[118px] md:items-end md:justify-center">
+          <h2
+            className="arena-title line-clamp-1 text-[24px] text-balance sm:text-[32px] md:line-clamp-2 md:text-[50px]"
+            title={track.title}
+          >
+            {track.title}
+          </h2>
+        </div>
         <p className="mt-0.5 line-clamp-1 text-[14.5px] text-white/85 md:text-[18px]">
           {track.artists.map((x) => x.name).join(", ")}
         </p>
@@ -752,7 +767,7 @@ function Champion({
     <div className="scroll-area relative z-10 min-h-0 flex-1 overflow-y-auto">
       <div className="relative mx-auto max-w-5xl px-4 py-8 sm:px-6">
         <div className="relative flex flex-col items-center text-center">
-          <Confetti count={60} top="38%" />
+          <Confetti count={90} top="30%" />
           <div className="relative animate-pop">
             <Crown
               className="absolute -top-7 left-1/2 size-9 -translate-x-1/2 drop-shadow"
@@ -760,7 +775,7 @@ function Champion({
               fill="currentColor"
             />
             <div
-              className="size-44 overflow-hidden rounded-xl shadow-2xl ring-4 sm:size-56"
+              className="size-52 overflow-hidden rounded-xl shadow-2xl ring-4 sm:size-72"
               style={{ ["--tw-ring-color" as string]: MEDALS[0] }}
             >
               {cover ? (
@@ -772,9 +787,9 @@ function Champion({
               )}
             </div>
           </div>
-          <span className="mt-5 text-[13px] font-semibold text-accent">{t("battle.champion")}</span>
-          <h2 className="serif-title mt-1 text-3xl sm:text-4xl">{champion.title}</h2>
-          <p className="mt-1 text-muted">{champion.artists.map((a) => a.name).join(", ")}</p>
+          <span className="mt-5 text-[16px] font-semibold text-accent">{t("battle.champion")}</span>
+          <h2 className="arena-title mt-1 text-[44px] text-balance sm:text-[80px]">{champion.title}</h2>
+          <p className="mt-1 text-[17px] text-fg-2">{champion.artists.map((a) => a.name).join(", ")}</p>
           {/* Скільки разів ця пісня вигравала батли на всьому сайті. */}
           {winStats?.wins ? (
             <p className="mt-2 text-[15px] text-fg-2">
