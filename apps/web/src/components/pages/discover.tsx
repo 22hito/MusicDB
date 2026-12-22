@@ -1,5 +1,5 @@
 "use client";
-/** Сторінки з v1: «Що послухати», «Топ 100», «Всі виконавці», «Рекомендовано для вас». */
+/** Сторінки з v1: «Топ 100», «Всі виконавці», «Рекомендовано для вас». */
 import { type Artist, type ChartEntry, endpoints, type Track } from "@musicdb/contracts/client";
 import { formatDuration } from "@musicdb/i18n";
 import { useEndpoint, useInfiniteEndpoint, useMe } from "@musicdb/sdk/react";
@@ -15,41 +15,10 @@ import { Button } from "@/components/ui/button";
 import { Cover } from "@/components/ui/cover";
 import { PageTitle, Segmented } from "@/components/ui/heading";
 import { ContextMenu } from "@/components/ui/menu";
-import { useLabAccess } from "@/lab/access";
 import { cn } from "@/lib/cn";
+import { GenreName } from "@/lib/genre-name";
 import { useI18n, useT } from "@/lib/i18n";
-import { exploreTiles } from "@/lib/nav";
 import { playerStore, usePlayer } from "@/player/store";
-
-// ─── Що послухати ─────────────────────────────────────────────────────────
-
-export function ExploreView() {
-  const t = useT();
-  const lab = useLabAccess();
-  return (
-    <div className="pb-10">
-      <PageTitle pre={t("explore.headingPre")} accent={t("explore.headingAccent")} />
-      <div className="grid gap-3 px-4 sm:grid-cols-2 sm:px-6 xl:grid-cols-3 2xl:grid-cols-4">
-        {exploreTiles(t, lab).map((tile, i) => (
-          <Link
-            key={tile.href}
-            href={tile.href}
-            className="group relative flex animate-rise items-center gap-4 overflow-hidden rounded-lg border border-line bg-surface-2/60 p-4 transition-[transform,border-color,background-color] hover:-translate-y-0.5 hover:border-accent/50 hover:bg-surface-2"
-            style={{ animationDelay: `${i * 40}ms` }}
-          >
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent transition-transform group-hover:scale-110">
-              <tile.icon className="size-6" />
-            </span>
-            <span className="min-w-0">
-              <strong className="block font-serif text-lg font-semibold">{tile.title}</strong>
-              <span className="mt-0.5 block text-sm text-muted">{tile.sub}</span>
-            </span>
-          </Link>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 // ─── Топ 100 ──────────────────────────────────────────────────────────────
 
@@ -79,10 +48,12 @@ export function TopView() {
   const context = {
     type: "chart" as const,
     id: `${period}-${source}-${genre?.slug ?? "all"}`,
-    name: [t("nav.top"), t(`top.${period}`), genre?.name].filter(Boolean).join(" · "),
+    name: [t("nav.top"), t(`top.${period}`), genre?.name].filter(Boolean).join(", "),
   };
   const leader = Math.max(1, tracks[0]?.listeners ?? 0, tracks[0]?.plays ?? 0);
   const value = (x: ChartTrack) => x.listeners || x.plays;
+  // Поки ніхто нічого не слухав, місця нічого не значать: без корони, медалей і смужок.
+  const ranked = !!tracks[0] && value(tracks[0]) > 0;
   const play = (i: number) => playerStore.getState().playContext(tracks, i, context);
   return (
     <div className="pb-10">
@@ -101,10 +72,8 @@ export function TopView() {
           </>
         }
       />
-      {tracks.length && !value(tracks[0]!) ? (
-        <p className="mx-4 mb-4 rounded-xl border border-line bg-surface-2/60 px-4 py-3 text-sm text-fg-2 sm:mx-6">
-          {t("top.quiet")}
-        </p>
+      {tracks.length && !ranked ? (
+        <p className="mb-4 max-w-2xl px-4 text-[15px] text-muted sm:px-6">{t("top.quiet")}</p>
       ) : null}
       <div className="flex flex-wrap items-center gap-2 px-4 pb-5 sm:px-6">
         <Segmented
@@ -143,7 +112,7 @@ export function TopView() {
                   : "border-line text-fg-2 hover:border-accent/60",
               )}
             >
-              {g.name}
+              <GenreName name={g.name} />
             </button>
           ))}
         </div>
@@ -154,14 +123,14 @@ export function TopView() {
         <p className="px-6 py-16 text-center text-muted">{t("top.empty")}</p>
       ) : (
         <>
-          <Podium tracks={tracks.slice(0, 3)} onPlay={play} context={context} />
-          <ol className="mt-6 space-y-1 px-2 sm:px-4">
-            {tracks.slice(3).map((x, i) => (
+          {ranked ? <Podium tracks={tracks.slice(0, 3)} onPlay={play} context={context} /> : null}
+          <ol className={cn("space-y-1 px-2 sm:px-4", ranked && "mt-6")}>
+            {tracks.slice(ranked ? 3 : 0).map((x, i) => (
               <TopRow
                 key={x.id}
                 track={x}
-                share={value(x) / leader}
-                onPlay={() => play(i + 3)}
+                share={ranked ? value(x) / leader : null}
+                onPlay={() => play(i + (ranked ? 3 : 0))}
                 context={context}
               />
             ))}
@@ -339,7 +308,7 @@ function TopRow({
   context,
 }: {
   track: ChartTrack;
-  share: number;
+  share: number | null;
   onPlay: () => void;
   context: { type: string; id?: string };
 }) {
@@ -379,12 +348,14 @@ function TopRow({
           </Link>
           <ArtistLinks artists={track.artists} className="block truncate text-[13px] text-muted" />
           {/* Смужка — частка слухачів відносно лідера. */}
-          <div className="mt-1 h-1 overflow-hidden rounded-full bg-surface-3">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-accent-lo to-accent"
-              style={{ width: `${Math.max(3, share * 100)}%` }}
-            />
-          </div>
+          {share === null ? null : (
+            <div className="mt-1 h-1 overflow-hidden rounded-full bg-surface-3">
+              <div
+                className="h-full rounded-full bg-accent"
+                style={{ width: `${Math.max(3, share * 100)}%` }}
+              />
+            </div>
+          )}
         </div>
         <div className="flex items-center gap-3 text-[13px] text-muted">
           {track.listeners || track.plays ? (

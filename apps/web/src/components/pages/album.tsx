@@ -9,6 +9,7 @@ import { ReleaseCard, Shelf } from "@/components/music/cards";
 import { PlayContextButton, useIsContextActive } from "@/components/music/common";
 import { ActionBar, Dot, PageHeader } from "@/components/music/page-header";
 import { TrackList } from "@/components/music/track-list";
+import { formatLongDate } from "@/components/releases/dates";
 import { IconButton } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/cover";
 import { DropdownMenu } from "@/components/ui/menu";
@@ -30,13 +31,7 @@ export function AlbumView({ id, initial }: { id: string; initial: ReleaseDetail 
   const saved = !!data.viewer?.saved;
   const year = data.releaseDate?.slice(0, 4);
   const main = data.artists[0];
-  const dateText = data.releaseDate
-    ? new Date(data.releaseDate).toLocaleDateString(locale === "uk" ? "uk-UA" : "en-US", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      })
-    : null;
+  const dateText = data.releaseDate ? formatLongDate(data.releaseDate, locale) : null;
 
   return (
     <div>

@@ -21,6 +21,7 @@ import {
 } from "@musicdb/db";
 import { and, eq, sql } from "drizzle-orm";
 import { badRequest } from "../../http/errors";
+import { canonicalGenre } from "./genre-names";
 
 /** youtu.be/ID, watch?v=ID, /shorts/ID, /embed/ID, music.youtube.com або голий 11-символьний ID. */
 export function parseYoutubeId(input: string | null | undefined): string | null {
@@ -72,7 +73,7 @@ export async function findOrCreateArtists(db: DbOrTx, names: string[]) {
 export async function findOrCreateGenres(db: DbOrTx, names: string[]) {
   const result: string[] = [];
   for (const raw of names) {
-    const name = normalizeName(raw);
+    const name = canonicalGenre(normalizeName(raw));
     if (!name) continue;
     const [found] = await db
       .select({ id: genres.id })

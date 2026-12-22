@@ -11,12 +11,13 @@ import {
   releaseAnnouncements,
   releases,
 } from "@musicdb/db";
-import { and, asc, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, lt, or, sql } from "drizzle-orm";
 import type { Context } from "hono";
 import type { AppEnv, Deps } from "../../context";
 import { offsetPage, readOffset } from "../../http/cursor";
 import { implement } from "../../http/endpoint";
 import { forbidden, notFound } from "../../http/errors";
+import { viewerDay } from "../../http/zone";
 import { runMaintenance } from "../../services/maintenance";
 import { group, hydrateReleases, iso, releaseColumns } from "../catalog/hydrate";
 import { growAlbums, growCatalog, growthStatus } from "./grow";
@@ -94,19 +95,26 @@ export async function hydrateAnnouncements(
   });
 }
 
+/**
+ * Анонси, які для відвідувача ще попереду. Реліз міг уже відкритися там, де ніч настала раніше, — у нього він
+ * лишається анонсом, доки не настане його власний день.
+ */
+const stillAhead = (today: string) =>
+  and(
+    gte(releaseAnnouncements.releaseDate, today),
+    or(
+      eq(releaseAnnouncements.status, "upcoming"),
+      and(eq(releaseAnnouncements.status, "released"), gt(releaseAnnouncements.releaseDate, today)),
+    ),
+  );
+
 /** Найближчі анонси виконавця — для його сторінки. */
-export async function upcomingForArtist(db: DbOrTx, artistId: string, userId: string | null) {
+export async function upcomingForArtist(db: DbOrTx, artistId: string, userId: string | null, today: string) {
   const rows = await db
     .select({ a: releaseAnnouncements })
     .from(announcementArtists)
     .innerJoin(releaseAnnouncements, eq(releaseAnnouncements.id, announcementArtists.announcementId))
-    .where(
-      and(
-        eq(announcementArtists.artistId, artistId),
-        eq(releaseAnnouncements.status, "upcoming"),
-        gte(releaseAnnouncements.releaseDate, isoDay(new Date())),
-      ),
-    )
+    .where(and(eq(announcementArtists.artistId, artistId), stillAhead(today)))
     .orderBy(asc(releaseAnnouncements.releaseDate))
     .limit(12);
   return hydrateAnnouncements(
@@ -153,13 +161,10 @@ async function setReminder(deps: Deps, userId: string, id: string, on: boolean) 
 }
 
 export const releasesFeedRoutes = [
-  implement(endpoints.announcements.list, async ({ deps, query, user }) => {
+  implement(endpoints.announcements.list, async ({ c, deps, query, user }) => {
     const db = deps.db;
     const offset = readOffset(query.cursor);
-    const conds = [
-      eq(releaseAnnouncements.status, "upcoming"),
-      gte(releaseAnnouncements.releaseDate, isoDay(new Date())),
-    ];
+    const conds = [stillAhead(viewerDay(c))];
     if (query.type) conds.push(eq(releaseAnnouncements.type, query.type));
     if (query.artistId) {
       conds.push(
@@ -211,13 +216,13 @@ export const releasesFeedRoutes = [
     };
   }),
 
-  implement(endpoints.announcements.get, async ({ deps, params, user }) => {
+  implement(endpoints.announcements.get, async ({ c, deps, params, user }) => {
     const db = deps.db;
     const [row] = await db.select().from(releaseAnnouncements).where(eq(releaseAnnouncements.id, params.id));
     if (!row) throw notFound("announcement");
     const [one] = await hydrateAnnouncements(db, [row], user?.id ?? null);
     const firstArtist = one!.artists[0]?.id;
-    const more = firstArtist ? await upcomingForArtist(db, firstArtist, user?.id ?? null) : [];
+    const more = firstArtist ? await upcomingForArtist(db, firstArtist, user?.id ?? null, viewerDay(c)) : [];
     return { ...one!, moreUpcoming: more.filter((m) => m.id !== row.id).slice(0, 6) };
   }),
 

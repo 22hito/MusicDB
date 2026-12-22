@@ -1,4 +1,7 @@
-/** Дати релізів: ISO (YYYY-MM-DD) як локальна дата, без зсувів часового поясу. */
+/**
+ * Дати релізів: ISO (YYYY-MM-DD) як локальна дата, без зсувів часового поясу. «Сьогодні» сюди приходить
+ * із useToday(): воно рахується в поясі відвідувача й саме оновлюється опівночі.
+ */
 
 export const DAY_MS = 86_400_000;
 
@@ -7,16 +10,9 @@ export function localDate(iso: string): Date {
   return new Date(y!, (m ?? 1) - 1, d ?? 1);
 }
 
-export function todayIso(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
 /** Скільки календарних днів до дати (0 — сьогодні, від'ємне — минула). */
-export function daysUntil(iso: string): number {
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  return Math.round((localDate(iso).getTime() - today.getTime()) / DAY_MS);
+export function daysUntil(iso: string, today: string): number {
+  return Math.round((localDate(iso).getTime() - localDate(today).getTime()) / DAY_MS);
 }
 
 export function dayParts(iso: string, locale: string) {

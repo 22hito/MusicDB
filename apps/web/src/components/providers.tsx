@@ -10,11 +10,21 @@ import { Toaster, toast } from "sonner";
 import { TrackEditorHost } from "@/components/admin/track-editor";
 import { client, realtimeUrl } from "@/lib/api";
 import { I18nProvider, useT } from "@/lib/i18n";
-import { useSettings } from "@/lib/settings";
+import { useSettings, writeCookie } from "@/lib/settings";
+import { ZoneContext } from "@/lib/use-now";
+import { DEFAULT_ZONE, deviceZone, ZONE_COOKIE } from "@/lib/zone";
 import { ReportDialog } from "./report-dialog";
 import { ConfirmHost } from "./ui/confirm";
 
-export function Providers({ locale, children }: { locale: Locale; children: ReactNode }) {
+export function Providers({
+  locale,
+  zone = DEFAULT_ZONE,
+  children,
+}: {
+  locale: Locale;
+  zone?: string;
+  children: ReactNode;
+}) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -31,27 +41,33 @@ export function Providers({ locale, children }: { locale: Locale; children: Reac
       }),
   );
   const motion = useSettings((s) => s.motion);
+  useEffect(() => {
+    // Сервер теж має знати, котрий у людини день: «сьогодні» і «завтра» він малює до гідрації.
+    if (deviceZone() !== zone) writeCookie(ZONE_COOKIE, deviceZone());
+  }, [zone]);
   return (
     <MotionConfig reducedMotion={motion === "full" ? "never" : motion === "reduced" ? "always" : "user"}>
       <QueryClientProvider client={queryClient}>
         <ApiProvider client={client}>
           <I18nProvider initialLocale={locale}>
-            <Tooltip.Provider delayDuration={400} skipDelayDuration={200}>
-              {children}
-              <RealtimeSync />
-              <ReportDialog />
-              <ConfirmLayer />
-              <TrackEditorHost />
-              <Toaster
-                position="bottom-center"
-                offset={104}
-                mobileOffset={136}
-                toastOptions={{
-                  className:
-                    "!bg-elevated !text-fg !border !border-line !rounded-xl !font-semibold !shadow-2xl !shadow-black/50 [&_[data-button]]:!bg-accent [&_[data-button]]:!text-on-accent",
-                }}
-              />
-            </Tooltip.Provider>
+            <ZoneContext.Provider value={zone}>
+              <Tooltip.Provider delayDuration={400} skipDelayDuration={200}>
+                {children}
+                <RealtimeSync />
+                <ReportDialog />
+                <ConfirmLayer />
+                <TrackEditorHost />
+                <Toaster
+                  position="bottom-center"
+                  offset={104}
+                  mobileOffset={136}
+                  toastOptions={{
+                    className:
+                      "!bg-elevated !text-fg !border !border-line !rounded-xl !font-semibold !shadow-2xl !shadow-black/50 [&_[data-button]]:!bg-accent [&_[data-button]]:!text-on-accent",
+                  }}
+                />
+              </Tooltip.Provider>
+            </ZoneContext.Provider>
           </I18nProvider>
         </ApiProvider>
       </QueryClientProvider>

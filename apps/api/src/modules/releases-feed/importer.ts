@@ -18,6 +18,7 @@ import {
   tracks,
 } from "@musicdb/db";
 import { and, eq, sql } from "drizzle-orm";
+import { isAudiobook } from "../catalog/genre-names";
 import { findOrCreateGenres, refreshCounts, uniqueArtistSlug } from "../catalog/write";
 import { type DeezerAlbum, type DeezerTrack, deezer, deezerPicture, deezerType } from "./sources";
 import { dedupeKey } from "./text";
@@ -220,7 +221,7 @@ export async function importDeezerAlbum(
   }
 
   const album = prefetched?.album ?? (await deezer.album(id));
-  if (!album?.title) return null;
+  if (!album?.title || isAudiobook((album.genres?.data ?? []).map((g) => g.name))) return null;
   const list = (prefetched?.tracks ?? (await deezer.albumTracks(id))).filter((t) => t.readable !== false);
   if (list.length === 0) return null;
 
@@ -284,7 +285,7 @@ export async function importDeezerAlbum(
 
     const genreIds = await findOrCreateGenres(
       tx,
-      (album.genres?.data ?? []).map((g) => g.name).filter((n) => n && n !== "Films/Games"),
+      (album.genres?.data ?? []).map((g) => g.name).filter(Boolean),
     );
 
     const added = await insertTracks(tx, { releaseId, releaseDate, credited, genreIds, list });

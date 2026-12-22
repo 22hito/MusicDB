@@ -74,7 +74,7 @@ function ConversationList({ activeId }: { activeId: string | undefined }) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-2 p-4">
-        <h1 className="flex-1 text-2xl font-black tracking-tight">{t("messages.title")}</h1>
+        <h1 className="serif-title flex-1 text-2xl">{t("messages.title")}</h1>
       </div>
       <div className="flex gap-2 px-4 pb-3">
         {(["inbox", "requests"] as const).map((f) => (

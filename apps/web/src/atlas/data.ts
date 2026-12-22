@@ -1542,32 +1542,6 @@ export const families: Family[] = [
   },
 ];
 
-/** Зв'язки «хто з кого виріс або на кого вплинув» між родинами — ребра графа атласу. */
-export const relations: { from: string; to: string; label: string }[] = [
-  { from: "blues", to: "jazz", label: "блюзові ноти й форма" },
-  { from: "blues", to: "rock", label: "рок-н-рол і британський блюз-бум" },
-  { from: "blues", to: "soul-funk", label: "ритм-енд-блюз" },
-  { from: "country-folk", to: "rock", label: "рокабілі, фолк-рок" },
-  { from: "jazz", to: "soul-funk", label: "гармонія, духові секції" },
-  { from: "jazz", to: "hip-hop", label: "семпли, джазовий реп" },
-  { from: "latin", to: "jazz", label: "латин-джаз, босанова" },
-  { from: "rock", to: "metal", label: "хард-рок" },
-  { from: "rock", to: "pop", label: "гурти, пісенна форма" },
-  { from: "soul-funk", to: "hip-hop", label: "брейки фанку" },
-  { from: "soul-funk", to: "electronic", label: "диско → хаус" },
-  { from: "soul-funk", to: "pop", label: "вокал і ґрув" },
-  { from: "reggae", to: "hip-hop", label: "тостинг, саунд-системи" },
-  { from: "reggae", to: "electronic", label: "даб → джангл, дабстеп" },
-  { from: "electronic", to: "pop", label: "синтезатори, EDM" },
-  { from: "hip-hop", to: "pop", label: "біти, реп" },
-  { from: "classical", to: "experimental", label: "авангард, електроакустика" },
-  { from: "experimental", to: "electronic", label: "синтезатори, стрічка" },
-  { from: "world", to: "electronic", label: "етно-електроніка" },
-  { from: "world", to: "latin", label: "африканські ритми" },
-  { from: "hip-hop", to: "world", label: "етно-реп" },
-  { from: "metal", to: "hip-hop", label: "ню-метал" },
-];
-
 export function familyBySlug(slug: string): Family | undefined {
   return families.find((f) => f.slug === slug);
 }

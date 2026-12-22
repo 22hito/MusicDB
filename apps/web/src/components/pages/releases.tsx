@@ -14,7 +14,7 @@ import { useEndpoint, useInfiniteEndpoint, useMe } from "@musicdb/sdk/react";
 import { ChevronLeft, ChevronRight, ExternalLink, Headphones } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { ReleaseCard } from "@/components/music/cards";
 import { ArtistLinks } from "@/components/music/common";
 import {
@@ -24,84 +24,76 @@ import {
   DateRow,
   RemindButton,
 } from "@/components/releases/announcement";
-import {
-  dayParts,
-  daysUntil,
-  formatLongDate,
-  localDate,
-  monthIso,
-  todayIso,
-} from "@/components/releases/dates";
+import { dayParts, daysUntil, formatLongDate, localDate, monthIso } from "@/components/releases/dates";
 import { OwlCountdown } from "@/components/releases/owl-countdown";
+import { ReleaseMoment } from "@/components/releases/release-moment";
 import { Button, Spinner } from "@/components/ui/button";
 import { Cover } from "@/components/ui/cover";
 import { Segmented } from "@/components/ui/heading";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 import { sized } from "@/lib/image";
+import { useToday } from "@/lib/use-now";
 
 // ─── Шапка розділу з вкладками ─────────────────────────────────────────────
 
-export function ReleasesHeader() {
+/** Назва розділу й три його вкладки одним рядком: вкладка і є заголовком сторінки. */
+export function ReleasesHeader({
+  sub,
+  aside,
+  heading = true,
+}: {
+  sub?: string;
+  aside?: ReactNode;
+  heading?: boolean;
+}) {
   const { t } = useI18n();
   const pathname = usePathname();
   const tabs = [
-    { href: "/releases", label: t("releases.tabNew"), active: pathname === "/releases", tone: "signal" },
+    { href: "/releases", label: t("releases.newTitle"), active: pathname === "/releases" },
     {
       href: "/releases/upcoming",
-      label: t("releases.tabUpcoming"),
+      label: t("releases.upcomingTitle"),
       active: pathname.startsWith("/releases/upcoming"),
-      tone: "moon",
     },
     {
       href: "/releases/calendar",
       label: t("releases.tabCalendar"),
       active: pathname.startsWith("/releases/calendar"),
-      tone: "moon",
     },
   ];
   return (
-    <div className="px-4 pt-3 sm:px-6">
-      <div className="flex items-center gap-3">
-        <span className="onair-dot" aria-hidden />
-        <span className="kicker text-muted">{t("releases.onAir")}</span>
-        <span className="h-px flex-1 bg-line" />
-      </div>
-      <nav className="mt-3 flex gap-1 overflow-x-auto no-scrollbar" aria-label={t("releases.title")}>
-        {tabs.map((tab) => (
-          <Link
-            key={tab.href}
-            href={tab.href}
-            aria-current={tab.active ? "page" : undefined}
-            className={cn(
-              "cond relative px-3 pb-2 text-[22px] font-medium tracking-wide uppercase transition-colors sm:text-[28px]",
-              tab.active ? "text-fg" : "text-subtle hover:text-fg-2",
-            )}
-          >
-            {tab.label}
-            <span
+    <header className="px-4 pt-4 pb-6 sm:px-6">
+      <nav
+        className="no-scrollbar -mx-4 flex items-baseline gap-6 overflow-x-auto px-4 sm:mx-0 sm:gap-8 sm:px-0"
+        aria-label={t("releases.title")}
+      >
+        {tabs.map((tab) => {
+          const Label = tab.active && heading ? "h1" : "span";
+          return (
+            <Link
+              key={tab.href}
+              href={tab.href}
+              aria-current={tab.active ? "page" : undefined}
               className={cn(
-                "absolute inset-x-3 bottom-0 h-[3px] rounded-full transition-transform duration-500 ease-[var(--ease-out-expo)]",
-                tab.tone === "signal" ? "signal-grad" : "moon-grad",
-                tab.active ? "scale-x-100" : "scale-x-0",
+                "shrink-0 rounded-md transition-colors duration-200",
+                tab.active ? "text-fg" : "text-subtle hover:text-fg-2",
               )}
-            />
-          </Link>
-        ))}
+            >
+              <Label className="serif-title text-[26px] leading-tight whitespace-nowrap sm:text-[38px]">
+                {tab.label}
+              </Label>
+            </Link>
+          );
+        })}
       </nav>
-    </div>
-  );
-}
-
-function Intro({ title, sub, aside }: { title: string; sub: string; aside?: ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-end justify-between gap-4 px-4 pt-6 pb-4 sm:px-6">
-      <div className="max-w-2xl">
-        <h1 className="serif-title text-[34px] leading-[1.05] text-balance sm:text-[48px]">{title}</h1>
-        <p className="mt-2 text-[15px] text-muted">{sub}</p>
-      </div>
-      {aside}
-    </div>
+      {sub || aside ? (
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+          {sub ? <p className="max-w-2xl text-[15px] text-pretty text-muted">{sub}</p> : null}
+          {aside}
+        </div>
+      ) : null}
+    </header>
   );
 }
 
@@ -124,7 +116,7 @@ function LoadMore({ onMore, loading }: { onMore: () => void; loading: boolean })
 function Empty({ text }: { text: string }) {
   return (
     <div className="mx-4 my-10 flex flex-col items-center gap-4 rounded-2xl border border-dashed border-line px-6 py-12 text-center sm:mx-6">
-      <OwlCountdown date={todayIso()} precision="month" className="w-36 opacity-80" />
+      <OwlCountdown date="2026-01-01" precision="month" className="w-36 opacity-80" />
       <p className="max-w-md text-muted">{text}</p>
     </div>
   );
@@ -134,35 +126,47 @@ function Empty({ text }: { text: string }) {
 
 const TYPES: (ReleaseType | "all")[] = ["all", "album", "ep", "single"];
 
-export function NewReleasesView() {
+/** Аркуш відривного календаря: перша клітинка дня, далі в тому ж ряду йдуть його релізи. */
+function DayLeaf({ iso, today }: { iso: string; today: string }) {
   const { t, locale } = useI18n();
+  const p = dayParts(iso, locale);
+  const d = daysUntil(iso, today);
+  const fresh = d === 0;
+  return (
+    <div className="p-2.5 sm:p-3">
+      <div
+        className={cn(
+          "flex aspect-square flex-col justify-between rounded-md p-3 sm:p-4",
+          fresh ? "accent-grad" : "bg-surface-2",
+        )}
+      >
+        <span className={cn("text-[13px] font-semibold", fresh ? "opacity-80" : "text-muted")}>
+          {new Intl.DateTimeFormat(locale, { weekday: "long" }).format(localDate(iso))}
+        </span>
+        <span className="cond text-[64px] leading-[0.85] font-semibold tracking-tight sm:text-[72px]">
+          {p.day}
+        </span>
+        <span className={cn("text-[13px] font-semibold", fresh ? "opacity-80" : "text-muted")}>
+          {fresh ? t("releases.today") : d === -1 ? t("releases.yesterday") : p.monthLong}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+export function NewReleasesView() {
+  const { t } = useI18n();
+  const today = useToday();
   const [type, setType] = useState<ReleaseType | "all">("all");
   const [days, setDays] = useState<"7" | "30" | "90">("30");
   const list = useInfiniteEndpoint(endpoints.releases.newReleases, {
     query: { limit: 36, days: Number(days), ...(type === "all" ? {} : { type }) },
   });
   const items = useMemo(() => list.data?.pages.flatMap((p) => p.items as Release[]) ?? [], [list.data]);
-  const groups = useMemo(() => {
-    const map = new Map<string, Release[]>();
-    for (const r of items) {
-      const key = r.releaseDate ?? "";
-      map.set(key, [...(map.get(key) ?? []), r]);
-    }
-    return [...map.entries()];
-  }, [items]);
-
-  const dayTitle = (iso: string) => {
-    const d = daysUntil(iso);
-    if (d === 0) return t("releases.today");
-    if (d === -1) return t("releases.yesterday");
-    return t("releases.daysAgo", { count: -d });
-  };
 
   return (
     <div>
-      <ReleasesHeader />
-      <Intro
-        title={t("releases.newTitle")}
+      <ReleasesHeader
         sub={t("releases.newSub")}
         aside={
           <div className="flex flex-wrap gap-2">
@@ -186,39 +190,34 @@ export function NewReleasesView() {
           </div>
         }
       />
-      {list.isLoading ? (
-        <div className="flex h-40 items-center justify-center">
-          <Spinner />
-        </div>
-      ) : null}
+      {list.isLoading ? <CardGridSkeleton /> : null}
       {!list.isLoading && items.length === 0 ? <Empty text={t("releases.emptyNew")} /> : null}
-      <div className="space-y-8 px-4 sm:px-6">
-        {groups.map(([day, rels]) => {
-          const p = day ? dayParts(day, locale) : null;
-          return (
-            <section key={day} className="grid gap-3 md:grid-cols-[120px_1fr] md:gap-6">
-              <header className="md:sticky md:top-20 md:self-start">
-                <div className="flex items-baseline gap-2 md:flex-col md:gap-0">
-                  <span className="cond text-[40px] leading-none font-semibold md:text-[64px]">{p?.day}</span>
-                  <span className="kicker text-muted">
-                    {p?.month} · {p?.weekday}
-                  </span>
-                </div>
-                <div className="mt-1 text-[12.5px] text-subtle">{day ? dayTitle(day) : ""}</div>
-                <div className="rule-grow mt-3 hidden h-[3px] w-16 rounded-full signal-grad md:block" />
-              </header>
-              <div className="-mx-2.5 grid grid-cols-2 sm:-mx-3 sm:grid-cols-3 lg:grid-cols-5 2xl:grid-cols-7">
-                {rels.map((r) => (
-                  <ReleaseCard key={r.id} release={r} />
-                ))}
-              </div>
-            </section>
-          );
-        })}
+      <div className="-mx-2.5 grid grid-cols-2 gap-y-3 px-4 sm:-mx-3 sm:grid-cols-3 sm:px-6 lg:grid-cols-5 2xl:grid-cols-7">
+        {items.map((r, i) => (
+          <Fragment key={r.id}>
+            {r.releaseDate && r.releaseDate !== items[i - 1]?.releaseDate ? (
+              <DayLeaf iso={r.releaseDate} today={today} />
+            ) : null}
+            <ReleaseCard release={r} dated={false} />
+          </Fragment>
+        ))}
       </div>
       {list.hasNextPage ? (
         <LoadMore onMore={() => void list.fetchNextPage()} loading={list.isFetchingNextPage} />
       ) : null}
+    </div>
+  );
+}
+
+function CardGridSkeleton() {
+  return (
+    <div className="grid grid-cols-2 gap-5 px-4 sm:grid-cols-3 sm:px-6 lg:grid-cols-5" aria-hidden>
+      {Array.from({ length: 10 }, (_, i) => (
+        <div key={i}>
+          <div className="skeleton aspect-square rounded-md" />
+          <div className="skeleton mt-3 h-4 w-3/4 rounded" />
+        </div>
+      ))}
     </div>
   );
 }
@@ -246,14 +245,10 @@ export function UpcomingView() {
 
   return (
     <div>
-      <ReleasesHeader />
-      <div className="grid gap-6 px-4 pt-6 pb-2 sm:px-6 lg:grid-cols-[1fr_minmax(280px,380px)]">
-        <div>
-          <h1 className="serif-title text-[34px] leading-[1.05] text-balance sm:text-[48px]">
-            {t("releases.upcomingTitle")}
-          </h1>
-          <p className="mt-2 max-w-xl text-[15px] text-muted">{t("releases.upcomingSub")}</p>
-          <div className="mt-4 flex flex-wrap gap-2">
+      <ReleasesHeader
+        sub={t("releases.upcomingSub")}
+        aside={
+          <div className="flex flex-wrap gap-2">
             {me ? (
               <Segmented
                 value={scope}
@@ -274,24 +269,34 @@ export function UpcomingView() {
               }))}
             />
           </div>
-        </div>
-        {next ? (
+        }
+      />
+      {next ? (
+        <div className="px-4 pb-2 sm:px-6">
           <Link
             href={announcementHref(next)}
-            className="group relative flex items-center gap-4 overflow-hidden rounded-2xl border border-moon/25 bg-[color-mix(in_srgb,var(--color-moon-deep)_22%,var(--n-surface-1))] p-4"
+            className="group grid items-center gap-5 rounded-3xl bg-[color-mix(in_srgb,var(--color-moon-deep)_30%,var(--n-surface-1))] p-4 sm:grid-cols-[auto_1fr_auto] sm:gap-7 sm:p-6"
           >
-            <OwlCountdown date={next.releaseDate} className="w-32 shrink-0 sm:w-36" />
-            <div className="min-w-0">
-              <div className="kicker text-[11px] text-moon">{t("releases.nextUp")}</div>
-              <div className="serif-title mt-1 line-clamp-2 text-[20px] leading-tight">{next.title}</div>
-              <div className="truncate text-[13px] text-muted">{next.artistCredit}</div>
-              <div className="cond mt-1 text-[13px] text-fg-2">
-                {formatLongDate(next.releaseDate, locale)}
-              </div>
+            <div className="[container-type:inline-size] w-32 sm:w-40">
+              <AnnouncementCover a={next} size={320} rounded="lg" className="w-full" />
             </div>
+            <div className="min-w-0">
+              <p className="text-[14px] font-semibold text-moon">{t("releases.nextUp")}</p>
+              <h2 className="serif-title mt-1 line-clamp-2 text-[26px] leading-tight sm:text-[34px]">
+                {next.title}
+              </h2>
+              <p className="truncate text-[15px] text-muted">{next.artistCredit}</p>
+              <ReleaseMoment a={next} className="mt-3" />
+            </div>
+            <OwlCountdown
+              date={next.releaseDate}
+              released={next.status === "released"}
+              className="w-52 justify-self-center sm:w-60"
+            />
           </Link>
-        ) : null}
-      </div>
+          <p className="mt-3 max-w-prose text-[13px] text-muted">{t("releases.midnightNote")}</p>
+        </div>
+      ) : null}
 
       {list.isLoading ? (
         <div className="flex h-40 items-center justify-center">
@@ -313,13 +318,11 @@ export function UpcomingView() {
       <div className="space-y-10 px-2 pt-4 sm:px-4">
         {months.map(([month, anns]) => (
           <section key={month}>
-            <header className="sticky top-14 z-10 flex items-center gap-4 bg-bg/80 px-2 py-2 backdrop-blur sm:px-4">
-              <h2 className="serif-title text-[26px] capitalize sm:text-[32px]">
+            <header className="sticky top-14 z-10 flex items-baseline gap-3 bg-bg/90 px-2 py-2 backdrop-blur sm:px-4">
+              <h2 className="serif-title text-[24px] capitalize sm:text-[28px]">
                 {new Intl.DateTimeFormat(locale, { month: "long" }).format(localDate(`${month}-01`))}
               </h2>
-              <span className="cond text-[22px] text-subtle sm:text-[28px]">{month.slice(0, 4)}</span>
-              <span className="rule-grow h-px flex-1 moon-grad" />
-              <span className="kicker text-subtle">{anns.length}</span>
+              <span className="serif-title text-[24px] text-subtle sm:text-[28px]">{month.slice(0, 4)}</span>
             </header>
             <div>
               {anns.map((a, i) => (
@@ -349,8 +352,8 @@ export function CalendarView() {
   const { t, locale } = useI18n();
   const router = useRouter();
   const search = useSearchParams();
-  const month = /^\d{4}-\d{2}$/.test(search.get("m") ?? "") ? search.get("m")! : todayIso().slice(0, 7);
-  const today = todayIso();
+  const today = useToday();
+  const month = /^\d{4}-\d{2}$/.test(search.get("m") ?? "") ? search.get("m")! : today.slice(0, 7);
   const [selected, setSelected] = useState<string | null>(null);
   const { data, isLoading } = useEndpoint(endpoints.releases.calendar, { query: { month } });
 
@@ -375,8 +378,7 @@ export function CalendarView() {
 
   return (
     <div>
-      <ReleasesHeader />
-      <Intro title={t("releases.calendarTitle")} sub={t("releases.calendarSub")} />
+      <ReleasesHeader sub={t("releases.calendarSub")} />
       <div className="grid gap-6 px-4 sm:px-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <section className="grain relative overflow-hidden rounded-2xl border border-line bg-[radial-gradient(120%_80%_at_80%_-10%,color-mix(in_srgb,var(--color-moon-deep)_45%,transparent),transparent_60%),var(--n-surface-1)] p-3 sm:p-5">
           <div className="flex items-center justify-between gap-3 pb-3">
@@ -403,7 +405,7 @@ export function CalendarView() {
           </div>
           <div className="grid grid-cols-7 gap-1 sm:gap-2">
             {weekdays.map((w) => (
-              <div key={w} className="kicker pb-1 text-center text-[10.5px] text-subtle">
+              <div key={w} className="kicker pb-1 text-center text-subtle">
                 {w}
               </div>
             ))}
@@ -467,9 +469,6 @@ export function CalendarView() {
                         className="size-14 shrink-0"
                       />
                       <div className="min-w-0">
-                        <div className="kicker text-[10.5px] text-accent">
-                          {t("releases.out")} · {t(`release.${r.type}`)}
-                        </div>
                         <div className="truncate font-semibold group-hover:text-accent">{r.title}</div>
                         <div className="truncate text-[13px] text-muted">
                           {r.artists.map((x) => x.name).join(", ")}
@@ -485,7 +484,7 @@ export function CalendarView() {
           )}
           {data?.monthOnly.length ? (
             <div className="mt-6">
-              <div className="kicker pb-2 text-[11px] text-moon">{t("releases.monthOnly")}</div>
+              <div className="kicker pb-2 text-moon">{t("releases.monthOnly")}</div>
               {data.monthOnly.map((a) => (
                 <DateRow key={a.id} a={a} compact />
               ))}
@@ -582,7 +581,7 @@ function CalendarCell({
 // ─── Сторінка анонсу ───────────────────────────────────────────────────────
 
 export function AnnouncementView({ id }: { id: string }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const { data, isLoading, error } = useEndpoint(endpoints.announcements.get, { params: { id } });
   if (isLoading)
     return (
@@ -596,8 +595,8 @@ export function AnnouncementView({ id }: { id: string }) {
   const backdrop = sized(a.coverUrl ?? a.artistImage, 600);
   return (
     <div>
-      <ReleasesHeader />
-      <section className="relative mx-4 mt-4 overflow-hidden rounded-3xl border border-line sm:mx-6">
+      <ReleasesHeader heading={false} />
+      <section className="relative mx-4 overflow-hidden rounded-3xl border border-line sm:mx-6">
         {backdrop ? (
           <div className="duotone absolute inset-0" data-tone="moon" aria-hidden>
             <img src={backdrop} alt="" className="size-full scale-110 object-cover blur-[2px]" />
@@ -625,12 +624,7 @@ export function AnnouncementView({ id }: { id: string }) {
             <div className="mt-2 text-[17px] font-semibold">
               {a.artists.length ? <ArtistLinks artists={a.artists} /> : a.artistCredit}
             </div>
-            <div className="cond mt-1 text-[18px] text-fg-2">
-              {formatLongDate(a.releaseDate, locale, a.datePrecision)}
-              {a.datePrecision !== "day" ? (
-                <span className="ml-2 text-[13px] text-subtle">{t("releases.monthOnly")}</span>
-              ) : null}
-            </div>
+            <ReleaseMoment a={a} explain className="mt-3 text-[15px]" />
             <div className="mt-6 flex flex-wrap items-center gap-5">
               <OwlCountdown
                 date={a.releaseDate}
@@ -679,10 +673,7 @@ export function AnnouncementView({ id }: { id: string }) {
 
       {a.moreUpcoming.length ? (
         <section className="px-4 pt-10 sm:px-6">
-          <div className="mb-3 flex items-center gap-4">
-            <h2 className="serif-title text-[24px]">{t("releases.moreFromArtist")}</h2>
-            <span className="rule-grow h-px flex-1 moon-grad" />
-          </div>
+          <h2 className="serif-title mb-3 text-[24px]">{t("releases.moreFromArtist")}</h2>
           <div className="-mx-2.5 grid grid-cols-2 sm:-mx-3 sm:grid-cols-3 lg:grid-cols-5">
             {a.moreUpcoming.map((m) => (
               <AnnouncementCard key={m.id} a={m} />

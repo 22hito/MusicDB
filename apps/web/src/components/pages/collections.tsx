@@ -12,6 +12,7 @@ import { ActionBar, Dot, HeaderArt, PageHeader } from "@/components/music/page-h
 import { TrackList } from "@/components/music/track-list";
 import { Button, IconButton } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/cover";
+import { GenreName } from "@/lib/genre-name";
 import { useT } from "@/lib/i18n";
 import { playerStore } from "@/player/store";
 
@@ -171,7 +172,7 @@ export function GenreView({
                   href={`/genre/${g.slug}`}
                   className="rounded-full bg-surface-2 px-4 py-2 text-sm font-semibold hover:bg-surface-3"
                 >
-                  {g.name}
+                  <GenreName name={g.name} />
                 </Link>
               ))}
             </div>

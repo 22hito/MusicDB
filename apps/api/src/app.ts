@@ -66,7 +66,7 @@ export function createApp(deps: Deps, opts: AppOptions = {}) {
       origin: (origin) => (env.webOrigins.includes(origin) ? origin : null),
       credentials: true,
       allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-      allowHeaders: ["content-type", "authorization", "x-request-id"],
+      allowHeaders: ["content-type", "authorization", "x-request-id", "x-timezone"],
       exposeHeaders: ["x-request-id", "set-auth-token"],
       maxAge: 86400,
     }),

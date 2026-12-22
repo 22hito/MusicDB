@@ -78,9 +78,7 @@ export function VideoFullscreenOverlay({
       >
         <div className="flex items-start gap-4">
           <div className="min-w-0 flex-1">
-            <div className="text-[11px] font-bold tracking-[0.18em] text-white/60 uppercase">
-              {t("player.nowPlaying")}
-            </div>
+            <div className="text-[13px] font-semibold text-white/60">{t("player.nowPlaying")}</div>
             <div className="mt-1 truncate font-serif text-2xl font-semibold">{track.title}</div>
           </div>
           <button

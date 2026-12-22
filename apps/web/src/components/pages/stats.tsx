@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Avatar, Cover } from "@/components/ui/cover";
 import { CountUp, PageTitle, Segmented } from "@/components/ui/heading";
 import { cn } from "@/lib/cn";
+import { GenreName } from "@/lib/genre-name";
 import { useI18n } from "@/lib/i18n";
 import { playerStore } from "@/player/store";
 
@@ -196,7 +197,7 @@ export function StatsView() {
                         fontSize: `${12 + (plays / stats.topGenres[0]!.plays) * 5}px`,
                       }}
                     >
-                      {genre.name} <span className="text-xs text-subtle">{plays}</span>
+                      <GenreName name={genre.name} /> <span className="text-xs text-subtle">{plays}</span>
                     </Link>
                   ))}
                 </div>

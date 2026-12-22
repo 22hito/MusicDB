@@ -11,7 +11,7 @@ import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 import { sized } from "@/lib/image";
 import { useAuthGate } from "@/lib/use-auth-gate";
-import { dayParts, daysUntil } from "./dates";
+import { dayParts } from "./dates";
 import { useCountdownLabel } from "./owl-countdown";
 
 export const announcementHref = (a: Pick<Announcement, "id" | "release">) =>
@@ -45,13 +45,17 @@ export function AnnouncementCover({
       {photo ? (
         <img src={photo} alt="" className="absolute inset-0 size-full object-cover" loading="lazy" />
       ) : null}
-      <div className="absolute inset-0 z-[2] flex flex-col justify-end p-[9%]">
-        <span className="kicker text-[10px] text-white/80">{a.artistCredit}</span>
-        <span className="serif-title line-clamp-3 text-[clamp(13px,4.5cqw,22px)] leading-tight text-white">
-          {a.title}
-        </span>
-      </div>
-      {!photo ? <Disc3 className="absolute top-[12%] right-[12%] z-[2] size-6 text-white/50" /> : null}
+      {size > 150 ? (
+        <div className="absolute inset-0 z-[2] flex flex-col justify-end p-[9%]">
+          <span className="kicker text-white/80">{a.artistCredit}</span>
+          <span className="serif-title line-clamp-3 text-[clamp(13px,4.5cqw,22px)] leading-tight text-white">
+            {a.title}
+          </span>
+        </div>
+      ) : null}
+      {!photo ? (
+        <Disc3 className="absolute top-[12%] right-[12%] z-[2] size-6 text-white/50" aria-hidden />
+      ) : null}
     </div>
   );
 }
@@ -114,7 +118,6 @@ export function DateRow({ a, index, compact }: { a: Announcement; index?: number
   const { t, locale } = useI18n();
   const label = useCountdownLabel();
   const p = dayParts(a.releaseDate, locale);
-  const days = daysUntil(a.releaseDate);
   const exact = a.datePrecision === "day";
   return (
     <Link
@@ -132,14 +135,14 @@ export function DateRow({ a, index, compact }: { a: Announcement; index?: number
             <span className={cn("text-[38px] font-semibold tracking-tight", !compact && "sm:text-[52px]")}>
               {p.day}
             </span>
-            <span className="kicker mt-1 text-[11px] text-muted">
-              {p.month} · {p.weekday}
+            <span className="kicker mt-1 text-muted">
+              {p.month}, {p.weekday}
             </span>
           </>
         ) : (
           <>
             <span className="text-[26px] font-semibold capitalize">{p.month}</span>
-            <span className="kicker mt-1 text-[11px] text-muted">{p.year}</span>
+            <span className="kicker mt-1 text-muted">{p.year}</span>
           </>
         )}
       </div>
@@ -148,10 +151,9 @@ export function DateRow({ a, index, compact }: { a: Announcement; index?: number
       </div>
       <div className="min-w-0">
         <div className="flex items-center gap-2">
-          <span className="kicker text-[10.5px] text-moon">{t(`release.${a.type}`)}</span>
-          <span className="kicker text-[10.5px] text-subtle">·</span>
-          <span className="kicker text-[10.5px] text-subtle">
-            {exact ? label(a.releaseDate, "day", days) : t("releases.monthOnlyShort")}
+          <span className="kicker text-moon">{t(`release.${a.type}`)}</span>
+          <span className="kicker text-subtle">
+            {exact ? label(a.releaseDate) : t("releases.monthOnlyShort")}
           </span>
         </div>
         <div className={cn("truncate text-[15px] font-semibold", !compact && "sm:text-[17px]")}>
@@ -194,10 +196,10 @@ export function AnnouncementCard({ a }: { a: Announcement }) {
           {exact ? (
             <>
               <span className="text-[20px] font-semibold text-moon">{p.day}</span>
-              <span className="kicker text-[10px] text-muted">{p.month}</span>
+              <span className="kicker text-muted">{p.month}</span>
             </>
           ) : (
-            <span className="kicker text-[11px] text-moon">{p.monthLong}</span>
+            <span className="kicker text-moon">{p.monthLong}</span>
           )}
         </div>
       </div>
@@ -206,8 +208,7 @@ export function AnnouncementCard({ a }: { a: Announcement }) {
           {a.title}
         </div>
         <div className="truncate text-[12.5px] text-muted">
-          {a.artistCredit} ·{" "}
-          {exact ? label(a.releaseDate, "day", daysUntil(a.releaseDate)) : t("releases.soon")}
+          {a.artistCredit}, {exact ? label(a.releaseDate) : t("releases.soon")}
         </div>
       </div>
     </Link>

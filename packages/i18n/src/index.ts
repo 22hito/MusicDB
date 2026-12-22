@@ -95,4 +95,5 @@ export function formatCompact(n: number, locale: Locale): string {
   }).format(n);
 }
 
+export { genreName } from "./genres";
 export { en, type Messages, uk };

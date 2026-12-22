@@ -94,7 +94,7 @@ export function Sequencer({ className }: { className?: string }) {
       style={{ "--h": fam?.hue ?? 285, "--step": `${step}s`, "--bar": `${step * 16}s` } as CSSProperties}
       aria-hidden
     >
-      <div className="mb-3 flex items-baseline justify-between font-mono text-[11px] text-subtle">
+      <div className="mb-3 flex items-baseline justify-between text-[11px] text-subtle">
         <span>
           <span className="text-[var(--c)]">●</span> {t(p.name)}
         </span>
@@ -103,7 +103,7 @@ export function Sequencer({ className }: { className?: string }) {
       <div key={i} className="seq relative grid grid-cols-[3.2rem_1fr] gap-x-2 gap-y-1.5">
         {p.rows.map((row, r) => (
           <div key={LABELS[r]} className="contents">
-            <div className="self-center font-mono text-[10px] text-subtle">{t(LABELS[r]!)}</div>
+            <div className="self-center text-[10px] text-subtle">{t(LABELS[r]!)}</div>
             <div className="grid grid-cols-16 gap-1">
               {Array.from(row).map((c, s) => (
                 <span

@@ -16,6 +16,7 @@ import { Avatar } from "@/components/ui/cover";
 import { DropdownMenu } from "@/components/ui/menu";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { GenreName } from "@/lib/genre-name";
 import { useI18n } from "@/lib/i18n";
 import { useAuthGate } from "@/lib/use-auth-gate";
 import { usePlayer } from "@/player/store";
@@ -149,7 +150,7 @@ export function TrackView({ id, initial }: { id: string; initial: TrackDetail })
                     href={`/genre/${g.slug}`}
                     className="rounded-full bg-surface-2 px-3 py-1.5 text-[13px] font-semibold hover:bg-surface-3"
                   >
-                    {g.name}
+                    <GenreName name={g.name} />
                   </Link>
                 ))}
               </div>

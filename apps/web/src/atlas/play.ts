@@ -13,7 +13,7 @@ const norm = (s: string) =>
     .trim();
 
 /** Шукає приклад у каталозі N'Owl: спершу точний збіг назви й виконавця, потім найближчий. */
-export async function findExample(ex: Example): Promise<Track | null> {
+export async function findExample(ex: Pick<Example, "artist" | "title">): Promise<Track | null> {
   const page = await api.tracks.browse({ query: { q: `${ex.artist} ${ex.title}`, limit: 10 } });
   const title = norm(ex.title);
   const artist = norm(ex.artist);

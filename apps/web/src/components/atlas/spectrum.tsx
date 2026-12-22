@@ -8,7 +8,7 @@ import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n";
 
 /**
- * «Пульт» атласу: 14 смуг-індикаторів, по одній на родину. Кожна б'є у типовому темпі свого жанру
+ * Темп жанрів: 14 смуг, по одній на родину; висота — швидкість. Кожна б'є у типовому темпі свого жанру
  * (реггі — 76 ударів за хвилину, метал — 168), експериментальна — без метра, хаотично.
  * Наведення: смуга розширюється, а біля курсора спливає фото родини.
  */
@@ -44,7 +44,8 @@ export function Spectrum({ compact = false }: { compact?: boolean }) {
     >
       <div className={cn("flex items-end gap-1.5 sm:gap-2", compact ? "h-28" : "h-48 sm:h-64")}>
         {families.map((f, i) => {
-          const rest = f.bpm ? 0.42 + Math.min(1, (f.bpm[1] - f.bpm[0]) / 200) * 0.4 : 0.5;
+          // Висота — темп: 60 ударів — третина висоти, 180 — повна.
+          const rest = f.pulse ? Math.min(0.96, 0.32 + ((f.pulse - 60) / 120) * 0.66) : 0.5;
           const active = hover === f.slug;
           return (
             <Link
@@ -76,11 +77,12 @@ export function Spectrum({ compact = false }: { compact?: boolean }) {
               {!compact ? (
                 <span
                   className={cn(
-                    "mt-2 block truncate text-center font-mono text-[10px] tracking-wider uppercase transition-colors sm:text-[11px]",
-                    active ? "text-fg" : "text-subtle",
+                    "mt-2 block text-center transition-colors",
+                    active ? "text-fg" : "text-muted",
                   )}
                 >
-                  {f.pulse || "∞"}
+                  <span className="cond block text-[14px] sm:text-[18px]">{f.pulse || "—"}</span>
+                  <span className="hidden truncate text-[12.5px] sm:block">{f.name}</span>
                 </span>
               ) : null}
             </Link>
@@ -110,8 +112,8 @@ export function Spectrum({ compact = false }: { compact?: boolean }) {
               />
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-3 pt-8 pb-2">
                 <div className="serif-title text-lg text-white">{hovered.name}</div>
-                <div className="text-[11px] text-white/70">
-                  {hovered.born} · {hovered.origin}
+                <div className="text-[12.5px] text-white/75">
+                  {hovered.origin}, {hovered.born}
                 </div>
               </div>
             </div>

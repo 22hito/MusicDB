@@ -48,12 +48,13 @@ import {
 } from "./sources";
 import {
   addDays,
+  dayIn,
   dedupeKey,
-  isoDay,
   normalizeName,
   parsePartialDate,
   primaryArtist,
   type ReleaseTypeValue,
+  SOURCE_ZONE,
 } from "./text";
 
 export type SyncOptions = {
@@ -677,7 +678,7 @@ export async function runReleaseSync(deps: Deps, opts: SyncOptions) {
   const ctx: Ctx = {
     deps,
     db,
-    today: opts.today ?? isoDay(new Date()),
+    today: opts.today ?? dayIn(SOURCE_ZONE),
     deadline: Date.now() + (opts.budgetMs ?? 50_000),
     stats,
     items: [],

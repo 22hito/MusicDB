@@ -19,10 +19,7 @@ export function AtlasTeaser() {
           <Owl level={level} size={120} />
         </Link>
         <div className="min-w-0">
-          <div className="font-mono text-[11px] tracking-[0.18em] text-subtle uppercase">
-            {t("atlas.kicker")}
-          </div>
-          <h2 className="serif-title mt-1 text-[28px] leading-tight sm:text-[36px]">{t("atlas.title")}</h2>
+          <h2 className="serif-title text-[28px] leading-tight sm:text-[36px]">{t("atlas.title")}</h2>
           <p className="mt-1.5 max-w-xl text-[14.5px] text-muted">
             {t("atlas.teaserText", { families: families.length })}
           </p>

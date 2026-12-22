@@ -1,11 +1,14 @@
 import { createClient } from "@musicdb/sdk";
+import { deviceZone } from "./zone";
 
 /** Клієнт для браузера: той самий origin (/v1 проксіюється на API), cookie-сесія. */
 export const client = createClient({
   baseUrl: typeof window === "undefined" ? (process.env.API_INTERNAL_URL ?? "http://localhost:8787") : "",
   credentials: "same-origin",
   headers: (): Record<string, string> =>
-    typeof document !== "undefined" ? { "accept-language": document.documentElement.lang || "uk" } : {},
+    typeof document !== "undefined"
+      ? { "accept-language": document.documentElement.lang || "uk", "x-timezone": deviceZone() }
+      : {},
 });
 
 export const api = client.api;

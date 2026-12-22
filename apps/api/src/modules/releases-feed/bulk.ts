@@ -155,11 +155,7 @@ export async function importBundles(
     const artistId = (a: RawArtist) => people.ids.get(String(a.id))!;
 
     const genreNames = [
-      ...new Set(
-        fresh
-          .flatMap((b) => (b.album.genres?.data ?? []).map((g) => g.name))
-          .filter((n) => n && n !== "Films/Games"),
-      ),
+      ...new Set(fresh.flatMap((b) => (b.album.genres?.data ?? []).map((g) => g.name)).filter(Boolean)),
     ];
     for (const name of genreNames)
       if (!genreCache.has(name)) {

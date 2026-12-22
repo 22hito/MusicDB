@@ -16,6 +16,7 @@ import { Button, IconButton } from "@/components/ui/button";
 import { PageTitle } from "@/components/ui/heading";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { GenreName } from "@/lib/genre-name";
 import { useT } from "@/lib/i18n";
 import { playerStore } from "@/player/store";
 
@@ -202,7 +203,7 @@ function TimeMachine() {
                 <span className="relative flex items-center justify-between gap-3 text-sm">
                   <span className="truncate font-medium">
                     <span className="mr-2 text-subtle tabular-nums">{i + 1}</span>
-                    {g.name}
+                    <GenreName name={g.name} />
                   </span>
                   <span className="text-muted tabular-nums">{g.tracks}</span>
                 </span>
@@ -259,7 +260,7 @@ function Dial({
   }, [decade.decade]);
   return (
     <div className="mx-4 rounded-2xl border border-line bg-[linear-gradient(180deg,var(--n-surface-2),var(--n-surface-1))] px-3 pt-4 pb-3 sm:mx-6 sm:px-5">
-      <div className="mb-2 flex items-center justify-between text-[11px] font-bold tracking-[0.08em] text-muted uppercase">
+      <div className="mb-2 flex items-center justify-between text-[13px] font-semibold text-muted">
         <span>{t("timeMachine.scale")}</span>
         <button
           type="button"

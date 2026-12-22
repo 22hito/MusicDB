@@ -18,11 +18,12 @@ import {
   trackGenres,
   tracks,
 } from "@musicdb/db";
-import { and, desc, eq, gte, inArray, isNotNull, type SQL, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNotNull, lte, type SQL, sql } from "drizzle-orm";
 import type { Context } from "hono";
 import type { AppEnv, Deps, SessionUser } from "../../context";
 import { implement } from "../../http/endpoint";
 import { memo } from "../../http/memo";
+import { viewerDay } from "../../http/zone";
 import {
   artistColumns,
   hydratePlaylists,
@@ -529,7 +530,7 @@ export const discoverRoutes = [
           and(
             isNotNull(releases.releaseDate),
             sql`${releases.trackCount} > 0`,
-            sql`${releases.releaseDate} <= current_date`,
+            lte(releases.releaseDate, viewerDay(c)),
           ),
         )
         .orderBy(desc(releases.releaseDate))

@@ -2,6 +2,7 @@
 import { motion } from "motion/react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
+import { useI18n } from "@/lib/i18n";
 
 /** Текст заголовка (двоскладові заголовки v1 — «Колесо» + «фортуни» — тепер звичайним рядком, без ефектів). */
 export function HlText({ text, accent }: { text: string; accent?: string }) {
@@ -30,9 +31,7 @@ export function PageTitle({
         <h1 className="serif-title text-[32px] leading-[1.1] sm:text-[40px]">
           <HlText text={pre} accent={accent} />
         </h1>
-        {/* Підпис «Нічного ефіру» під кожною назвою розділу. */}
-        <span className="rule-grow mt-3 block h-[3px] w-16 rounded-full signal-grad" aria-hidden />
-        {sub ? <p className="mt-2 max-w-2xl text-[15px] text-muted">{sub}</p> : null}
+        {sub ? <p className="mt-1.5 max-w-2xl text-[15px] text-pretty text-muted">{sub}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </header>
@@ -91,6 +90,7 @@ export function Segmented<T extends string>({
 
 /** Число, що «набігає» від нуля (статистика, лічильники). Поважає «зменшені анімації». */
 export function CountUp({ value, duration = 900 }: { value: number; duration?: number }) {
+  const { locale } = useI18n();
   const [shown, setShown] = useState(0);
   const from = useRef(0);
   useEffect(() => {
@@ -115,5 +115,5 @@ export function CountUp({ value, duration = 900 }: { value: number; duration?: n
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [value, duration]);
-  return <>{shown.toLocaleString("uk-UA")}</>;
+  return <>{shown.toLocaleString(locale)}</>;
 }

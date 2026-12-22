@@ -312,9 +312,7 @@ export function FullPlayer() {
               {t("player.collapse")}
             </button>
             <div className="min-w-0 flex-1 md:w-72 md:flex-none">
-              <div className="text-[10.5px] font-bold tracking-[0.18em] text-subtle uppercase">
-                {t("player.playingFrom")}
-              </div>
+              <div className="text-[13px] font-semibold text-subtle">{t("player.playingFrom")}</div>
               <div className="truncate text-[13px] font-semibold">{context?.name ?? t("player.queue")}</div>
             </div>
             <div className="hidden flex-1 justify-center md:flex">{switcher}</div>

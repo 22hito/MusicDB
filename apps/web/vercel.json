@@ -23,7 +23,7 @@
     },
     {
       "path": "/v1/cron/release-sync/artists",
-      "schedule": "17 21 * * *"
+      "schedule": "17 23 * * *"
     }
   ]
 }

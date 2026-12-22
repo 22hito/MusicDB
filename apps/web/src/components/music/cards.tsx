@@ -9,6 +9,7 @@ import { ContextMenu } from "@/components/ui/menu";
 import { Vinyl } from "@/components/ui/vinyl";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { GenreName } from "@/lib/genre-name";
 import { useT } from "@/lib/i18n";
 import { usePlayer } from "@/player/store";
 import { PlayContextButton, SectionHeader, useIsContextActive } from "./common";
@@ -123,7 +124,8 @@ function useIsAnyPlaying() {
   return usePlayer((s) => s.status === "playing");
 }
 
-export function ReleaseCard({ release }: { release: Release }) {
+/** `dated` — чи показувати рік: у «Нових релізах» дату вже видно на аркуші дня. */
+export function ReleaseCard({ release, dated = true }: { release: Release; dated?: boolean }) {
   const t = useT();
   const context = { type: "album" as const, id: release.id, name: release.title };
   const active = useIsContextActive(context);
@@ -145,10 +147,11 @@ export function ReleaseCard({ release }: { release: Release }) {
       title={release.title}
       subtitle={
         <>
-          {year ? `${year} · ` : ""}
-          {release.type === "album"
-            ? release.artists.map((a) => a.name).join(", ")
-            : t(`release.${release.type}`)}
+          <span className="block truncate">{release.artists.map((a) => a.name).join(", ")}</span>
+          <span className="block text-subtle">
+            {t(`release.${release.type}`)}
+            {dated && year ? `, ${year}` : ""}
+          </span>
         </>
       }
       play={
@@ -218,7 +221,7 @@ export function ArtistCard({ artist }: { artist: Artist }) {
         />
       }
       title={artist.name}
-      subtitle={t("library.artist")}
+      subtitle={artist.trackCount ? t("release.songs", { count: artist.trackCount }) : t("library.artist")}
       play={
         <PlayContextButton
           size="md"
@@ -288,7 +291,7 @@ export function GenreCard({
       style={{ background: `linear-gradient(135deg, ${a}, ${b})` }}
     >
       <span className="relative z-10 text-xl font-extrabold tracking-tight text-white first-letter:uppercase">
-        {genre.name}
+        <GenreName name={genre.name} />
       </span>
       <span className="absolute -right-4 -bottom-6 size-24 rotate-[25deg] rounded-md bg-white/15 shadow-xl" />
     </Link>

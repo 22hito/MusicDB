@@ -7,6 +7,7 @@ import { invalidate, useApi, useEndpoint, useMe } from "@musicdb/sdk/react";
 import { accentNames, palette } from "@musicdb/tokens";
 import { useQueryClient } from "@tanstack/react-query";
 import { Camera, Check, Laptop, LogOut, Smartphone } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -21,6 +22,8 @@ import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 import { type ThemeSetting, useSettings } from "@/lib/settings";
 import { uploadFile } from "@/lib/upload";
+import { useNow } from "@/lib/use-now";
+import { deviceZone, zoneLabel } from "@/lib/zone";
 import { playerStore, usePlayer } from "@/player/store";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -34,8 +37,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-6">
-      <div>
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+      <div className="min-w-0 flex-1 basis-56">
         <div className="text-[15px] font-medium">{label}</div>
         {hint ? <div className="text-sm text-muted">{hint}</div> : null}
       </div>
@@ -80,8 +83,11 @@ export function SettingsView() {
   const api = useApi();
   const qc = useQueryClient();
   const router = useRouter();
-  const me = useMe().data;
+  const account = useMe();
+  const me = account.data;
+  const guest = !account.isLoading && !me;
   const settings = useSettings();
+  const now = useNow(600_000);
   const autoplay = usePlayer((s) => s.autoplay);
   const normalize = usePlayer((s) => s.normalize);
   const sessions = useEndpoint(endpoints.me.sessions, undefined, { enabled: !!me });
@@ -99,8 +105,6 @@ export function SettingsView() {
     setUsername(me.username ?? "");
     setBio(me.bio ?? "");
   }, [me]);
-
-  if (!me) return null;
 
   const saveProfile = async () => {
     setSaving(true);
@@ -130,7 +134,7 @@ export function SettingsView() {
 
   const setLocale = async (l: Locale) => {
     settings.setLocale(l);
-    await api.me.update({ body: { locale: l } }).catch(() => {});
+    if (me) await api.me.update({ body: { locale: l } }).catch(() => {});
     router.refresh();
   };
 
@@ -138,66 +142,79 @@ export function SettingsView() {
     <div className="mx-auto max-w-3xl space-y-8 px-4 pt-4 pb-10 sm:px-6">
       <h1 className="serif-title text-3xl">{t("settings.title")}</h1>
 
-      <Section title={t("nav.profile")}>
-        <div className="flex items-center gap-5">
-          <button
-            type="button"
-            onClick={() => fileRef.current?.click()}
-            className="group relative rounded-full"
-            aria-label={t("settings.avatar")}
-          >
-            <Avatar src={me.image} name={me.name} size={96} />
-            <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 opacity-0 transition-opacity group-hover:opacity-100">
-              <Camera className="size-6 text-white" />
-            </span>
-            {uploading ? <span className="absolute inset-0 animate-pulse rounded-full bg-black/40" /> : null}
-          </button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/png,image/jpeg,image/webp,image/gif"
-            hidden
-            onChange={(e) => e.target.files?.[0] && changeAvatar(e.target.files[0])}
-          />
-          <div className="text-sm text-muted">{me.email}</div>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className="block">
-            <span className="mb-1.5 block text-xs font-bold text-muted">{t("auth.name")}</span>
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              maxLength={60}
-              className="h-11 w-full rounded-md bg-surface-2 px-3 outline-none focus:ring-2 focus:ring-accent"
-            />
-          </label>
-          <label className="block">
-            <span className="mb-1.5 block text-xs font-bold text-muted">{t("settings.username")}</span>
-            <input
-              value={username}
-              onChange={(e) => setUsername(e.target.value.replace(/[^a-zA-Z0-9_.]/g, ""))}
-              maxLength={30}
-              placeholder="nowl.fan"
-              className="h-11 w-full rounded-md bg-surface-2 px-3 outline-none focus:ring-2 focus:ring-accent"
-            />
-          </label>
-        </div>
-        <label className="block">
-          <span className="mb-1.5 block text-xs font-bold text-muted">{t("settings.bio")}</span>
-          <textarea
-            value={bio}
-            onChange={(e) => setBio(e.target.value)}
-            maxLength={300}
-            rows={3}
-            className="w-full resize-none rounded-md bg-surface-2 p-3 text-sm outline-none focus:ring-2 focus:ring-accent"
-          />
-        </label>
-        <Button onClick={saveProfile} loading={saving}>
-          {t("common.save")}
-        </Button>
-      </Section>
+      {me ? (
+        <>
+          <Section title={t("nav.profile")}>
+            <div className="flex items-center gap-5">
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                className="group relative rounded-full"
+                aria-label={t("settings.avatar")}
+              >
+                <Avatar src={me.image} name={me.name} size={96} />
+                <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 opacity-0 transition-opacity group-hover:opacity-100">
+                  <Camera className="size-6 text-white" />
+                </span>
+                {uploading ? (
+                  <span className="absolute inset-0 animate-pulse rounded-full bg-black/40" />
+                ) : null}
+              </button>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                hidden
+                onChange={(e) => e.target.files?.[0] && changeAvatar(e.target.files[0])}
+              />
+              <div className="text-sm text-muted">{me.email}</div>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-bold text-muted">{t("auth.name")}</span>
+                <input
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  maxLength={60}
+                  className="h-11 w-full rounded-md bg-surface-2 px-3 outline-none focus:ring-2 focus:ring-accent"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-bold text-muted">{t("settings.username")}</span>
+                <input
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value.replace(/[^a-zA-Z0-9_.]/g, ""))}
+                  maxLength={30}
+                  placeholder="nowl.fan"
+                  className="h-11 w-full rounded-md bg-surface-2 px-3 outline-none focus:ring-2 focus:ring-accent"
+                />
+              </label>
+            </div>
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-bold text-muted">{t("settings.bio")}</span>
+              <textarea
+                value={bio}
+                onChange={(e) => setBio(e.target.value)}
+                maxLength={300}
+                rows={3}
+                className="w-full resize-none rounded-md bg-surface-2 p-3 text-sm outline-none focus:ring-2 focus:ring-accent"
+              />
+            </label>
+            <Button onClick={saveProfile} loading={saving}>
+              {t("common.save")}
+            </Button>
+          </Section>
 
-      <CosmeticsSection />
+          <CosmeticsSection />
+        </>
+      ) : guest ? (
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-surface-1 p-5">
+          <p className="max-w-md text-[15px] text-muted">{t("settings.guest")}</p>
+          <Button asChild>
+            <Link href="/login?next=/settings">{t("common.signIn")}</Link>
+          </Button>
+        </div>
+      ) : null}
 
       <Section title={t("settings.appearance")}>
         <Row label={t("settings.theme")}>
@@ -250,6 +267,9 @@ export function SettingsView() {
             }))}
           />
         </Row>
+        <Row label={t("settings.timezone")} hint={t("settings.timezoneHint")}>
+          <span className="text-[15px] text-fg-2">{now === null ? "" : zoneLabel(deviceZone(), locale)}</span>
+        </Row>
         <Row label={t("settings.language")}>
           <div className="flex rounded-full bg-surface-2 p-1">
             {(["uk", "en"] as Locale[]).map((l) => (
@@ -277,7 +297,7 @@ export function SettingsView() {
             label={t("settings.autoplay")}
           />
         </Row>
-        <Row label={t("settings.normalize")} hint="EBU R128 · −14 LUFS">
+        <Row label={t("settings.normalize")} hint={t("settings.normalizeHint")}>
           <Toggle
             checked={normalize}
             onChange={(v) => playerStore.getState().setNormalize(v)}
@@ -286,77 +306,81 @@ export function SettingsView() {
         </Row>
       </Section>
 
-      <Section title={t("settings.privacy")}>
-        <Row label={t("settings.privateProfile")} hint={t("profile.privateProfile")}>
-          <Toggle
-            checked={me.isPrivate}
-            onChange={async (v) => {
-              await api.me.update({ body: { isPrivate: v } });
-              await invalidate(qc, endpoints.me.get);
-            }}
-            label={t("settings.privateProfile")}
-          />
-        </Row>
-      </Section>
+      {me ? (
+        <>
+          <Section title={t("settings.privacy")}>
+            <Row label={t("settings.privateProfile")} hint={t("profile.privateProfile")}>
+              <Toggle
+                checked={me.isPrivate}
+                onChange={async (v) => {
+                  await api.me.update({ body: { isPrivate: v } });
+                  await invalidate(qc, endpoints.me.get);
+                }}
+                label={t("settings.privateProfile")}
+              />
+            </Row>
+          </Section>
 
-      <Section title={t("settings.devices")}>
-        <ul className="space-y-2">
-          {sessions.data?.items.map((s) => {
-            const mobile = /android|iphone|ipad|expo/i.test(s.userAgent ?? "");
-            return (
-              <li key={s.id} className="flex items-center gap-4 rounded-lg bg-surface-2 p-4">
-                {mobile ? (
-                  <Smartphone className="size-6 text-muted" />
-                ) : (
-                  <Laptop className="size-6 text-muted" />
-                )}
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-semibold">{describeAgent(s.userAgent)}</div>
-                  <div className="text-xs text-muted">
-                    {s.current ? (
-                      <span className="font-bold text-accent">{t("settings.currentDevice")} · </span>
+          <Section title={t("settings.devices")}>
+            <ul className="space-y-2">
+              {sessions.data?.items.map((s) => {
+                const mobile = /android|iphone|ipad|expo/i.test(s.userAgent ?? "");
+                return (
+                  <li key={s.id} className="flex items-center gap-4 rounded-lg bg-surface-2 p-4">
+                    {mobile ? (
+                      <Smartphone className="size-6 text-muted" />
+                    ) : (
+                      <Laptop className="size-6 text-muted" />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-semibold">{describeAgent(s.userAgent)}</div>
+                      <div className="text-xs text-muted">
+                        {s.current ? (
+                          <span className="font-bold text-accent">{t("settings.currentDevice")} · </span>
+                        ) : null}
+                        {formatRelative(s.lastActiveAt, t, locale)}
+                      </div>
+                    </div>
+                    {!s.current ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={async () => {
+                          await api.me.revokeSession({ params: { id: s.id } });
+                          await sessions.refetch();
+                        }}
+                      >
+                        <LogOut className="size-4" /> {t("settings.signOutDevice")}
+                      </Button>
                     ) : null}
-                    {formatRelative(s.lastActiveAt, t, locale)}
-                  </div>
-                </div>
-                {!s.current ? (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={async () => {
-                      await api.me.revokeSession({ params: { id: s.id } });
-                      await sessions.refetch();
-                    }}
-                  >
-                    <LogOut className="size-4" /> {t("settings.signOutDevice")}
-                  </Button>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
-      </Section>
+                  </li>
+                );
+              })}
+            </ul>
+          </Section>
 
-      <Section title={t("settings.account")}>
-        <div className="flex flex-wrap gap-3">
-          <Button
-            variant="outline"
-            onClick={async () => {
-              if (!(await confirm({ title: t("confirm.signOut"), confirmLabel: t("common.signOut") })))
-                return;
-              await authClient.signOut();
-              qc.clear();
-              router.push("/");
-              router.refresh();
-            }}
-          >
-            {t("common.signOut")}
-          </Button>
-          <Button variant="danger" onClick={() => setDeleting(true)}>
-            {t("settings.deleteAccount")}
-          </Button>
-        </div>
-      </Section>
+          <Section title={t("settings.account")}>
+            <div className="flex flex-wrap gap-3">
+              <Button
+                variant="outline"
+                onClick={async () => {
+                  if (!(await confirm({ title: t("confirm.signOut"), confirmLabel: t("common.signOut") })))
+                    return;
+                  await authClient.signOut();
+                  qc.clear();
+                  router.push("/");
+                  router.refresh();
+                }}
+              >
+                {t("common.signOut")}
+              </Button>
+              <Button variant="danger" onClick={() => setDeleting(true)}>
+                {t("settings.deleteAccount")}
+              </Button>
+            </div>
+          </Section>
+        </>
+      ) : null}
 
       <DeleteAccountDialog open={deleting} onOpenChange={setDeleting} />
     </div>

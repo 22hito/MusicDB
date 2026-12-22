@@ -664,9 +664,7 @@ function Champion({
               )}
             </div>
           </div>
-          <span className="mt-5 text-xs font-bold tracking-[0.12em] text-accent uppercase">
-            {t("battle.champion")}
-          </span>
+          <span className="mt-5 text-[13px] font-semibold text-accent">{t("battle.champion")}</span>
           <h2 className="serif-title mt-1 text-3xl sm:text-4xl">{champion.title}</h2>
           <p className="mt-1 text-muted">{champion.artists.map((a) => a.name).join(", ")}</p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
@@ -727,9 +725,7 @@ function Champion({
                       m.size === 2 ? "bg-accent" : "bg-line-strong",
                     )}
                   />
-                  <span className="text-[11px] font-bold tracking-wide text-accent uppercase">
-                    {roundTitle(m.size)}
-                  </span>
+                  <span className="text-[13px] font-semibold text-accent">{roundTitle(m.size)}</span>
                   <div className="mt-1 flex items-center gap-3">
                     <Thumb src={thumbOf(m.loser)} />
                     <div className="min-w-0">

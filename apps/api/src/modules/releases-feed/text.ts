@@ -25,6 +25,16 @@ export function primaryArtist(credit: string): string {
 /** ISO-дата (YYYY-MM-DD) у часовому поясі UTC. */
 export const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 
+/** День у часовому поясі. Deezer відкриває релізи опівночі тієї країни, звідки його питають: наш сервер — у Франкфурті. */
+export const SOURCE_ZONE = "Europe/Berlin";
+export const dayIn = (zone: string, d = new Date()) =>
+  new Intl.DateTimeFormat("en-CA", {
+    timeZone: zone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(d);
+
 export function addDays(day: string, n: number): string {
   const d = new Date(`${day}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);

@@ -10,6 +10,7 @@ import { PlayCommonButton, tasteTier } from "@/components/music/play-common";
 import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/cover";
 import { PageTitle, Segmented } from "@/components/ui/heading";
+import { GenreName } from "@/lib/genre-name";
 import { useT } from "@/lib/i18n";
 
 type Filter = "all" | "friends" | "others";
@@ -73,7 +74,7 @@ export function TasteView() {
                     href={`/genre/${g.slug}`}
                     className="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent transition-colors hover:bg-accent hover:text-on-accent"
                   >
-                    {g.name}
+                    <GenreName name={g.name} />
                   </Link>
                 ))}
               </div>

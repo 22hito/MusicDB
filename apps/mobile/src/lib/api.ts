@@ -7,7 +7,8 @@ export const client = createClient({
   baseUrl: API_URL,
   headers: async () => {
     const cookie = await sessionCookie();
-    return { "accept-language": getLocale(), ...(cookie ? { cookie } : {}) };
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return { "accept-language": getLocale(), "x-timezone": zone, ...(cookie ? { cookie } : {}) };
   },
 });
 

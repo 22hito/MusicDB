@@ -3,6 +3,7 @@ import { createTranslator, detectLocale, type Locale } from "@musicdb/i18n";
 import { createClient } from "@musicdb/sdk";
 import { cookies, headers } from "next/headers";
 import { cache } from "react";
+import { DEFAULT_ZONE, ZONE_COOKIE } from "./zone";
 
 export const getLocale = cache(async (): Promise<Locale> => {
   const jar = await cookies();
@@ -10,6 +11,9 @@ export const getLocale = cache(async (): Promise<Locale> => {
   if (fromCookie === "uk" || fromCookie === "en") return fromCookie;
   return detectLocale((await headers()).get("accept-language"));
 });
+
+/** Часовий пояс відвідувача з cookie (його записує браузер під час першого візиту). */
+export const getZone = cache(async () => (await cookies()).get(ZONE_COOKIE)?.value ?? DEFAULT_ZONE);
 
 export const getT = cache(async () => createTranslator(await getLocale()));
 

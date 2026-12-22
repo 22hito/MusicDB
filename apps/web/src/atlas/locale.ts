@@ -5,16 +5,18 @@ import {
   type Family,
   families as familiesUk,
   levelInfo as levelInfoUk,
-  relations as relationsUk,
 } from "./data";
-import { familiesEn, latinNames, levelInfoEn, photoAltEn, relationsEn } from "./data.en";
+import { familiesEn, latinNames, levelInfoEn, photoAltEn } from "./data.en";
+import { type LineageLink, lineage } from "./lineage";
 import { type PhotoId, photos as photosUk } from "./photos";
 
 type Photo = (typeof photosUk)[PhotoId];
+/** Зв'язок мовою сайту. */
+export type AtlasLink = Omit<LineageLink, "took" | "proof"> & { took: string; proof: string };
 export type Atlas = {
   families: Family[];
   allSubgenres: typeof allSubgenresUk;
-  relations: typeof relationsUk;
+  relations: AtlasLink[];
   levelInfo: typeof levelInfoUk;
   photos: Record<PhotoId, Omit<Photo, "alt"> & { alt: string }>;
   familyBySlug: (slug: string) => Family | undefined;
@@ -41,6 +43,9 @@ function translate(f: Family): Family {
   };
 }
 
+const linksIn = (locale: Locale): AtlasLink[] =>
+  lineage.map((l) => ({ ...l, took: l.took[locale], proof: l.proof[locale] }));
+
 const bySlug = (families: Family[]) => {
   const map = new Map(families.map((f) => [f.slug, f]));
   return (slug: string) => map.get(slug);
@@ -49,7 +54,7 @@ const bySlug = (families: Family[]) => {
 const uk: Atlas = {
   families: familiesUk,
   allSubgenres: allSubgenresUk,
-  relations: relationsUk,
+  relations: linksIn("uk"),
   levelInfo: levelInfoUk,
   photos: photosUk,
   familyBySlug: bySlug(familiesUk),
@@ -65,7 +70,7 @@ const en: Atlas = (() => {
       const family = familyBySlug(s.family.slug)!;
       return { ...s, ...family.subgenres.find((x) => x.slug === s.slug)!, family };
     }),
-    relations: relationsUk.map((r) => ({ ...r, label: relationsEn[`${r.from}>${r.to}`] ?? r.label })),
+    relations: linksIn("en"),
     levelInfo: levelInfoEn,
     photos: Object.fromEntries(
       Object.entries(photosUk).map(([id, p]) => [id, { ...p, alt: photoAltEn[id as PhotoId] }]),

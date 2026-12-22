@@ -52,6 +52,7 @@
   --animate-fade-in: fade-in 220ms var(--ease-standard) both;
   --animate-rise: rise 420ms var(--ease-out-expo) both;
   --animate-page: page-in 360ms var(--ease-out-expo) both;
+  --animate-dock-in: dock-in 320ms var(--ease-out-expo) both;
   --animate-pop: pop 320ms var(--ease-spring) both;
   --animate-shimmer: shimmer 1.6s linear infinite;
 }
@@ -310,6 +311,12 @@
     font-family: var(--font-serif);
     font-weight: 600;
     letter-spacing: -0.01em;
+    /* У Playfair цифри за замовчуванням «старовинні», різної висоти: «1900» і «100» виглядали як помилка. */
+    font-variant-numeric: lining-nums;
+  }
+  /* Те саме для місць у чартах, років і рахунків, набраних серифом поза заголовками. */
+  .font-serif {
+    font-feature-settings: "lnum";
   }
   /* Колишнє «виділене слово» — тепер без ефектів, як решта заголовка. */
   .hl {
@@ -356,7 +363,7 @@
     font-family: var(--font-serif);
     font-weight: 700;
     color: var(--n-accent);
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: lining-nums tabular-nums;
   }
 
   /* Сяйво за кольорами обкладинки: два шари радіальних градієнтів, що плавно перетікають при зміні треку.
@@ -576,19 +583,23 @@
 /* ══ «Нічний ефір» ═══════════════════════════════════════════════════════════
  * Мова N'Owl: нічне радіо, яке веде сова. Час має колір — минуле тепле (бурштин, очі сови),
  * теперішнє гаряче (сигнал: малиновий → помаранчевий, як світло сцени крізь дим), майбутнє місячне
- * (анонси). Афішна типографіка: серифні заголовки + вузький гротеск для дат, відліків і кікерів.
+ * (анонси). Афішна типографіка: серифні заголовки + вузький гротеск лише для дат і відліків.
  */
+@keyframes dock-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
 @layer components {
   .cond {
     font-family: var(--font-cond);
     font-feature-settings: "tnum";
   }
+  /* Дрібний підпис біля даних: тип релізу, статус, місяць. Звичайним рядком, не капітелями. */
   .kicker {
-    font-family: var(--font-cond);
-    font-size: 12px;
-    font-weight: 500;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
+    font-size: 12.5px;
+    font-weight: 600;
   }
   .signal-grad {
     background: linear-gradient(100deg, var(--color-signal), var(--color-signal-2) 55%, var(--n-accent));
@@ -732,24 +743,6 @@
     }
     50% {
       transform: scaleY(0.86);
-    }
-  }
-
-  /* Лінія під заголовком секції розтягується, коли секція входить в екран. */
-  .rule-grow {
-    transform-origin: left center;
-  }
-  @supports (animation-timeline: view()) {
-    :root:not([data-motion="reduced"]) .rule-grow {
-      animation: rule-grow linear both;
-      animation-timeline: view();
-      animation-range: entry 10% cover 30%;
-    }
-  }
-  @keyframes rule-grow {
-    from {
-      transform: scaleX(0.05);
-      opacity: 0.2;
     }
   }
 

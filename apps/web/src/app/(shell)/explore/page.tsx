@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ExploreView } from "@/components/pages/discover";
+import { ExploreView } from "@/components/pages/explore";
 import { getT } from "@/lib/server";
 
 export async function generateMetadata(): Promise<Metadata> {

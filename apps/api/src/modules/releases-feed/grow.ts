@@ -7,6 +7,8 @@ import { artists, catalogGrowth, catalogSyncRuns, releaseArtists, releases, trac
 import { and, asc, desc, eq, gt, inArray, sql } from "drizzle-orm";
 import type { Deps } from "../../context";
 import { clearMemo } from "../../http/memo";
+import { mergeGenreAliases } from "../catalog/genre-merge";
+import { isAudiobook } from "../catalog/genre-names";
 import { rowsOf } from "../catalog/hydrate";
 import { refreshCounts } from "../catalog/write";
 import { type AlbumBundle, importBundles } from "./bulk";
@@ -117,9 +119,14 @@ async function visit(row: QueueRow, have: Set<string>): Promise<Visit> {
     row.passes === 0 ? deezer.related(row.deezerId) : Promise.resolve([]),
   ]);
   const picks = pickAlbums(list?.data ?? [], have, ALBUMS_PER_PASS + 1);
+  let skipped = 0;
   const bundles = await Promise.all(
     picks.slice(0, ALBUMS_PER_PASS).map(async (a): Promise<AlbumBundle | null> => {
       const [album, all] = await Promise.all([deezer.album(a.id), deezer.albumTracks(a.id)]);
+      if (isAudiobook((album?.genres?.data ?? []).map((g) => g.name))) {
+        skipped++;
+        return null;
+      }
       const playable = all.filter((t) => t.readable !== false && t.duration >= 30 && t.artist);
       if (!album?.title || !album.artist || playable.length === 0) return null;
       if (playable.length > MAX_TRACKS_PER_ALBUM) return null;
@@ -131,7 +138,7 @@ async function visit(row: QueueRow, have: Set<string>): Promise<Visit> {
     related,
     bundles: bundles.filter((b): b is AlbumBundle => !!b),
     // Deezer не відповів — повернемося до виконавця наступним колом.
-    more: !list || picks.length > ALBUMS_PER_PASS || bundles.some((b) => !b),
+    more: !list || picks.length > ALBUMS_PER_PASS || bundles.filter((b) => !b).length > skipped,
   };
 }
 
@@ -207,6 +214,7 @@ export async function growCatalog(deps: Deps, opts: { target: number; budgetMs?:
   if (running) return status("busy");
   const [run] = await db.insert(catalogSyncRuns).values({ trigger: "growth" }).returning();
 
+  await mergeGenreAliases(db);
   const added = { tracks: 0, releases: 0, artists: 0 };
   const genreCache = new Map<string, string>();
   const usedGenres = new Set<string>();

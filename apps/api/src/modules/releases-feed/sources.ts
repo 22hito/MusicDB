@@ -28,7 +28,8 @@ export async function getJson<T>(url: string): Promise<T | null> {
     await pace(url);
     const res = await fetch(url, {
       signal: AbortSignal.timeout(TIMEOUT_MS),
-      headers: { accept: "application/json", "user-agent": USER_AGENT },
+      // Без мови Deezer називає жанри мовою країни, де стоїть сервер.
+      headers: { accept: "application/json", "accept-language": "en", "user-agent": USER_AGENT },
     });
     if (!res.ok) return null;
     const data = (await res.json()) as T & { error?: unknown };

@@ -166,9 +166,7 @@ export function Sidebar() {
       >
         <div className={cn("flex items-center gap-2 px-5 pb-1", collapsed && "justify-center px-0")}>
           {!collapsed ? (
-            <span className="flex-1 text-[11px] font-bold tracking-[0.12em] text-subtle uppercase">
-              {t("library.title")}
-            </span>
+            <span className="flex-1 text-[13px] font-semibold text-subtle">{t("library.title")}</span>
           ) : null}
           <IconButton
             label={t("nav.createPlaylist")}

@@ -9,7 +9,7 @@ import { usePlayer } from "@/player/store";
 /**
  * Шапка сторінки-контексту (альбом, плейлист, трек, жанр) у дусі «вкладки платівки»: обкладинка
  * (для альбомів і треків — з платівкою, що виглядає з конверта й обертається, коли цей контекст грає),
- * тип дрібними капітелями з акцентною рискою, звичайний серифний заголовок і метадані.
+ * тип, серифний заголовок і метадані.
  * Тло — м'яке сяйво кольору обкладинки в кутку, а не суцільний градієнт на всю ширину.
  */
 export function PageHeader({
@@ -78,13 +78,10 @@ export function PageHeader({
           )}
         </div>
         <div className="flex min-w-0 flex-col items-center text-center sm:items-start sm:text-left">
-          <span className="flex items-center gap-2 text-[11px] font-bold tracking-[0.18em] text-accent uppercase">
-            <span className="h-px w-5 bg-accent" aria-hidden />
-            {kind}
-          </span>
+          <span className="text-[14px] font-semibold text-accent">{kind}</span>
           <h1
             className={cn(
-              "serif-title mt-2.5 text-balance text-fg",
+              "serif-title mt-1.5 text-balance text-fg",
               long
                 ? "text-[26px] sm:text-[32px] xl:text-[36px]"
                 : "text-[32px] sm:text-[40px] xl:text-[48px]",

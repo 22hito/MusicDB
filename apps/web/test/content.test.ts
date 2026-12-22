@@ -1,8 +1,10 @@
 /** Дані, які легко розсинхронізувати руками: переклад атласу й аранжування лабораторії. */
 import { EAR_AXES, PRESETS } from "@musicdb/groove";
 import { describe, expect, it } from "vitest";
-import { families, relations } from "@/atlas/data";
-import { familiesEn, relationsEn } from "@/atlas/data.en";
+import { allSubgenres, families } from "@/atlas/data";
+import { familiesEn } from "@/atlas/data.en";
+import { ERAS, eraOf } from "@/atlas/eras";
+import { lineage } from "@/atlas/lineage";
 import { atlasFor } from "@/atlas/locale";
 import { ARRANGEMENTS, parseBar, parseChord, voicing } from "@/lab/arrange";
 import { LOUDNESS } from "@/lab/loudness";
@@ -21,7 +23,6 @@ describe("атлас двома мовами", () => {
       expect(en.examples).toHaveLength(f.examples.length);
       expect(en.instruments).toHaveLength(f.instruments.length);
     }
-    for (const r of relations) expect(relationsEn[`${r.from}>${r.to}`], `${r.from}>${r.to}`).toBeTruthy();
   });
 
   it("в англійській версії немає кирилиці, разом із прикладами", () => {
@@ -34,6 +35,32 @@ describe("атлас двома мовами", () => {
       allSubgenres.map((s) => [s.name, s.era, s.origin, s.text, s.family.name]),
     ]);
     expect(text.match(CYRILLIC)).toBeNull();
+  });
+});
+
+describe("зв'язки й хронологія", () => {
+  it("кожен зв'язок веде між справжніми родинами, має джерело й старшу пісню-попередника", () => {
+    const known = new Set(families.map((f) => f.slug));
+    const seen = new Set<string>();
+    for (const l of lineage) {
+      const key = `${l.from}>${l.to}`;
+      expect(known.has(l.from) && known.has(l.to) && l.from !== l.to, key).toBe(true);
+      expect(seen.has(key), key).toBe(false);
+      seen.add(key);
+      expect(l.source).toMatch(/^https:\/\//);
+      if (l.before) expect(l.before.year, key).toBeLessThan(l.after.year);
+    }
+    // Жодна родина не лишилася без зв'язків: інакше на карті для неї порожньо.
+    for (const slug of known)
+      expect(
+        lineage.some((l) => l.from === slug || l.to === slug),
+        slug,
+      ).toBe(true);
+  });
+
+  it("кожен піджанр потрапляє в одну з діб", () => {
+    const starts = new Set(ERAS.map((e) => e.start));
+    for (const s of allSubgenres) expect(starts.has(eraOf(s.year)), s.slug).toBe(true);
   });
 });
 

@@ -9,6 +9,7 @@ import {
   releaseSaves,
   releases,
   releaseTracks,
+  slugify,
   trackArtists,
   trackGenres,
   tracks,
@@ -23,6 +24,7 @@ import {
   gte,
   inArray,
   isNotNull,
+  lte,
   ne,
   notInArray,
   or,
@@ -35,8 +37,11 @@ import { offsetPage, readOffset } from "../../http/cursor";
 import { implement } from "../../http/endpoint";
 import { ApiError, notFound } from "../../http/errors";
 import { clientIp, hit } from "../../http/rate-limit";
+import { viewerDay } from "../../http/zone";
 import { upcomingForArtist } from "../releases-feed/routes";
+import { addDays } from "../releases-feed/text";
 import { loadTrackDetail } from "./detail";
+import { AUDIOBOOKS, GENRE_ALIASES } from "./genre-names";
 import {
   artistColumns,
   hydrateReleases,
@@ -47,6 +52,13 @@ import {
   selectTracks,
   toArtist,
 } from "./hydrate";
+
+/** Реліз, у якому немає жодного треку-аудіокниги. */
+const notAudiobook = sql`not exists (
+  select 1 from ${releaseTracks} rt
+  join ${trackGenres} tg on tg.track_id = rt.track_id
+  join ${genres} g on g.id = tg.genre_id
+  where rt.release_id = ${releases.id} and g.name = ${AUDIOBOOKS})`;
 
 const byIdOrSlug = (idCol: AnyPgColumn, slugCol: AnyPgColumn, value: string) =>
   or(eq(idCol, value), eq(slugCol, value));
@@ -359,7 +371,7 @@ export const catalogRoutes = [
     return { items: page.items.map(toArtist), nextCursor: page.nextCursor };
   }),
 
-  implement(endpoints.artists.get, async ({ deps, params, user }) => {
+  implement(endpoints.artists.get, async ({ c, deps, params, user }) => {
     const [artist] = await deps.db
       .select({
         ...artistColumns,
@@ -475,7 +487,7 @@ export const catalogRoutes = [
       releases: releaseList,
       appearsOn,
       related: related.map(toArtist),
-      upcoming: await upcomingForArtist(db, id, user?.id ?? null),
+      upcoming: await upcomingForArtist(db, id, user?.id ?? null, viewerDay(c)),
       monthlyListeners: listeners[0]?.n ?? 0,
       viewer: user ? { following: following.length > 0 } : null,
     };
@@ -558,7 +570,8 @@ export const catalogRoutes = [
     };
   }),
 
-  implement(endpoints.releases.newReleases, async ({ deps, query }) => {
+  implement(endpoints.releases.newReleases, async ({ c, deps, query }) => {
+    const today = viewerDay(c);
     const offset = readOffset(query.cursor);
     const rows = await deps.db
       .select(releaseColumns)
@@ -567,9 +580,10 @@ export const catalogRoutes = [
         and(
           isNotNull(releases.releaseDate),
           sql`${releases.trackCount} > 0`,
-          sql`${releases.releaseDate} <= current_date`,
+          notAudiobook,
+          lte(releases.releaseDate, today),
           query.type ? eq(releases.type, query.type) : undefined,
-          query.days ? sql`${releases.releaseDate} >= current_date - ${query.days}::int` : undefined,
+          query.days ? gte(releases.releaseDate, addDays(today, -query.days)) : undefined,
         ),
       )
       .orderBy(desc(releases.releaseDate), asc(releases.id))
@@ -592,10 +606,16 @@ export const catalogRoutes = [
 
   implement(endpoints.genres.get, async ({ deps, params }) => {
     const db = deps.db;
-    const [genre] = await db
-      .select({ id: genres.id, name: genres.name, slug: genres.slug, trackCount: genres.trackCount })
-      .from(genres)
-      .where(byIdOrSlug(genres.id, genres.slug, params.id));
+    const find = async (id: string) =>
+      (
+        await db
+          .select({ id: genres.id, name: genres.name, slug: genres.slug, trackCount: genres.trackCount })
+          .from(genres)
+          .where(byIdOrSlug(genres.id, genres.slug, id))
+      )[0];
+    // Старі адреси («/genre/klassik») ведуть до жанру під його нинішньою назвою.
+    const renamed = Object.entries(GENRE_ALIASES).find(([old]) => slugify(old) === params.id)?.[1];
+    const genre = (await find(params.id)) ?? (renamed ? await find(slugify(renamed)) : undefined);
     if (!genre) throw notFound("genre");
     const genreTracks = db
       .select({ id: trackGenres.trackId })

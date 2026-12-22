@@ -99,8 +99,7 @@ export function ArtistView({ id, initial }: { id: string; initial: ArtistDetail 
           ) : null}
           <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/75 via-black/10 to-transparent sm:bg-gradient-to-r sm:from-black/50 sm:via-transparent" />
           <div className="max-w-2xl p-6 sm:p-8">
-            <span className="flex items-center gap-2 text-[11px] font-bold tracking-[0.18em] text-accent uppercase">
-              <span className="h-px w-5 bg-accent" aria-hidden />
+            <span className="flex items-center gap-2 text-[14px] font-semibold text-accent">
               {isGroup ? t("artist.group") : t("artist.person")}
               {data.verified ? (
                 <BadgeCheck className="size-4 fill-info text-white" aria-label={t("artist.verified")} />
@@ -318,7 +317,7 @@ function ArtistUpcoming({ items }: { items: Announcement[] }) {
           />
         </div>
         <div className="min-w-0">
-          <div className="kicker text-[11px] text-moon">
+          <div className="kicker text-moon">
             {t(`release.${first.type}`)} · {formatLongDate(first.releaseDate, locale, first.datePrecision)}
           </div>
           <div className="serif-title mt-1 text-[24px] leading-tight group-hover:text-moon sm:text-[30px]">

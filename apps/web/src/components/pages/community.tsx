@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { Owl } from "@/components/atlas/owl";
 import { TrackList } from "@/components/music/track-list";
 import { useReportDialog } from "@/components/report-dialog";
 import { Button, IconButton } from "@/components/ui/button";
@@ -24,14 +25,15 @@ export function CommunityView() {
   const { t } = useI18n();
   const me = useMe().data;
   const [tab, setTab] = useState<Tab>("threads");
-  const [creating, setCreating] = useState(false);
+  /** Відкритий діалог нової гілки й тема, з якої почати. */
+  const [creating, setCreating] = useState<string | null>(null);
   const gate = useAuthGate();
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-4 pt-4 pb-10 sm:px-6">
+    <div className="space-y-6 px-4 pt-4 pb-10 sm:px-6">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="serif-title text-3xl">{t("community.title")}</h1>
+        <h1 className="serif-title text-[32px] leading-tight sm:text-[40px]">{t("community.title")}</h1>
         {tab === "threads" ? (
-          <Button variant="accent" size="sm" onClick={gate(() => setCreating(true))}>
+          <Button variant="accent" size="sm" onClick={gate(() => setCreating(""))}>
             <Plus className="size-4" /> {t("community.newThread")}
           </Button>
         ) : null}
@@ -57,22 +59,47 @@ export function CommunityView() {
           </button>
         ))}
       </div>
-      {tab === "threads" ? <ThreadList /> : tab === "tracks" ? <CommunityTracks /> : <SimilarPeople />}
-      <NewThreadDialog open={creating} onOpenChange={setCreating} />
+      {tab === "threads" ? (
+        <ThreadList onStart={(title) => gate(() => setCreating(title))()} />
+      ) : tab === "tracks" ? (
+        <CommunityTracks />
+      ) : (
+        <SimilarPeople />
+      )}
+      <NewThreadDialog
+        key={creating}
+        open={creating !== null}
+        initialTitle={creating ?? ""}
+        onOpenChange={(o) => !o && setCreating(null)}
+      />
     </div>
   );
 }
 
-function ThreadList() {
+function ThreadList({ onStart }: { onStart: (title: string) => void }) {
   const { t, locale } = useI18n();
   const list = useInfiniteEndpoint(endpoints.threads.list, { query: { limit: 30 } });
   const threads = useMemo(() => list.data?.pages.flatMap((p) => p.items as Thread[]) ?? [], [list.data]);
   if (list.isLoading) return <div className="skeleton h-64 rounded-lg" />;
   if (!threads.length)
     return (
-      <div className="rounded-xl border border-line border-dashed px-6 py-14 text-center">
-        <h2 className="serif-title text-2xl">{t("community.emptyThreads")}</h2>
-        <p className="mx-auto mt-2 max-w-md text-muted">{t("community.emptyThreadsText")}</p>
+      <div className="grid items-center gap-6 rounded-3xl bg-surface-1 p-6 sm:grid-cols-[auto_1fr] sm:gap-10 sm:p-10">
+        <Owl level={1} size={140} className="mx-auto" />
+        <div>
+          <h2 className="serif-title text-[26px] leading-tight sm:text-[32px]">
+            {t("community.emptyThreads")}
+          </h2>
+          <p className="mt-2 max-w-md text-[15.5px] text-muted">{t("community.emptyThreadsText")}</p>
+          <ul className="mt-5 flex flex-wrap gap-2">
+            {([1, 2, 3] as const).map((n) => (
+              <li key={n}>
+                <Button variant="outline" onClick={() => onStart(t(`community.starter${n}`))}>
+                  {t(`community.starter${n}`)}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     );
   return (
@@ -167,12 +194,20 @@ function SimilarPeople() {
   );
 }
 
-function NewThreadDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+function NewThreadDialog({
+  open,
+  initialTitle,
+  onOpenChange,
+}: {
+  open: boolean;
+  initialTitle: string;
+  onOpenChange: (o: boolean) => void;
+}) {
   const { t } = useI18n();
   const api = useApi();
   const router = useRouter();
   const qc = useQueryClient();
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useState(initialTitle);
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   return (

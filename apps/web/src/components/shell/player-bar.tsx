@@ -52,11 +52,12 @@ export function PlayerDock() {
   const hasVideo = isVideo || !!track?.playback.youtubeVideoId;
   const setVideoHidden = useUi((s) => s.setVideoHidden);
 
+  // Доки нічого не грає, дванадцять вимкнених кнопок лише закривали б сторінку. Док з'являється з першою піснею.
+  if (!track) return null;
+
   return (
     <section
-      className="pointer-events-none fixed bottom-4 left-1/2 z-30 flex -translate-x-1/2 justify-center [--right-eff:0px] xl:[--right-eff:var(--right-w)]"
-      // По центру екрана, але не заходить на бічну й праву панелі.
-      style={{ width: "min(1080px, calc(100vw - 2 * max(var(--sidebar-w), var(--right-eff)) - 32px))" }}
+      className="pointer-events-none fixed right-[calc(var(--right-eff)+16px)] bottom-4 left-[calc(var(--sidebar-w)+16px)] z-30 flex animate-dock-in justify-center [--right-eff:0px] xl:[--right-eff:var(--right-w)]"
       aria-label={t("player.nowPlaying")}
     >
       <div className="pointer-events-auto relative w-full max-w-[1080px] overflow-hidden rounded-[22px] border border-line/80 bg-elevated/88 shadow-[0_22px_60px_-24px_rgba(0,0,0,0.85)] backdrop-blur-xl">

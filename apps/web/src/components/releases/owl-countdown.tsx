@@ -4,20 +4,10 @@
  * Кільце навколо зіниці — скільки ще чекати; повіки кліпають. Дата відома лише приблизно — сова дрімає
  * (повіки напівопущені, у зіницях «?»). Реліз вийшов — очі широко відкриті.
  */
-import { useEffect, useState } from "react";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
-import { localDate } from "./dates";
-
-function useNow(intervalMs: number) {
-  const [now, setNow] = useState<number | null>(null);
-  useEffect(() => {
-    setNow(Date.now());
-    const id = setInterval(() => setNow(Date.now()), intervalMs);
-    return () => clearInterval(id);
-  }, [intervalMs]);
-  return now;
-}
+import { useNow, useToday } from "@/lib/use-now";
+import { daysUntil, localDate } from "./dates";
 
 export function remaining(date: string, now: number) {
   const ms = Math.max(0, localDate(date).getTime() - now);
@@ -152,11 +142,12 @@ export function OwlCountdown({
 /** Короткий підпис відліку: «Сьогодні», «Завтра», «через 5 днів», «березень 2027». */
 export function useCountdownLabel() {
   const { t, locale } = useI18n();
-  return (date: string, precision: "day" | "month" | "year" = "day", days?: number) => {
+  const today = useToday();
+  return (date: string, precision: "day" | "month" | "year" = "day") => {
     if (precision === "year") return localDate(date).getFullYear().toString();
     if (precision === "month")
       return new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(localDate(date));
-    const n = days ?? 0;
+    const n = daysUntil(date, today);
     if (n <= 0) return t("releases.today");
     if (n === 1) return t("releases.tomorrow");
     return t("releases.inDays", { count: n });

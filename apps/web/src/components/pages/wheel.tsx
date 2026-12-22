@@ -24,6 +24,7 @@ import { PageTitle, Segmented } from "@/components/ui/heading";
 import { NumStepper } from "@/components/ui/stepper";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { GenreName, useGenreName } from "@/lib/genre-name";
 import { useT } from "@/lib/i18n";
 import { useAuthGate } from "@/lib/use-auth-gate";
 import { playerStore } from "@/player/store";
@@ -452,7 +453,7 @@ export function WheelView() {
                         outcome.kind === "winner" ? "text-accent" : "text-fg-2 line-through decoration-1",
                       )}
                     >
-                      {outcome.genre.name}
+                      <GenreName name={outcome.genre.name} />
                     </span>
                     <span className="text-xs text-subtle">
                       {outcome.kind === "winner"
@@ -608,7 +609,9 @@ export function WheelView() {
                           }}
                           className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-surface-3/60"
                         >
-                          <span className="truncate">{g.name}</span>
+                          <span className="truncate">
+                            <GenreName name={g.name} />
+                          </span>
                           <span className="text-xs text-subtle tabular-nums">{g.trackCount}</span>
                         </button>
                       </li>
@@ -676,6 +679,7 @@ function Disc({
   highlight: string | null;
   leaving: string | null;
 }) {
+  const genreLabel = useGenreName();
   const n = Math.max(1, genres.length);
   const seg = 360 / n;
   const point = (deg: number, r: number) => {
@@ -702,7 +706,8 @@ function Disc({
             ? "M0 -100 A100 100 0 1 1 -0.01 -100 Z"
             : `M0 0 L${point(a0, 100)} A100 100 0 ${seg > 180 ? 1 : 0} 1 ${point(a1, 100)} Z`;
         const mid = a0 + seg / 2;
-        const label = g.name.length > maxChars ? `${g.name.slice(0, maxChars - 1)}…` : g.name;
+        const full = genreLabel(g.name);
+        const label = full.length > maxChars ? `${full.slice(0, maxChars - 1)}…` : full;
         const flip = mid > 180;
         const isLeaving = leaving === g.id;
         const dim = highlight !== null && highlight !== g.id;
@@ -783,7 +788,9 @@ function Legend({
           )}
         >
           <span className="size-3 shrink-0 rounded-full" style={{ background: colorOf(g) }} />
-          <span className="min-w-0 flex-1 truncate">{g.name}</span>
+          <span className="min-w-0 flex-1 truncate">
+            <GenreName name={g.name} />
+          </span>
           <span className="text-xs text-subtle tabular-nums">{g.trackCount}</span>
         </li>
       ))}
@@ -793,7 +800,9 @@ function Legend({
           className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-subtle line-through"
         >
           <span className="size-3 shrink-0 rounded-full opacity-40" style={{ background: colorOf(g) }} />
-          <span className="min-w-0 flex-1 truncate">{g.name}</span>
+          <span className="min-w-0 flex-1 truncate">
+            <GenreName name={g.name} />
+          </span>
         </li>
       ))}
     </ul>
@@ -816,6 +825,7 @@ async function loadGenreTracks(slug: string, seed: string, max = 200): Promise<T
 }
 
 function WheelPlaylist({ genre, seed }: { genre: Genre; seed: string }) {
+  const genreLabel = useGenreName();
   const t = useT();
   const me = useMe().data;
   const gate = useAuthGate();
@@ -824,7 +834,11 @@ function WheelPlaylist({ genre, seed }: { genre: Genre; seed: string }) {
     query: { genre: genre.slug, sort: "random", seed, limit: 30 },
   });
   const tracks = useMemo(() => list.data?.pages.flatMap((p) => p.items as Track[]) ?? [], [list.data]);
-  const context = { type: "wheel" as const, id: genre.id, name: `${t("nav.wheel")} · ${genre.name}` };
+  const context = {
+    type: "wheel" as const,
+    id: genre.id,
+    name: `${t("nav.wheel")}, ${genreLabel(genre.name)}`,
+  };
   const [busy, setBusy] = useState(false);
   const playAll = async () => {
     setBusy(true);
@@ -840,7 +854,7 @@ function WheelPlaylist({ genre, seed }: { genre: Genre; seed: string }) {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2 px-1 pb-2">
         <h3 className="serif-title min-w-0 truncate text-base">
-          {t("wheel.playlistTitle", { genre: genre.name, count: genre.trackCount })}
+          {t("wheel.playlistTitle", { genre: genreLabel(genre.name), count: genre.trackCount })}
         </h3>
         <div className="flex gap-1.5">
           {me ? (
@@ -892,7 +906,7 @@ function WheelPlaylist({ genre, seed }: { genre: Genre; seed: string }) {
       <SavePlaylistDialog
         open={saving}
         onOpenChange={setSaving}
-        defaultTitle={t("wheel.savedTitle", { genre: genre.name })}
+        defaultTitle={t("wheel.savedTitle", { genre: genreLabel(genre.name) })}
         loadTracks={() => loadGenreTracks(genre.slug, seed)}
       />
     </div>
@@ -912,10 +926,14 @@ function GenrePicker({
   selected: string[];
   onChange: (ids: string[]) => void;
 }) {
+  const genreLabel = useGenreName();
   const t = useT();
   const [q, setQ] = useState("");
   const set = new Set(selected);
-  const shown = genres.filter((g) => g.name.toLowerCase().includes(q.trim().toLowerCase()));
+  const needle = q.trim().toLowerCase();
+  const shown = genres.filter(
+    (g) => g.name.toLowerCase().includes(needle) || genreLabel(g.name).toLowerCase().includes(needle),
+  );
   const toggle = (id: string) => onChange(set.has(id) ? selected.filter((x) => x !== id) : [...selected, id]);
   return (
     <Dialog
@@ -949,7 +967,9 @@ function GenrePicker({
               >
                 {set.has(g.id) ? <Check className="size-3.5" strokeWidth={3} /> : null}
               </span>
-              <span className="flex-1 truncate">{g.name}</span>
+              <span className="flex-1 truncate">
+                <GenreName name={g.name} />
+              </span>
               <span className="text-xs text-subtle tabular-nums">{g.trackCount}</span>
             </button>
           </li>

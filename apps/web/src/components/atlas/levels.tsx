@@ -9,27 +9,18 @@ import { useT } from "@/lib/i18n";
  * Перемикач рівнів пояснень. Активна «капсула» ковзає між кнопками (спільний layoutId motion),
  * а вибір запам'ятовується для всього атласу.
  */
-export function LevelSwitch({
-  className,
-  name = "atlas-level-pill",
-  value,
-  onChange,
-}: {
-  className?: string;
-  name?: string;
-  /** Керований режим (демо): свій рівень, не глобальний. */
-  value?: Level;
-  onChange?: (l: Level) => void;
-}) {
-  const global = useLevel();
-  const level = value ?? global;
+export function LevelSwitch({ className, name = "atlas-level-pill" }: { className?: string; name?: string }) {
+  const level = useLevel();
   const t = useT();
   const { levelInfo } = useAtlas();
   return (
     <div
       role="radiogroup"
       aria-label={t("atlas.levelAria")}
-      className={cn("inline-flex flex-wrap gap-1 rounded-full bg-surface-2/80 p-1 backdrop-blur", className)}
+      className={cn(
+        "inline-flex gap-1 rounded-full bg-surface-2/80 p-1 backdrop-blur max-sm:flex max-sm:gap-0",
+        className,
+      )}
     >
       {LEVELS.map((l) => {
         const on = l === level;
@@ -40,9 +31,9 @@ export function LevelSwitch({
             type="button"
             role="radio"
             aria-checked={on}
-            onClick={() => (onChange ? onChange(l) : setLevel(l))}
+            onClick={() => setLevel(l)}
             className={cn(
-              "relative isolate rounded-full px-3.5 py-2 text-[13px] font-semibold transition-colors sm:px-4",
+              "relative isolate rounded-full px-4 py-2 text-[13px] font-semibold transition-colors max-sm:min-h-10 max-sm:flex-1 max-sm:px-1",
               on ? "text-on-accent" : "text-muted hover:text-fg",
             )}
           >
@@ -54,7 +45,6 @@ export function LevelSwitch({
                 aria-hidden
               />
             ) : null}
-            <span className="mr-1.5 font-mono text-[11px] opacity-70">{l}</span>
             {levelInfo[l].title}
           </button>
         );
@@ -101,15 +91,6 @@ export function LevelText({
           ))}
         </motion.p>
       </AnimatePresence>
-    </div>
-  );
-}
-
-export function LevelCaption({ level }: { level: Level }) {
-  const info = useAtlas().levelInfo[level];
-  return (
-    <div className="text-[13px] text-muted">
-      <span className="font-semibold text-fg">{info.owl}</span> · {info.how}
     </div>
   );
 }

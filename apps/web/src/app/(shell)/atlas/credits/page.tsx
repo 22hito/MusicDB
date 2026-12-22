@@ -9,6 +9,7 @@ export const generateMetadata = pageMeta("atlas.creditsTitle");
 const licenseUrl = (l: string) => {
   const m = l.match(/CC (BY(?:-SA)?) (\d\.\d)/);
   if (m?.[1] && m[2]) return `https://creativecommons.org/licenses/${m[1].toLowerCase()}/${m[2]}/`;
+  if (l.startsWith("Unsplash")) return "https://unsplash.com/license";
   if (l.startsWith("CC0")) return "https://creativecommons.org/publicdomain/zero/1.0/";
   return null;
 };
@@ -53,7 +54,7 @@ export default async function AtlasCreditsPage() {
                     rel="noreferrer"
                     className="underline underline-offset-2"
                   >
-                    Wikimedia Commons
+                    {p.source.includes("unsplash") ? "Unsplash" : "Wikimedia Commons"}
                   </a>
                 </div>
               </div>

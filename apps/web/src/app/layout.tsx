@@ -4,7 +4,7 @@ import { Inter, Oswald, Playfair_Display } from "next/font/google";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { Providers } from "@/components/providers";
-import { getLocale, getT } from "@/lib/server";
+import { getLocale, getT, getZone } from "@/lib/server";
 import { siteUrl } from "@/lib/site";
 import "./globals.css";
 
@@ -70,7 +70,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <style id="nowl-tokens" dangerouslySetInnerHTML={{ __html: css }} />
       </head>
       <body>
-        <Providers locale={locale}>{children}</Providers>
+        <Providers locale={locale} zone={await getZone()}>
+          {children}
+        </Providers>
       </body>
     </html>
   );

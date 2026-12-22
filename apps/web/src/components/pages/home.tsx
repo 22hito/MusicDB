@@ -124,7 +124,7 @@ export function HomeView() {
           </div>
         ) : null}
 
-        <UpcomingStrip upcoming={feed.upcoming} index="01" />
+        <UpcomingStrip upcoming={feed.upcoming} />
 
         {isLoading ? <HomeSkeleton /> : null}
         {error ? (

@@ -219,85 +219,6 @@
   }
 }
 
-/* ── Граф впливів ──────────────────────────────────────────────────────────── */
-.constellation .edge {
-  transition:
-    opacity 300ms var(--ease-standard),
-    stroke-width 300ms var(--ease-standard);
-}
-.constellation[data-focus] .edge {
-  opacity: 0.12;
-}
-.constellation[data-focus] .edge[data-on="true"] {
-  opacity: 1;
-  stroke-width: 2.6;
-}
-.constellation[data-focus] .node:not([data-on="true"]) {
-  opacity: 0.35;
-}
-.constellation .node {
-  transition: opacity 300ms var(--ease-standard);
-}
-.constellation .node circle.core {
-  transition: transform 400ms var(--ease-spring);
-  transform-box: fill-box;
-  transform-origin: center;
-}
-.constellation .node:hover circle.core,
-.constellation .node:focus-visible circle.core {
-  transform: scale(1.35);
-}
-.spark {
-  offset-rotate: 0deg;
-  opacity: 0;
-}
-[data-live="true"] .spark {
-  animation: spark var(--dur, 3.2s) linear infinite;
-  animation-delay: var(--delay, 0s);
-}
-@keyframes spark {
-  0% {
-    offset-distance: 0%;
-    opacity: 0;
-  }
-  12% {
-    opacity: 1;
-  }
-  88% {
-    opacity: 1;
-  }
-  100% {
-    offset-distance: 100%;
-    opacity: 0;
-  }
-}
-
-/* ── Нотний стан піджанрів ─────────────────────────────────────────────────── */
-.stave-track {
-  scroll-snap-type: x proximity;
-  scroll-padding-inline: 40%;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-  cursor: grab;
-}
-.stave-track::-webkit-scrollbar {
-  display: none;
-}
-.stave-track[data-drag="true"] {
-  cursor: grabbing;
-  scroll-snap-type: none;
-}
-.stave-lines {
-  background: repeating-linear-gradient(
-    180deg,
-    transparent 0 23px,
-    color-mix(in oklch, var(--n-text) 16%, transparent) 23px 24px
-  );
-}
-.stave-note {
-  scroll-snap-align: center;
-}
-
 /* ── Слова тексту рівня: проявляються з розмиття ───────────────────────────── */
 .lv-word {
   display: inline-block;
@@ -317,36 +238,6 @@
 /* ── Scroll-driven: лише якщо браузер уміє й рух не вимкнено ───────────────── */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    :root:not([data-motion="reduced"]) .sd-develop {
-      animation: develop linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 85%;
-    }
-    :root:not([data-motion="reduced"]) .sd-develop img {
-      animation: grade linear both;
-      animation-timeline: view();
-      animation-range: entry 10% cover 45%;
-    }
-    :root:not([data-motion="reduced"]) .sd-develop .develop-edge {
-      animation: edge linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 90%;
-    }
-    :root:not([data-motion="reduced"]) .sd-rise {
-      animation: sd-rise linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 70%;
-    }
-    :root:not([data-motion="reduced"]) .sd-draw {
-      animation: draw linear both;
-      animation-timeline: view();
-      animation-range: entry 10% cover 55%;
-    }
-    :root:not([data-motion="reduced"]) .sd-peak {
-      animation: peak linear both;
-      animation-timeline: view();
-      animation-range: entry 20% cover 40%;
-    }
     :root:not([data-motion="reduced"]) .sd-parallax {
       animation: parallax linear both;
       animation-timeline: scroll();
@@ -357,58 +248,9 @@
       animation-timeline: scroll();
       animation-range: 0 520px;
     }
-    /* Нотки стану: найближча до центру — найбільша (як плейхед, що «грає» ноту). */
-    :root:not([data-motion="reduced"]) .stave-note > .stave-card {
-      animation: focus-note linear both;
-      animation-timeline: view(inline);
-    }
   }
 }
 
-@keyframes develop {
-  from {
-    clip-path: inset(100% 0 0 0 round 22px);
-    transform: translate3d(0, 40px, 0);
-  }
-}
-@keyframes grade {
-  from {
-    filter: grayscale(1) contrast(1.35) brightness(0.8);
-    transform: scale(1.18);
-  }
-}
-@keyframes edge {
-  0% {
-    opacity: 1;
-    transform: translateY(var(--edge-h, 420px));
-  }
-  80% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(0);
-  }
-}
-@keyframes sd-rise {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 48px, 0) scale(0.97);
-  }
-}
-@keyframes draw {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-@keyframes peak {
-  from {
-    transform: scaleX(0);
-  }
-}
 @keyframes parallax {
   to {
     transform: translate3d(0, 180px, 0) scale(1.08);
@@ -418,17 +260,6 @@
   to {
     opacity: 0.15;
     transform: translate3d(0, -40px, 0);
-  }
-}
-@keyframes focus-note {
-  0%,
-  100% {
-    transform: scale(0.82);
-    opacity: 0.45;
-  }
-  50% {
-    transform: scale(1);
-    opacity: 1;
   }
 }
 
@@ -494,33 +325,6 @@
   :root:not([data-motion="full"]) ::view-transition-old(*),
   :root:not([data-motion="full"]) ::view-transition-new(*) {
     animation-duration: 0s !important;
-  }
-}
-
-/* Ореол вузла графа б'ється в темпі родини. */
-.constellation .halo {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-.constellation[data-live="true"] .halo {
-  animation: halo calc(60s / var(--bpm)) ease-out infinite;
-}
-@keyframes halo {
-  0% {
-    transform: scale(0.8);
-    opacity: 0.35;
-  }
-  100% {
-    transform: scale(1.9);
-    opacity: 0;
-  }
-}
-:root[data-motion="reduced"] .constellation .halo {
-  animation: none !important;
-}
-@media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion="full"]) .constellation .halo {
-    animation: none !important;
   }
 }
 
@@ -596,19 +400,6 @@
 }
 
 /* ── Рука-курсор, що сама демонструє перемикач ─────────────────────────────── */
-.demo-hand {
-  transition:
-    transform 700ms var(--ease-out-expo),
-    opacity 300ms var(--ease-standard);
-}
-.demo-hand[data-tap="true"] svg {
-  animation: tap 380ms var(--ease-standard);
-}
-@keyframes tap {
-  50% {
-    transform: scale(0.82) translateY(2px);
-  }
-}
 
 :root[data-motion="reduced"] :is(.seq-cell, .seq-head, .marquee-track) {
   animation: none !important;

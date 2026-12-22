@@ -5,6 +5,7 @@
 import { assets, rateLimits, verifications } from "@musicdb/db";
 import { and, inArray, lt } from "drizzle-orm";
 import type { Deps } from "../context";
+import { mergeGenreAliases } from "../modules/catalog/genre-merge";
 
 const DAY = 24 * 3600_000;
 
@@ -21,6 +22,8 @@ export async function runMaintenance(deps: Deps): Promise<{ files: number }> {
     await deleteFiles(deps, stale);
     await db.delete(verifications).where(lt(verifications.expiresAt, new Date()));
     await db.delete(rateLimits).where(lt(rateLimits.resetAt, new Date()));
+    const merged = await mergeGenreAliases(db);
+    if (merged) log.info({ merged }, "genre duplicates merged");
     if (stale.length) log.info({ files: stale.length }, "stale uploads removed");
     return { files: stale.length };
   } catch (err) {

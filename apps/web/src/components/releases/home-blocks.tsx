@@ -19,7 +19,7 @@ import { useI18n } from "@/lib/i18n";
 import { sized } from "@/lib/image";
 import { usePlayer } from "@/player/store";
 import { AnnouncementCover, announcementHref, DateRow, RemindButton } from "./announcement";
-import { dayParts, daysUntil, formatLongDate } from "./dates";
+import { dayParts, formatLongDate } from "./dates";
 import { OwlCountdown, useCountdownLabel } from "./owl-countdown";
 
 export function useReleaseFeed() {
@@ -36,27 +36,11 @@ export function useReleaseFeed() {
   };
 }
 
-/** Заголовок секції головної: номер, назва, лінія, посилання — як рубрики нічного ефіру. */
-export function OnAirHeader({
-  index,
-  title,
-  href,
-  action,
-  tone = "signal",
-}: {
-  index: string;
-  title: string;
-  href?: string;
-  action?: string;
-  tone?: "signal" | "moon";
-}) {
+/** Заголовок секції головної: назва й посилання. */
+export function OnAirHeader({ title, href, action }: { title: string; href?: string; action?: string }) {
   return (
-    <div className="mb-4 flex items-center gap-3 sm:gap-4">
-      <span className={cn("cond text-[15px] font-medium", tone === "moon" ? "text-moon" : "signal-text")}>
-        {index}
-      </span>
-      <h2 className="serif-title text-[24px] leading-tight sm:text-[30px]">{title}</h2>
-      <span className={cn("rule-grow h-px flex-1", tone === "moon" ? "moon-grad" : "signal-grad")} />
+    <div className="mb-3 flex items-baseline justify-between gap-4">
+      <h2 className="serif-title text-[24px] leading-tight sm:text-[28px]">{title}</h2>
       {href && action ? (
         <Link
           href={href}
@@ -93,7 +77,7 @@ export function OnAirTicker({ fresh, upcoming }: { fresh: Release[]; upcoming: A
         out.push({
           key: `a${a.id}`,
           href: announcementHref(a),
-          tag: label(a.releaseDate, a.datePrecision, daysUntil(a.releaseDate)),
+          tag: label(a.releaseDate, a.datePrecision),
           tone: "moon",
           text: `${a.artistCredit} — ${a.title}`,
         });
@@ -112,7 +96,7 @@ export function OnAirTicker({ fresh, upcoming }: { fresh: Release[]; upcoming: A
       >
         <span
           className={cn(
-            "kicker rounded-sm px-1.5 py-0.5 text-[10.5px] text-bg",
+            "kicker rounded-sm px-1.5 py-0.5 text-bg",
             it.tone === "moon" ? "bg-moon" : "signal-grad",
           )}
         >
@@ -126,7 +110,6 @@ export function OnAirTicker({ fresh, upcoming }: { fresh: Release[]; upcoming: A
     <div className="flex items-center gap-3 border-y border-line/70 bg-surface-1/50 py-2.5 backdrop-blur">
       <div className="flex shrink-0 items-center gap-2 pl-4 sm:pl-6">
         <span className="onair-dot" aria-hidden />
-        <span className="kicker text-[11px] text-fg">{t("releases.onAir")}</span>
       </div>
       <div
         className="ticker min-w-0 flex-1"
@@ -177,12 +160,12 @@ export function FreshHero({ fresh, upcoming }: { fresh: Release[]; upcoming: Ann
           aria-hidden
         />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-bg/95 via-bg/70 to-bg/10" aria-hidden />
-        <div className="grain grid items-center gap-6 p-5 sm:p-8 md:grid-cols-[1fr_auto]">
+        <div className="grain grid h-full items-center gap-6 p-5 sm:p-8 md:grid-cols-[1fr_auto]">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <span className="onair-dot" aria-hidden />
               <span className="kicker text-fg">
-                {t("releases.releaseOfWeek")} · {t(`release.${hero.type}`)}
+                {t("releases.releaseOfWeek")}, {t(`release.${hero.type}`)}
               </span>
             </div>
             <h1 className="serif-title mt-3 line-clamp-3 text-[36px] leading-[1.02] text-balance sm:text-[58px]">
@@ -199,8 +182,9 @@ export function FreshHero({ fresh, upcoming }: { fresh: Release[]; upcoming: Ann
               ))}
             </div>
             {date ? (
-              <div className="cond mt-1 text-[15px] tracking-wide text-muted uppercase">
-                {date.day} {date.month} {date.year} · {t("releases.tracks", { count: hero.trackCount })}
+              <div className="mt-1.5 text-[15px] text-muted">
+                {formatLongDate(hero.releaseDate!, locale)},{" "}
+                {t("releases.tracks", { count: hero.trackCount })}
               </div>
             ) : null}
             <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -259,13 +243,12 @@ function NextUpCard({ a }: { a: Announcement }) {
         className="absolute inset-0 -z-10 bg-[radial-gradient(70%_50%_at_50%_0%,color-mix(in_srgb,var(--color-moon)_22%,transparent),transparent_70%)]"
         aria-hidden
       />
-      <div className="flex items-center justify-between gap-2">
-        <span className="kicker text-[11px] text-moon">{t("releases.nextUp")}</span>
-        <span className="cond text-[13px] text-muted">
-          {formatLongDate(a.releaseDate, locale, a.datePrecision)}
-        </span>
-      </div>
+      <span className="kicker text-moon">{t("releases.nextUp")}</span>
       <OwlCountdown date={a.releaseDate} precision={a.datePrecision} className="mx-auto mt-3 w-52" />
+      <p className="mt-2 text-center text-[13px] text-muted" title={t("releases.midnightNote")}>
+        {formatLongDate(a.releaseDate, locale, a.datePrecision)}
+        {a.datePrecision === "day" ? `, 00:00 ${t("releases.yourTime")}` : ""}
+      </p>
       <div className="mt-4 flex items-center gap-3">
         <div className="w-16 shrink-0 [container-type:inline-size]">
           <AnnouncementCover a={a} size={128} className="w-full" />
@@ -290,17 +273,15 @@ function NextUpCard({ a }: { a: Announcement }) {
 
 // ─── Афіша «Скоро» ─────────────────────────────────────────────────────────
 
-export function UpcomingStrip({ upcoming, index }: { upcoming: Announcement[]; index: string }) {
+export function UpcomingStrip({ upcoming }: { upcoming: Announcement[] }) {
   const { t } = useI18n();
   if (upcoming.length === 0) return null;
   return (
     <section>
       <OnAirHeader
-        index={index}
         title={t("releases.upcomingTitle")}
         href="/releases/upcoming"
         action={t("releases.allUpcoming")}
-        tone="moon"
       />
       <div className="-mx-2 sm:-mx-4">
         {upcoming.slice(0, 5).map((a, i) => (

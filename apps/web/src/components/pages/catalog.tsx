@@ -24,12 +24,14 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { ArtistLinks, Equalizer, ExplicitBadge, LikeButton } from "@/components/music/common";
 import { useTrackMenu } from "@/components/music/track-actions";
+import { localDate } from "@/components/releases/dates";
 import { Button, IconButton } from "@/components/ui/button";
 import { Avatar, Cover } from "@/components/ui/cover";
 import { CountUp, PageTitle, Segmented } from "@/components/ui/heading";
 import { ContextMenu, DropdownMenu } from "@/components/ui/menu";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { GenreName, useGenreName } from "@/lib/genre-name";
 import { useI18n, useT } from "@/lib/i18n";
 import { useScrollElement } from "@/lib/scroll";
 import { useTouchDevice } from "@/lib/use-touch-device";
@@ -94,6 +96,7 @@ export function CatalogView() {
 
   const stats = useEndpoint(endpoints.discover.stats, { query: filtersFor(source) });
   const genres = useEndpoint(endpoints.genres.list);
+  const genreLabel = useGenreName();
   const genreOptions = useMemo(
     () =>
       [...(genres.data?.items ?? [])]
@@ -217,20 +220,16 @@ export function CatalogView() {
         className="pt-3 pb-3"
       />
 
-      <div className="grid grid-cols-2 gap-3 px-4 pb-5 sm:px-6 lg:grid-cols-4">
-        {statCards.map((s, i) => (
-          <div
-            key={s.kind}
-            className="animate-rise rounded-lg border border-line bg-surface-2/60 px-4 py-3"
-            style={{ animationDelay: `${i * 50}ms` }}
-          >
-            <div className="text-[13px] font-medium text-muted">{s.label}</div>
-            <div className="stat-num mt-0.5 text-3xl">
-              {s.value === undefined ? <span className="text-subtle">—</span> : <CountUp value={s.value} />}
-            </div>
+      <dl className="flex flex-wrap gap-x-8 gap-y-2 px-4 pb-5 sm:px-6">
+        {statCards.map((x) => (
+          <div key={x.kind} className="flex items-baseline gap-2">
+            <dd className="cond text-[24px] font-medium text-accent">
+              {x.value === undefined ? "—" : <CountUp value={x.value} />}
+            </dd>
+            <dt className="text-[14px] text-muted lowercase">{x.label}</dt>
           </div>
         ))}
-      </div>
+      </dl>
 
       <div className="flex flex-wrap items-center gap-2 px-4 pb-3 sm:px-6">
         <label className="relative basis-full sm:min-w-[240px] sm:flex-[2] sm:basis-auto">
@@ -261,7 +260,7 @@ export function CatalogView() {
           <option value="">{t("catalog.allGenres")}</option>
           {genreOptions.map((g) => (
             <option key={g.id} value={g.slug}>
-              {g.name} ({g.trackCount})
+              {genreLabel(g.name)} ({g.trackCount})
             </option>
           ))}
         </select>
@@ -323,7 +322,7 @@ export function CatalogView() {
         <div className="overflow-x-auto rounded-lg border border-line bg-surface-1/60">
           <table className="w-full table-fixed border-collapse text-sm sm:min-w-[640px]">
             <thead className="sticky top-0 z-10 bg-surface-1/95 backdrop-blur">
-              <tr className="border-b border-line text-left text-[12px] font-semibold tracking-wide text-muted uppercase">
+              <tr className="border-b border-line text-left text-[13px] font-semibold text-muted">
                 <th className="w-10 px-2 py-2.5 text-center sm:w-12 sm:px-3">{t("catalog.number")}</th>
                 <SortTh
                   label={t("catalog.title")}
@@ -444,7 +443,7 @@ function SortTh({
         type="button"
         onClick={() => onSort(column)}
         className={cn(
-          "inline-flex items-center gap-1 uppercase transition-colors hover:text-fg",
+          "inline-flex items-center gap-1 transition-colors hover:text-fg",
           active && "text-accent",
         )}
       >
@@ -572,25 +571,28 @@ function CatalogRow({
         </td>
         <td className="hidden px-3 py-1.5 lg:table-cell">
           <div className="flex gap-1 overflow-hidden">
-            {track.genres.slice(0, 2).map((g) => (
+            {track.genres.slice(0, 1).map((g) => (
               <button
                 key={g.id}
                 type="button"
                 onClick={() => onGenre(g.slug)}
-                className="max-w-full shrink-0 truncate rounded-full border border-line px-2 py-0.5 text-[11px] text-fg-2 transition-colors hover:border-accent hover:text-accent"
+                className="min-w-0 truncate rounded-full border border-line px-2 py-0.5 text-[12px] text-fg-2 transition-colors hover:border-accent hover:text-accent"
               >
-                {g.name}
+                <GenreName name={g.name} />
               </button>
             ))}
+            {track.genres.length > 1 ? (
+              <span className="self-center text-[12px] text-subtle">+{track.genres.length - 1}</span>
+            ) : null}
           </div>
         </td>
         <td className="hidden px-3 py-1.5 text-muted tabular-nums 2xl:table-cell">
           {track.releaseDate
-            ? new Date(track.releaseDate).toLocaleDateString(locale === "en" ? "en-GB" : "uk-UA")
+            ? localDate(track.releaseDate).toLocaleDateString(locale === "en" ? "en-GB" : "uk-UA")
             : "—"}
         </td>
         <td className="hidden px-3 py-1.5 text-right text-muted tabular-nums sm:table-cell">
-          {track.playCount.toLocaleString("uk-UA")}
+          {track.playCount.toLocaleString(locale)}
         </td>
         <td className="hidden px-3 py-1.5 text-right md:table-cell">
           <RatingChip value={track.rating.average} count={track.rating.count} />

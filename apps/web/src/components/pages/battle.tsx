@@ -5,10 +5,13 @@
  */
 import { endpoints, type Genre, type Playlist, type Track } from "@musicdb/contracts/client";
 import { useEndpoint, useLibrary, useMe } from "@musicdb/sdk/react";
-import { Crown, Swords, Tags } from "lucide-react";
+import { Crown, Swords } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { useAtlas } from "@/atlas/hooks";
+import { familyGenres } from "@/atlas/play";
+import { FamilyTile } from "@/components/atlas/family-tile";
 import { Button } from "@/components/ui/button";
 import { confirm } from "@/components/ui/confirm";
 import { Cover } from "@/components/ui/cover";
@@ -22,6 +25,7 @@ import {
   type SavedBattle,
   saveBattle,
 } from "@/lib/battle-storage";
+import { useGenreName } from "@/lib/genre-name";
 import { useT } from "@/lib/i18n";
 import { Tournament } from "./battle-tournament";
 
@@ -54,6 +58,22 @@ async function genreTracks(genre: Genre, size: number): Promise<Track[]> {
   return out.slice(0, size);
 }
 
+/** Пісні цілої родини: порівну з її найбільших жанрів, без повторів. */
+async function familyTracks(list: Genre[], size: number): Promise<Track[]> {
+  const pages = await Promise.all(list.map((g) => genreTracks(g, Math.min(size, g.trackCount))));
+  const seen = new Set<string>();
+  const out: Track[] = [];
+  for (let i = 0; out.length < size && pages.some((p) => i < p.length); i++)
+    for (const p of pages) {
+      const x = p[i];
+      if (x && !seen.has(x.id) && out.length < size) {
+        seen.add(x.id);
+        out.push(x);
+      }
+    }
+  return out;
+}
+
 async function playlistTracks(id: string): Promise<Track[]> {
   const p = await api.playlists.get({ params: { id } });
   const seen = new Set<string>();
@@ -75,6 +95,18 @@ export function BattleView() {
   );
   const [genreId, setGenreId] = useState("");
   const genre = battleGenres.find((g) => g.id === genreId) ?? battleGenres[0];
+  const { families } = useAtlas();
+  const genreLabel = useGenreName();
+  const arenas = useMemo(
+    () =>
+      families
+        .map((family) => {
+          const list = familyGenres(family, battleGenres).slice(0, 4);
+          return { family, list, count: list.reduce((n, g) => n + g.trackCount, 0) };
+        })
+        .filter((x) => x.count >= 4),
+    [families, battleGenres],
+  );
   const own = (library?.playlists ?? []).filter((p) => p.owner.id === me?.id && p.trackCount >= 4);
   const [pool, setPool] = useState<Pool | null>(null);
   const [loading, setLoading] = useState(false);
@@ -116,11 +148,7 @@ export function BattleView() {
 
   return (
     <div className="pb-10">
-      <PageTitle
-        pre={t("battle.headingPre")}
-        accent={t("battle.headingAccent")}
-        sub={t("explore.battleSub")}
-      />
+      <PageTitle pre={t("battle.headingPre")} accent={t("battle.headingAccent")} sub={t("battle.how")} />
 
       {saved ? (
         <section className="mx-4 mb-4 flex animate-rise flex-wrap items-center gap-4 rounded-2xl border border-accent/50 bg-accent-soft p-4 sm:mx-6">
@@ -164,43 +192,58 @@ export function BattleView() {
         </section>
       ) : null}
 
-      <section className="mx-4 flex flex-wrap items-center gap-4 rounded-lg border border-line bg-surface-2/60 p-4 sm:mx-6">
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
-          <Tags className="size-6" />
-        </span>
-        <div className="min-w-[200px] flex-1">
-          <strong className="block font-serif text-lg">{t("battle.genreHeading")}</strong>
-          <span className="text-sm text-muted">{t("battle.genreHint")}</span>
-        </div>
-        {battleGenres.length ? (
-          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-            <select
-              value={genre?.id ?? ""}
-              onChange={(e) => setGenreId(e.target.value)}
-              aria-label={t("battle.genreHeading")}
-              className="h-10 min-w-0 flex-1 rounded-full border border-line bg-surface-2 px-3 text-sm outline-none focus:border-accent sm:w-56"
-            >
-              {battleGenres.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name} ({g.trackCount})
-                </option>
+      <section className="px-4 sm:px-6">
+        <h2 className="serif-title text-[24px]">{t("battle.genreHeading")}</h2>
+        <p className="mt-1 mb-4 text-[15px] text-muted">{t("battle.genreHint")}</p>
+        {genres.isLoading ? (
+          <div className="skeleton h-64 rounded-2xl" />
+        ) : battleGenres.length ? (
+          <>
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-5">
+              {arenas.map(({ family, list, count }) => (
+                <FamilyTile
+                  key={family.slug}
+                  family={family}
+                  note={t("release.songs", { count })}
+                  onClick={() =>
+                    setPool({ title: family.name, count, load: (size) => familyTracks(list, size) })
+                  }
+                />
               ))}
-            </select>
-            <Button
-              onClick={() =>
-                genre &&
-                setPool({
-                  title: genre.name,
-                  count: genre.trackCount,
-                  load: (size) => genreTracks(genre, size),
-                })
-              }
-            >
-              <Swords className="size-4" /> {t("battle.genreStart")}
-            </Button>
-          </div>
+            </div>
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              <label htmlFor="battle-genre" className="text-[15px] text-muted">
+                {t("battle.narrow")}
+              </label>
+              <select
+                id="battle-genre"
+                value={genre?.id ?? ""}
+                onChange={(e) => setGenreId(e.target.value)}
+                className="h-11 min-w-0 flex-1 rounded-full border border-line bg-surface-2 px-4 text-[15px] outline-none focus-visible:border-accent sm:max-w-72"
+              >
+                {battleGenres.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {genreLabel(g.name)} ({g.trackCount})
+                  </option>
+                ))}
+              </select>
+              <Button
+                variant="outline"
+                onClick={() =>
+                  genre &&
+                  setPool({
+                    title: genreLabel(genre.name),
+                    count: genre.trackCount,
+                    load: (size) => genreTracks(genre, size),
+                  })
+                }
+              >
+                <Swords className="size-4" /> {t("battle.genreStart")}
+              </Button>
+            </div>
+          </>
         ) : (
-          <span className="text-sm text-muted">{t("battle.genreEmpty")}</span>
+          <p className="text-[15px] text-muted">{t("battle.genreEmpty")}</p>
         )}
       </section>
 
@@ -235,12 +278,12 @@ export function BattleView() {
 
       <PlaylistSection title={t("battle.ownHeading")}>
         {!me ? (
-          <p className="text-sm text-muted">
-            <Link href="/login?next=/battle" className="text-accent hover:underline">
-              {t("common.signIn")}
-            </Link>{" "}
-            — {t("battle.ownLogin")}
-          </p>
+          <div className="flex flex-wrap items-center gap-4">
+            <p className="text-[15px] text-muted">{t("battle.ownLogin")}</p>
+            <Button variant="outline" size="sm" asChild>
+              <Link href="/login?next=/battle">{t("common.signIn")}</Link>
+            </Button>
+          </div>
         ) : own.length === 0 ? (
           <p className="text-sm text-muted">{t("battle.ownEmpty")}</p>
         ) : (
@@ -248,15 +291,11 @@ export function BattleView() {
         )}
       </PlaylistSection>
 
-      <PlaylistSection title={t("battle.publicHeading")}>
-        {community.data?.items.length ? (
+      {community.data?.items.length ? (
+        <PlaylistSection title={t("battle.publicHeading")}>
           <PlaylistGrid playlists={community.data.items} onPick={(p) => setPool(playlistPool(p))} showOwner />
-        ) : community.isLoading ? (
-          <div className="skeleton h-40 rounded-lg" />
-        ) : (
-          <p className="text-sm text-muted">{t("battle.publicEmpty")}</p>
-        )}
-      </PlaylistSection>
+        </PlaylistSection>
+      ) : null}
 
       <Dialog
         open={!!pool}

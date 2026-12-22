@@ -17,7 +17,7 @@ type Settings = {
   setLocale(locale: Locale): void;
 };
 
-function writeCookie(name: string, value: string) {
+export function writeCookie(name: string, value: string) {
   // biome-ignore lint/suspicious/noDocumentCookie: налаштування читає сервер — для рендеру без «блимання»
   document.cookie = `${name}=${value}; path=/; max-age=31536000; samesite=lax`;
 }
