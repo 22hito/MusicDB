@@ -193,11 +193,6 @@ export const catalogRoutes = [
         ),
       );
     }
-    const order = query.column
-      ? [sql`${columnExpr[query.column]} ${sql.raw(query.dir)} nulls last`, asc(tracks.id)]
-      : query.sort === "random"
-        ? [sql`md5(${tracks.id} || ${query.seed ?? "0"})`]
-        : sortOrder[query.sort];
     if (query.column === "artist") {
       // За виконавцем — через з'єднання: підзапит на кожну з сотень тисяч пісень тривав би секунди.
       const name = sql`lower(${artists.name}) ${sql.raw(query.dir)} nulls last`;
@@ -218,6 +213,11 @@ export const catalogRoutes = [
         nextCursor: page.nextCursor,
       };
     }
+    const order = query.column
+      ? [sql`${columnExpr[query.column]} ${sql.raw(query.dir)} nulls last`, asc(tracks.id)]
+      : query.sort === "random"
+        ? [sql`md5(${tracks.id} || ${query.seed ?? "0"})`]
+        : sortOrder[query.sort];
     const rows = await selectTracks(deps.db)
       .where(and(...filters))
       .orderBy(...order)
