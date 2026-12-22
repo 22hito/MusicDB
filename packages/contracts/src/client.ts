@@ -8,6 +8,7 @@ import { routes } from "./routes.generated";
 
 export { buildPath, buildQuery } from "./endpoint";
 export type * from "./index";
+export { BATTLE_MAX, BATTLE_MIN } from "./limits";
 
 /** Таблиця ендпоінтів: типи — повні (вхід і відповідь), значення — лише метод і шлях. */
 export const endpoints = routes as unknown as Endpoints;

@@ -4,17 +4,19 @@
  * тому «крок назад» миттєвий, а незавершений турнір зберігається й продовжується після оновлення сторінки.
  * «З приспіву» — пісні стартують із третини; «Не можу обрати» — монетка; рейтинг можна зберегти плейлистом.
  */
-import type { Track } from "@musicdb/contracts/client";
+import { endpoints, type Track } from "@musicdb/contracts/client";
 import {
   championPath,
+  isPowerOfTwo,
   podium,
   replayTournament,
   type TournamentState,
   tournamentKey,
   tournamentRanking,
 } from "@musicdb/player";
-import { useMe } from "@musicdb/sdk/react";
+import { invalidate, useMe } from "@musicdb/sdk/react";
 import { MEDALS, placeholderGradient } from "@musicdb/tokens";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   Crown,
   Dices,
@@ -30,6 +32,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { toast } from "sonner";
 import { SavePlaylistDialog } from "@/components/music/save-playlist";
 import { Button, IconButton } from "@/components/ui/button";
 import { Confetti } from "@/components/ui/confetti";
@@ -55,12 +58,16 @@ export function Tournament({
   initial,
   title,
   initialChoices = [],
+  battleId,
+  runKey,
   onRematch,
   onExit,
 }: {
   initial: Track[];
   title: string;
   initialChoices?: (0 | 1)[];
+  battleId?: string | undefined;
+  runKey: string;
   onRematch: () => void;
   onExit: () => void;
 }) {
@@ -74,22 +81,24 @@ export function Tournament({
   const thumbs = useRef(new Map<string, string>());
   const recorded = useRef(false);
   const me = useMe().data;
+  const qc = useQueryClient();
   const [winStats, setWinStats] = useState<{ wins: number; mine: number } | null>(null);
   const { size, rounds, champion, played } = state;
   const pair = state.pair;
   // Сітка: сама відкривається між раундами на дві секунди або кнопкою — доки не закриють.
   const [board, setBoard] = useState<"break" | "open" | null>(null);
-  const drawn = size <= BRACKET_MAX ? initial : state.round.length <= BRACKET_MAX ? state.round : null;
-  const roundLength = state.round.length;
-  const lastRound = useRef(roundLength);
+  const { stage } = state;
+  const drawn =
+    size <= BRACKET_MAX ? initial : stage <= BRACKET_MAX && isPowerOfTwo(stage) ? state.round : null;
+  const lastRound = useRef(stage);
   useEffect(() => {
     const before = lastRound.current;
-    lastRound.current = roundLength;
-    if (champion || roundLength >= before || roundLength > BRACKET_MAX) return;
+    lastRound.current = stage;
+    if (champion || stage >= before || stage > BRACKET_MAX) return;
     setBoard("break");
     const id = setTimeout(() => setBoard((b) => (b === "break" ? null : b)), 2400);
     return () => clearTimeout(id);
-  }, [roundLength, champion]);
+  }, [stage, champion]);
 
   useEffect(() => setChorus(loadChorus()), []);
 
@@ -109,6 +118,14 @@ export function Tournament({
       if (!recorded.current) {
         recorded.current = true;
         addWinner(champion, title, size);
+        if (battleId)
+          api.battle
+            .finish({
+              params: { id: battleId },
+              body: { runKey, order: initial.map((x) => x.id), choices: choices.join("") },
+            })
+            .then(() => invalidate(qc, endpoints.battle.get, endpoints.battle.list))
+            .catch(() => toast.error(t("battle.statsFailed")));
         // Перемога зараховується пісні на сервері (раз на турнір); гостям — лише показуємо лічильник.
         const key = tournamentKey(
           initial.map((x) => x.id),
@@ -124,13 +141,14 @@ export function Tournament({
     } else {
       recorded.current = false;
       setWinStats(null);
-      saveBattle({ title, initial, choices, savedAt: Date.now() });
+      saveBattle({ title, initial, choices, savedAt: Date.now(), battleId, runKey });
     }
-  }, [champion, choices, initial, title, size, me]);
+  }, [champion, choices, initial, title, size, me, battleId, runKey, qc, t]);
 
   const roundTitle = useCallback(
     (len: number, m?: number) => {
       if (len === 2) return t("battle.final");
+      if (!isPowerOfTwo(len)) return t("battle.qualifier");
       const pairLabel = m !== undefined ? ` — ${m}/${len / 2}` : "";
       if (len === 4) return `${t("battle.semifinal")}${pairLabel}`;
       if (len === 8) return `${t("battle.quarterfinal")}${pairLabel}`;
@@ -221,7 +239,7 @@ export function Tournament({
         ) : (
           <div className="min-w-0 flex-1">
             <div className="serif-title truncate text-[21px] leading-tight sm:text-[28px]">
-              {roundTitle(state.round.length)}
+              {roundTitle(stage)}
             </div>
             <Pips round={state.round.length} match={state.match} />
           </div>
@@ -269,9 +287,7 @@ export function Tournament({
 
       {board && drawn && !champion ? (
         <div className="absolute inset-0 z-30 flex animate-fade-in flex-col items-center justify-center gap-6 overflow-y-auto bg-[#0b0b10] px-4 py-8 sm:px-10">
-          <h2 className="serif-title text-[38px] leading-none sm:text-[60px]">
-            {roundTitle(state.round.length)}
-          </h2>
+          <h2 className="serif-title text-[38px] leading-none sm:text-[60px]">{roundTitle(stage)}</h2>
           <div className="w-full max-w-[1180px]">
             <Bracket tracks={drawn} size={drawn.length} state={state}>
               <button

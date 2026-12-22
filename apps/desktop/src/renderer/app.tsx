@@ -18,6 +18,8 @@ import { AtlasView } from "@/components/pages/atlas";
 import { AtlasFamilyView } from "@/components/pages/atlas-family";
 import { AuthForm } from "@/components/pages/auth";
 import { BattleView } from "@/components/pages/battle";
+import { BattleNewView } from "@/components/pages/battle-new";
+import { BattleSharedView } from "@/components/pages/battle-shared";
 import { CatalogView } from "@/components/pages/catalog";
 import { GenreView, LibraryView, LikedSongsView } from "@/components/pages/collections";
 import { CommunityView, ThreadView } from "@/components/pages/community";
@@ -91,6 +93,7 @@ function Detail<T>({
 const useTrack = (id: string) => useEndpoint(endpoints.tracks.get, { params: { id } });
 const useArtist = (id: string) => useEndpoint(endpoints.artists.get, { params: { id } });
 const useRelease = (id: string) => useEndpoint(endpoints.releases.get, { params: { id } });
+const useBattle = (id: string) => useEndpoint(endpoints.battle.get, { params: { id } });
 const usePlaylist = (id: string) => useEndpoint(endpoints.playlists.get, { params: { id } });
 const useGenre = (id: string) => useEndpoint(endpoints.genres.get, { params: { id } });
 const useProfile = (id: string) => useEndpoint(endpoints.users.get, { params: { id } });
@@ -158,6 +161,16 @@ function App({ locale }: { locale: Locale }) {
           <Route path="upload" element={<UploadView />} />
           <Route path="wheel" element={<WheelView />} />
           <Route path="battle" element={<BattleView />} />
+          <Route path="battle/new" element={<BattleNewView />} />
+          <Route
+            path="battle/:id"
+            element={
+              <Detail
+                load={useBattle}
+                render={(id, d) => <BattleSharedView key={id} id={id} initial={d} />}
+              />
+            }
+          />
           <Route path="admin" element={<AdminView />} />
           <Route path="premium" element={<PremiumView />} />
           <Route

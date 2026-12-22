@@ -3,17 +3,23 @@
  * Стан — лише початковий порядок пісень і послідовність виборів (0 — ліва, 1 — права): з них однозначно
  * відновлюються поточна пара, раунд, шлях переможця й п'єдестал. Тому «крок назад» — це просто прибрати
  * останній вибір, а незавершений турнір легко зберегти й продовжити навіть на 1024 пісні.
+ *
+ * Пісень може бути скільки завгодно. Якщо їх не степінь двійки, перші пари грають відбірковий раунд, решта
+ * проходить без нього: 7 пісень — три пари відбору, далі півфінал із чотирьох.
  */
 
 export const TOURNAMENT_SIZES = [4, 8, 16, 32, 64, 128, 256, 512, 1024] as const;
 
+/** size — скільки учасників було на цьому етапі (4 — півфінал); у відборі — усі, тож не степінь двійки. */
 export type Match<T> = { size: number; winner: T; loser: T };
 
 export type TournamentState<T> = {
   size: number;
   rounds: number;
-  /** Поточний раунд (усі учасники) і номер пари в ньому. */
+  /** Поточний раунд (ті, хто в ньому грає) і номер пари в ньому. */
   round: T[];
+  /** Етап: скільки учасників ще в турнірі на початку раунду. У відборі — усі. */
+  stage: number;
   match: number;
   pair: [T, T] | null;
   /** Зіграно матчів із size − 1. */
@@ -22,9 +28,18 @@ export type TournamentState<T> = {
   champion: T | null;
 };
 
+export const isPowerOfTwo = (n: number) => n > 0 && (n & (n - 1)) === 0;
+
+/** Скільки пар грає у відборі, щоб далі лишилась рівна сітка. */
+export const qualifierPairs = (size: number) =>
+  isPowerOfTwo(size) || size < 2 ? 0 : size - 2 ** Math.floor(Math.log2(size));
+
 export function replayTournament<T>(initial: T[], choices: readonly (0 | 1)[]): TournamentState<T> {
   const size = initial.length;
-  let round = initial;
+  const qualifiers = qualifierPairs(size) * 2;
+  let byes = qualifiers ? initial.slice(qualifiers) : [];
+  let round = qualifiers ? initial.slice(0, qualifiers) : initial;
+  let stage = size;
   let winners: T[] = [];
   let match = 0;
   const steps: Match<T>[] = [];
@@ -34,15 +49,17 @@ export function replayTournament<T>(initial: T[], choices: readonly (0 | 1)[]): 
     const b = round[match * 2 + 1];
     if (a === undefined || b === undefined) break;
     const winner = side ? b : a;
-    steps.push({ size: round.length, winner, loser: side ? a : b });
+    steps.push({ size: stage, winner, loser: side ? a : b });
     winners.push(winner);
     match++;
     if (match * 2 >= round.length) {
-      if (winners.length === 1) {
+      if (winners.length + byes.length === 1) {
         champion = winner;
         break;
       }
-      round = winners;
+      round = [...winners, ...byes];
+      byes = [];
+      stage = round.length;
       winners = [];
       match = 0;
     }
@@ -51,8 +68,9 @@ export function replayTournament<T>(initial: T[], choices: readonly (0 | 1)[]): 
   const b = round[match * 2 + 1];
   return {
     size,
-    rounds: Math.round(Math.log2(size)),
+    rounds: Math.ceil(Math.log2(size)),
     round,
+    stage,
     match,
     pair: !champion && a !== undefined && b !== undefined ? [a, b] : null,
     played: steps.length,

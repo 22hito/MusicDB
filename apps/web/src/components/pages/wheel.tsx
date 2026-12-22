@@ -12,17 +12,7 @@
  */
 import { endpoints, type Genre, type Track } from "@musicdb/contracts/client";
 import { useEndpoint, useInfiniteEndpoint, useMe } from "@musicdb/sdk/react";
-import {
-  Check,
-  ListMusic,
-  Play,
-  Plus,
-  RotateCcw,
-  Search,
-  SlidersHorizontal,
-  Volume2,
-  VolumeX,
-} from "lucide-react";
+import { Check, ListMusic, Play, RotateCcw, Search, Volume2, VolumeX } from "lucide-react";
 import Link from "next/link";
 import {
   type CSSProperties,
@@ -45,8 +35,6 @@ import { Button, IconButton } from "@/components/ui/button";
 import { Confetti } from "@/components/ui/confetti";
 import { Cover } from "@/components/ui/cover";
 import { Dialog } from "@/components/ui/dialog";
-import { Segmented } from "@/components/ui/heading";
-import { NumStepper } from "@/components/ui/stepper";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { GenreName, useGenreName } from "@/lib/genre-name";
@@ -56,22 +44,25 @@ import { playerStore } from "@/player/store";
 
 const MIN_SONGS = 5;
 const MIN_ON_WHEEL = 2;
+/** Скільки жанрів пропонуємо: небагато, вдосталь, повне колесо. */
+const COUNTS = [6, 10, 16];
+/** Скільки секунд крутиться: щоразу трохи по-різному. */
+const SPIN_SECONDS = [3.5, 5.5] as const;
 const STORE_KEY = "nowl-wheel";
 
 type Settings = {
-  mode: "random" | "custom";
+  /** Звідки жанри: з усіх, з однієї родини атласу чи обрані вручну. */
+  mode: "random" | "family" | "custom";
+  family: string;
   count: number;
-  secMin: number;
-  secMax: number;
   custom: string[];
   sound: boolean;
   eliminate: boolean;
 };
 const defaults: Settings = {
   mode: "random",
+  family: "rock",
   count: 10,
-  secMin: 3,
-  secMax: 6,
   custom: [],
   sound: true,
   eliminate: false,
@@ -237,10 +228,16 @@ export function WheelView() {
   // Випадковий склад — переважно з жанрів, де є що слухати: спершу 60 найбільших, решта — коли просять більше.
   const order = useMemo(() => [...shuffled(all.slice(0, 60)), ...shuffled(all.slice(60))], [all]);
   const count = Math.min(Math.max(settings.count, MIN_ON_WHEEL), Math.max(MIN_ON_WHEEL, all.length));
-  const base = useMemo(
-    () =>
-      settings.mode === "custom" ? all.filter((g) => settings.custom.includes(g.id)) : order.slice(0, count),
-    [settings.mode, settings.custom, all, order, count],
+  const base = useMemo(() => {
+    if (settings.mode === "custom") return all.filter((g) => settings.custom.includes(g.id));
+    if (settings.mode === "family")
+      return order.filter((g) => familyOf(g, families)?.slug === settings.family).slice(0, count);
+    return order.slice(0, count);
+  }, [settings.mode, settings.custom, settings.family, all, order, count, families]);
+  // Родини, жанрів яких вистачить хоча б на маленьке колесо.
+  const wheelFamilies = useMemo(
+    () => families.filter((f) => all.filter((g) => familyOf(g, families)?.slug === f.slug).length >= 4),
+    [families, all],
   );
   const genres = useMemo(
     () => (roster ?? base).filter((g) => !removed.includes(g.id)),
@@ -343,7 +340,7 @@ export function WheelView() {
     setWinner(null);
     setOutcome(null);
     setDragged(true);
-    const dur = settings.secMin + Math.random() * (settings.secMax - settings.secMin);
+    const dur = SPIN_SECONDS[0] + Math.random() * (SPIN_SECONDS[1] - SPIN_SECONDS[0]);
     const n = wheel.length;
     const seg = 360 / n;
     const landed = Math.floor(Math.random() * n);
@@ -463,14 +460,14 @@ export function WheelView() {
       >
         <div className="absolute inset-0 -z-10 bg-[radial-gradient(80%_110%_at_75%_60%,var(--c-soft),transparent_70%)]" />
         <div className="absolute top-4 right-4 z-10 flex gap-1.5 sm:right-6">
-          <IconButton
-            label={t("wheel.settings")}
+          <button
+            type="button"
             onClick={() => setTuning(true)}
-            className="bg-surface-2/80"
             disabled={spinning}
+            className="h-10 rounded-full bg-surface-2/80 px-4 text-[14.5px] font-semibold transition-colors hover:bg-surface-3 disabled:opacity-50"
           >
-            <SlidersHorizontal className="size-5" />
-          </IconButton>
+            {t("wheel.change")}
+          </button>
           <IconButton
             label={settings.sound ? t("wheel.soundOff") : t("wheel.soundOn")}
             onClick={() => update({ sound: !settings.sound })}
@@ -482,7 +479,7 @@ export function WheelView() {
 
         {/* Табло: назва сторінки, а щойно платівка рушила — жанр під голкою */}
         <div className="flex w-full min-w-0 flex-col max-lg:min-h-[168px] lg:flex-1">
-          <h1 className={cn("wheel-readout serif-title max-lg:pr-24", live && "hidden")} style={TITLE_FIT}>
+          <h1 className={cn("wheel-readout serif-title max-lg:pt-12", live && "hidden")} style={TITLE_FIT}>
             {t("nav.wheel")}
           </h1>
           {/* Текст ставить place(), React його не чіпає. */}
@@ -490,7 +487,7 @@ export function WheelView() {
             ref={readout}
             aria-live={spinning ? "off" : "polite"}
             className={cn(
-              "wheel-readout serif-title text-[var(--c)] max-lg:pr-24",
+              "wheel-readout serif-title text-[var(--c)] max-lg:pt-12",
               !live && "hidden",
               outcome?.kind === "out" && "line-through decoration-2 opacity-60",
             )}
@@ -552,81 +549,75 @@ export function WheelView() {
 
       {won ? <WheelPlaylist key={won.seed} genre={won.genre} seed={won.seed} /> : null}
 
-      <Dialog open={tuning} onOpenChange={setTuning} title={t("wheel.settings")}>
-        <div className="space-y-5 text-[15px]">
-          <Row label={t("wheel.which")}>
-            <Segmented
-              value={settings.mode}
-              disabled={locked}
-              onChange={(mode) => update({ mode }, { composition: true })}
-              options={[
-                { value: "random", label: t("wheel.modeRandom") },
-                { value: "custom", label: t("wheel.modeCustom") },
-              ]}
-            />
-          </Row>
-          {settings.mode === "random" ? (
-            <Row label={t("wheel.count")}>
-              <NumStepper
-                label={t("wheel.count")}
-                value={count}
-                min={MIN_ON_WHEEL}
-                max={Math.max(MIN_ON_WHEEL, Math.min(60, all.length))}
-                disabled={locked}
-                onChange={(v) => update({ count: v }, { composition: true })}
-              />
-            </Row>
-          ) : (
-            <Row label={t("wheel.selected", { count: settings.custom.length })}>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={locked}
+      <Dialog open={tuning} onOpenChange={setTuning} title={t("wheel.settings")} className="max-w-[560px]">
+        <fieldset disabled={locked} className="space-y-7">
+          <div>
+            <h3 className="mb-3 text-[16px] font-semibold">{t("wheel.which")}</h3>
+            <div className="flex flex-wrap gap-2">
+              <Chip
+                on={settings.mode === "random"}
+                onClick={() => update({ mode: "random" }, { composition: true })}
+              >
+                {t("wheel.anyGenres")}
+              </Chip>
+              {wheelFamilies.map((f) => (
+                <Chip
+                  key={f.slug}
+                  on={settings.mode === "family" && settings.family === f.slug}
+                  onClick={() => update({ mode: "family", family: f.slug }, { composition: true })}
+                >
+                  {f.name}
+                </Chip>
+              ))}
+              <Chip
+                on={settings.mode === "custom"}
                 onClick={() => {
                   setTuning(false);
                   setPicking(true);
                 }}
               >
-                <Plus className="size-4" /> {t("wheel.pick")}
-              </Button>
-            </Row>
+                {t("wheel.modeCustom")}
+              </Chip>
+            </div>
+          </div>
+          {settings.mode === "custom" ? null : (
+            <div>
+              <h3 className="mb-3 text-[16px] font-semibold">{t("wheel.howMany")}</h3>
+              <div className="grid grid-cols-3 gap-2">
+                {COUNTS.map((n) => (
+                  <Chip
+                    key={n}
+                    on={settings.count === n}
+                    onClick={() => update({ count: n }, { composition: true })}
+                    className="h-14 text-[22px] font-bold"
+                  >
+                    {n}
+                  </Chip>
+                ))}
+              </div>
+            </div>
           )}
-          <Row label={t("wheel.duration")}>
-            <span className="flex items-center gap-1">
-              <NumStepper
-                label={t("wheel.duration")}
-                value={settings.secMin}
-                min={1}
-                max={30}
-                onChange={(v) => update({ secMin: v, secMax: Math.max(v, settings.secMax) })}
-              />
-              <span className="text-muted">—</span>
-              <NumStepper
-                label={t("wheel.duration")}
-                value={settings.secMax}
-                min={1}
-                max={30}
-                onChange={(v) => update({ secMax: v, secMin: Math.min(v, settings.secMin) })}
-              />
-            </span>
-          </Row>
-          <label className="flex cursor-pointer items-start justify-between gap-4">
+          <label className="flex cursor-pointer items-center justify-between gap-4 rounded-2xl bg-surface-3 p-4">
             <span>
-              {t("wheel.eliminate")}
-              <span className="block text-[13.5px] text-muted">{t("wheel.eliminateHint")}</span>
+              <span className="block text-[16px] font-semibold">{t("wheel.knockout")}</span>
+              <span className="block text-[14.5px] text-muted">{t("wheel.knockoutHint")}</span>
             </span>
             <input
               type="checkbox"
+              role="switch"
+              aria-checked={settings.eliminate}
               checked={settings.eliminate}
-              disabled={locked}
               onChange={(e) => {
                 update({ eliminate: e.target.checked }, { composition: true });
                 reset();
               }}
-              className="mt-1 size-5 accent-[var(--n-accent)]"
+              className="wheel-switch"
             />
           </label>
-        </div>
+          <Button size="lg" className="w-full" onClick={() => setTuning(false)}>
+            {t("common.done")}
+          </Button>
+        </fieldset>
       </Dialog>
 
       <GenrePicker
@@ -634,18 +625,38 @@ export function WheelView() {
         onOpenChange={setPicking}
         genres={all}
         selected={settings.custom}
-        onChange={(custom) => update({ custom }, { composition: true })}
+        onChange={(custom) =>
+          update({ custom, mode: custom.length ? "custom" : "random" }, { composition: true })
+        }
       />
     </div>
   );
 }
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
+function Chip({
+  on,
+  onClick,
+  className,
+  children,
+}: {
+  on: boolean;
+  onClick: () => void;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <span>{label}</span>
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={cn(
+        "h-11 rounded-full px-4 text-[15px] font-medium transition-[background-color,scale] active:scale-[0.97] disabled:opacity-50",
+        on ? "bg-accent text-on-accent" : "bg-surface-3 text-fg hover:bg-line-strong",
+        className,
+      )}
+    >
       {children}
-    </div>
+    </button>
   );
 }
 

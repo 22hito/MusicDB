@@ -78,6 +78,13 @@
       "when": 1797953551504,
       "tag": "0010_catalog_growth",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797973007687,
+      "tag": "0011_shared_battles",
+      "breakpoints": true
     }
   ]
 }

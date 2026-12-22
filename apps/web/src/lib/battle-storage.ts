@@ -9,7 +9,15 @@ const BATTLE_KEY = "nowl-battle-v2";
 const WINNERS_KEY = "nowl-battle-winners";
 const CHORUS_KEY = "nowl-battle-chorus";
 
-export type SavedBattle = { title: string; initial: Track[]; choices: (0 | 1)[]; savedAt: number };
+export type SavedBattle = {
+  title: string;
+  initial: Track[];
+  choices: (0 | 1)[];
+  savedAt: number;
+  /** Батл користувача, у статистику якого піде результат, і ключ цього турніру. */
+  battleId?: string | undefined;
+  runKey?: string | undefined;
+};
 export type BattleWinner = {
   id: string;
   title: string;

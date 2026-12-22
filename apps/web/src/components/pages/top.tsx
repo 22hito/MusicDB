@@ -13,10 +13,13 @@ import { ArtistLinks, Equalizer, LikeButton } from "@/components/music/common";
 import { useTrackMenu } from "@/components/music/track-actions";
 import { Cover } from "@/components/ui/cover";
 import { ContextMenu } from "@/components/ui/menu";
+import { Picker } from "@/components/ui/picker";
+import { Vinyl } from "@/components/ui/vinyl";
 import { cn } from "@/lib/cn";
 import { useDominantColor } from "@/lib/color";
 import { useGenreName } from "@/lib/genre-name";
 import { useT } from "@/lib/i18n";
+import { sized } from "@/lib/image";
 import { playerStore, usePlayer } from "@/player/store";
 
 const periods = ["day", "week", "month", "all"] as const;
@@ -62,9 +65,17 @@ export function TopView() {
   return (
     <div className="pb-10">
       <section
-        className="chart-stage px-4 pt-4 pb-6 text-white sm:px-6 sm:pb-9"
+        className="chart-stage relative isolate overflow-hidden px-4 pt-4 pb-7 text-white sm:px-6 sm:pb-11"
         style={{ "--cover": color } as CSSProperties}
       >
+        {leader?.release?.coverUrl ? (
+          <img
+            src={sized(leader.release.coverUrl, 500) ?? ""}
+            alt=""
+            aria-hidden
+            className="absolute inset-0 -z-10 size-full scale-125 object-cover opacity-25 blur-[60px] saturate-150"
+          />
+        ) : null}
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <h1 className="serif-title text-[32px] leading-[1.1] sm:text-[40px]">{t("nav.top")}</h1>
           <div className="flex flex-wrap items-center gap-2">
@@ -85,19 +96,17 @@ export function TopView() {
                 </button>
               ))}
             </div>
-            <select
+            <Picker
+              tone="stage"
+              align="end"
+              label={t("catalog.genres")}
               value={genre}
-              onChange={(e) => setGenre(e.target.value)}
-              aria-label={t("catalog.genres")}
-              className="h-11 max-w-48 rounded-full bg-black/25 px-4 text-[14px] font-semibold outline-offset-2 [&>option]:text-black"
-            >
-              <option value="">{t("top.allGenres")}</option>
-              {topGenres.map((g) => (
-                <option key={g.id} value={g.slug}>
-                  {genreLabel(g.name)}
-                </option>
-              ))}
-            </select>
+              onChange={setGenre}
+              options={[
+                { value: "", label: t("top.allGenres") },
+                ...topGenres.map((g) => ({ value: g.slug, label: genreLabel(g.name) })),
+              ]}
+            />
           </div>
         </div>
 
@@ -119,9 +128,9 @@ export function TopView() {
             ) : null}
           </div>
         ) : (
-          <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-7 lg:mt-9 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-center">
+          <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-7 lg:mt-9 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-center">
             <Leader track={leader} tracks={tracks} context={context} />
-            <ol className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1">
+            <ol className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
               {tracks.slice(1, 5).map((x, i) => (
                 <Runner key={x.id} track={x} context={context} onPlay={() => play(i + 1)} />
               ))}
@@ -131,7 +140,7 @@ export function TopView() {
       </section>
 
       {tracks.length > 5 ? (
-        <ol className="mt-4 px-2 sm:px-4">
+        <ol className="mt-5 gap-x-8 px-2 sm:px-4 xl:columns-2">
           {tracks.slice(5).map((x, i) => (
             <TopRow key={x.id} track={x} onPlay={() => play(i + 5)} context={context} />
           ))}
@@ -171,19 +180,36 @@ function Leader({ track, tracks, context }: { track: ChartEntry; tracks: ChartEn
   const playing = usePlayer((s) => s.status === "playing" || s.status === "loading") && active;
   return (
     <div className="flex min-w-0 flex-col gap-5 sm:flex-row sm:items-end sm:gap-7">
-      <Link href={`/track/${track.id}`} className="shrink-0" tabIndex={-1} aria-hidden>
+      <Link
+        href={`/track/${track.id}`}
+        className="relative block w-[72%] shrink-0 sm:mr-[88px] sm:w-[260px] xl:mr-[116px] xl:w-[340px]"
+        tabIndex={-1}
+        aria-hidden
+      >
+        <Vinyl
+          src={track.release?.coverUrl}
+          seed={track.id}
+          playing={playing}
+          imageSize={600}
+          className="absolute top-[3%] left-[36%] aspect-square w-[94%]"
+        />
         <Cover
           src={track.release?.coverUrl}
           alt=""
           size={600}
           seed={track.id}
-          rounded="lg"
+          rounded="sm"
           priority
-          className="w-full shadow-[0_30px_60px_-24px_rgb(0_0_0/0.75)] sm:w-[260px] xl:w-[320px]"
+          className="relative w-full shadow-[14px_0_40px_-8px_rgb(0_0_0/0.75)]"
         />
       </Link>
       <div className="min-w-0">
-        <span className="serif-title block text-[88px] leading-[0.8] sm:text-[120px]">1</span>
+        <span className="flex items-end gap-3">
+          <span className="serif-title text-[92px] leading-[0.78] sm:text-[132px]">1</span>
+          <span className="pb-0.5 text-[15px] font-medium text-white/80">
+            {t("top.listeners", { count: score(track) })}
+          </span>
+        </span>
         <Link
           href={`/track/${track.id}`}
           className="serif-title mt-4 line-clamp-3 pb-1 text-[34px] leading-[1.05] text-balance hover:underline sm:text-[44px]"
@@ -218,7 +244,7 @@ function Runner({ track, context, onPlay }: { track: ChartEntry; context: Contex
   const current = useCurrent(track.id, context);
   const playing = usePlayer((s) => s.status === "playing");
   return (
-    <li className="group relative flex items-center gap-4 rounded-xl p-2 transition-colors hover:bg-white/10">
+    <li className="group relative flex items-center gap-4 rounded-2xl bg-black/20 p-2 transition-colors hover:bg-black/35">
       <span className="serif-title w-10 shrink-0 text-center text-[40px] leading-none">{track.rank}</span>
       <button
         type="button"
@@ -254,6 +280,9 @@ function Runner({ track, context, onPlay }: { track: ChartEntry; context: Contex
           {track.title}
         </Link>
         <ArtistLinks artists={track.artists} className="block truncate text-[15px] text-white/80" />
+      </span>
+      <span className="shrink-0 pr-2 text-[14px] text-white/75 max-sm:hidden">
+        {t("top.listeners", { count: score(track) })}
       </span>
     </li>
   );
@@ -294,10 +323,15 @@ function TopRow({ track, onPlay, context }: { track: ChartEntry; onPlay: () => v
   return (
     <ContextMenu items={menu}>
       <li
-        className="group grid grid-cols-[44px_56px_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 py-2 hover:bg-surface-2/70 sm:gap-4 lg:grid-cols-[56px_56px_minmax(0,1.3fr)_minmax(0,1fr)_auto]"
+        className="group grid break-inside-avoid grid-cols-[48px_56px_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-surface-2/70 sm:gap-4"
         onDoubleClick={onPlay}
       >
-        <span className="flex justify-center font-serif text-[26px] leading-none font-semibold tabular-nums">
+        <span
+          className={cn(
+            "flex justify-center font-serif leading-none font-semibold tabular-nums",
+            track.rank <= 10 ? "text-[32px] text-accent" : "text-[24px] text-fg-2",
+          )}
+        >
           {current && playing ? <Equalizer /> : track.rank}
         </span>
         <button
@@ -323,18 +357,9 @@ function TopRow({ track, onPlay, context }: { track: ChartEntry; onPlay: () => v
           </Link>
           <ArtistLinks artists={track.artists} className="block truncate text-[14.5px] text-muted" />
         </div>
-        {track.release ? (
-          <Link
-            href={`/album/${track.release.id}`}
-            className="hidden truncate text-[14.5px] text-muted hover:text-fg hover:underline lg:block"
-          >
-            {track.release.title}
-          </Link>
-        ) : (
-          <span className="hidden lg:block" />
-        )}
         <div className="flex items-center gap-3 text-[14px] text-muted">
           <Movement track={track} />
+          <span className="tabular-nums max-sm:hidden">{t("top.listeners", { count: score(track) })}</span>
           <LikeButton track={track} size="sm" />
           <span className="hidden w-11 text-right tabular-nums sm:inline">
             {formatDuration(track.durationMs)}

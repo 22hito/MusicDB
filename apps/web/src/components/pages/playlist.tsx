@@ -12,6 +12,7 @@ import {
   Search,
   Share2,
   Shuffle,
+  Swords,
   Trash2,
   Users,
 } from "lucide-react";
@@ -49,6 +50,15 @@ export function PlaylistView({ id, initial }: { id: string; initial: PlaylistDet
 
   const menu: MenuItem[] = [
     { label: t("track.addToQueue"), onSelect: () => playerStore.getState().addToQueue(tracks) },
+    ...(tracks.length >= 4
+      ? [
+          {
+            label: t("battle.makeFrom"),
+            icon: <Swords />,
+            onSelect: () => router.push(`/battle/new?playlist=${data.id}`),
+          },
+        ]
+      : []),
     {
       label: t("common.copyLink"),
       icon: <Share2 />,

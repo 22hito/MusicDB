@@ -211,6 +211,9 @@ importers:
       '@musicdb/groove':
         specifier: workspace:*
         version: link:../../packages/groove
+      '@musicdb/player':
+        specifier: workspace:*
+        version: link:../../packages/player
       '@scalar/hono-api-reference':
         specifier: ^0.12.9
         version: 0.12.9(hono@4.13.26)

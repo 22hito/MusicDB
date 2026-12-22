@@ -2,9 +2,10 @@
 /**
  * Сітка турніру: учасники з двох боків, раунди сходяться до переможця в центрі. На сторінці батлу вона
  * показує, хто грає, у самому турнірі — хто вже пройшов далі. Малюємо щонайбільше 32 учасників.
+ * Якщо пісень не степінь двійки, крайня колонка — відбір: у ній лише ті, хто його грає.
  */
 import type { Track } from "@musicdb/contracts/client";
-import type { TournamentState } from "@musicdb/player";
+import { qualifierPairs, type TournamentState } from "@musicdb/player";
 import { type CSSProperties, type ReactNode, useMemo } from "react";
 import { Cover } from "@/components/ui/cover";
 import { cn } from "@/lib/cn";
@@ -26,16 +27,28 @@ export function Bracket({
   children?: ReactNode;
 }) {
   const shown = Math.min(size, BRACKET_MAX);
-  const half = shown / 2;
+  const qualifiers = qualifierPairs(shown);
+  // Повна сітка: з відбором крайня колонка вдвічі більша за основну, але місця тих, хто без відбору, порожні.
+  const slots = qualifiers ? (shown - qualifiers) * 2 : shown;
+  const half = slots / 2;
   const cols = Math.log2(half) + 1;
 
   const { cells, lines } = useMemo(() => {
     // Хто грає в кожному раунді: перший — усі, далі — переможці попереднього (поки відомі).
-    const rounds: (Track | null)[][] = [Array.from({ length: shown }, (_, i) => tracks?.[i] ?? null)];
+    const rounds: (Track | null)[][] = [
+      Array.from({ length: slots }, (_, i) =>
+        qualifiers && i >= qualifiers * 2 ? null : (tracks?.[i] ?? null),
+      ),
+    ];
     const lost = new Set<string>();
-    for (let n = shown; n > 2; n /= 2) {
-      const played = state?.steps.filter((m) => m.size === n) ?? [];
-      rounds.push(Array.from({ length: n / 2 }, (_, i) => played[i]?.winner ?? null));
+    for (let n = slots; n > 2; n /= 2) {
+      const first = n === slots && qualifiers > 0;
+      const played = state?.steps.filter((m) => m.size === (first ? shown : n)) ?? [];
+      rounds.push(
+        Array.from({ length: n / 2 }, (_, i) =>
+          first && i >= qualifiers ? (tracks?.[i + qualifiers] ?? null) : (played[i]?.winner ?? null),
+        ),
+      );
       for (const m of played) lost.add(`${n}:${m.loser.id}`);
     }
     const cells: Cell[] = [];
@@ -48,6 +61,7 @@ export function Bracket({
     for (const [c, list] of rounds.entries()) {
       const side = list.length / 2;
       for (const [i, track] of list.entries()) {
+        if (c === 0 && qualifiers && i >= qualifiers * 2) continue;
         const right = i >= side;
         const y = (((right ? i - side : i) + 0.5) / side) * 100;
         cells.push({
@@ -55,8 +69,8 @@ export function Bracket({
           x: x(c, right),
           y,
           track,
-          out: !!track && lost.has(`${shown / 2 ** c}:${track.id}`),
-          first: c === 0,
+          out: !!track && lost.has(`${slots / 2 ** c}:${track.id}`),
+          first: c === 0 || (c === 1 && qualifiers > 0 && i >= qualifiers),
         });
         if (c < rounds.length - 1) {
           const next = (Math.floor((right ? i - side : i) / 2) + 0.5) / (side / 2);
@@ -66,7 +80,7 @@ export function Bracket({
       }
     }
     return { cells, lines };
-  }, [tracks, shown, cols, state]);
+  }, [tracks, shown, slots, qualifiers, cols, state]);
 
   return (
     <div className="bracket relative w-full" style={{ "--n": half } as CSSProperties}>

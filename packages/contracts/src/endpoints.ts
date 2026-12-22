@@ -2,9 +2,11 @@
  * Таблиця всіх ендпоінтів API v1 — єдине джерело правди:
  * сервер реєструє маршрути й валідує вхід за нею, SDK типізує виклики, OpenAPI генерується з неї ж.
  */
+
 import { z } from "zod";
 import { Id, IsoDate, IsoDateTime, Ok, PageQuery, page } from "./common";
 import { endpoint } from "./endpoint";
+import { BATTLE_MAX, BATTLE_MIN } from "./limits";
 import {
   Announcement,
   Artist,
@@ -1562,7 +1564,102 @@ const BattleWinStats = z.object({
   mine: z.number().int(),
 });
 
+/** Батл, який склав користувач: його може зіграти будь-хто. */
+export const Battle = z
+  .object({
+    id: Id,
+    title: z.string(),
+    author: UserRef,
+    trackCount: z.number().int(),
+    /** Скільки разів зіграно до кінця. */
+    playCount: z.number().int(),
+    /** До 8 обкладинок учасників. */
+    covers: z.array(z.string()),
+    /** Хто виграє найчастіше (null — ще не грали). */
+    leader: z.object({ id: Id, title: z.string(), artists: z.string() }).nullable(),
+    createdAt: IsoDateTime,
+  })
+  .meta({ id: "Battle" });
+export type Battle = z.infer<typeof Battle>;
+
+export const BattleEntry = z
+  .object({
+    track: Track,
+    /** Виграні турніри, виграні пари, зіграні пари. */
+    titles: z.number().int(),
+    won: z.number().int(),
+    played: z.number().int(),
+  })
+  .meta({ id: "BattleEntry" });
+export type BattleEntry = z.infer<typeof BattleEntry>;
+
+/** Батл з усіма учасниками: спершу найсильніші за статистикою. */
+export const BattleDetail = Battle.extend({ entries: z.array(BattleEntry) }).meta({ id: "BattleDetail" });
+export type BattleDetail = z.infer<typeof BattleDetail>;
+
 const battle = {
+  list: endpoint({
+    method: "GET",
+    path: "/v1/battles",
+    summary: "Батли користувачів",
+    tag: "battle",
+    auth: "optional",
+    query: PageQuery.extend({
+      sort: z.enum(["popular", "recent"]).default("popular"),
+      /** Лише мої. */
+      mine: z.enum(["true", "false"]).optional(),
+    }),
+    response: page(Battle),
+  }),
+  get: endpoint({
+    method: "GET",
+    path: "/v1/battles/:id",
+    summary: "Батл: учасники й статистика",
+    tag: "battle",
+    auth: "public",
+    params: IdParam,
+    response: BattleDetail,
+  }),
+  create: endpoint({
+    method: "POST",
+    path: "/v1/battles",
+    summary: "Створити батл із плейлиста або вибраних пісень",
+    tag: "battle",
+    auth: "user",
+    body: z.object({
+      title: z.string().trim().min(1).max(80),
+      trackIds: z.array(Id).min(BATTLE_MIN).max(BATTLE_MAX),
+    }),
+    response: Battle,
+    rateLimit: { max: 20, windowSeconds: 3600 },
+  }),
+  remove: endpoint({
+    method: "DELETE",
+    path: "/v1/battles/:id",
+    summary: "Видалити свій батл (модератор — будь-який)",
+    tag: "battle",
+    auth: "user",
+    params: IdParam,
+  }),
+  finish: endpoint({
+    method: "POST",
+    path: "/v1/battles/:id/runs",
+    summary: "Зарахувати зіграний турнір у статистику батлу",
+    tag: "battle",
+    auth: "optional",
+    params: IdParam,
+    body: z.object({
+      runKey: z.string().regex(/^[a-zA-Z0-9-]{8,64}$/),
+      /** Порядок пісень на початку й вибір у кожній парі: 0 — перша, 1 — друга. */
+      order: z.array(Id).min(BATTLE_MIN).max(BATTLE_MAX),
+      choices: z
+        .string()
+        .regex(/^[01]+$/)
+        .max(BATTLE_MAX),
+    }),
+    response: BattleDetail,
+    rateLimit: { max: 40, windowSeconds: 3600 },
+  }),
   recordWin: endpoint({
     method: "POST",
     path: "/v1/battle/wins",

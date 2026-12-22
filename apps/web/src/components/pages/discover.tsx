@@ -10,6 +10,7 @@ import { PlayContextButton } from "@/components/music/common";
 import { TrackList } from "@/components/music/track-list";
 import { Button } from "@/components/ui/button";
 import { PageTitle } from "@/components/ui/heading";
+import { Picker } from "@/components/ui/picker";
 import { useI18n, useT } from "@/lib/i18n";
 
 // ─── Всі виконавці ────────────────────────────────────────────────────────
@@ -38,18 +39,12 @@ export function ArtistsView() {
             className="h-10 w-full rounded-full border border-line bg-surface-2/70 pr-3 pl-9 text-sm outline-none focus:border-accent"
           />
         </label>
-        <select
+        <Picker
+          label={t("catalog.sort")}
           value={sort}
-          onChange={(e) => setSort(e.target.value as typeof sort)}
-          aria-label={t("catalog.sort")}
-          className="h-10 rounded-full border border-line bg-surface-2/70 px-3 text-sm outline-none focus:border-accent"
-        >
-          {artistSorts.map((s) => (
-            <option key={s} value={s}>
-              {t(`artists.${s}`)}
-            </option>
-          ))}
-        </select>
+          onChange={setSort}
+          options={artistSorts.map((x) => ({ value: x, label: t(`artists.${x}`) }))}
+        />
       </div>
       {!list.isLoading && items.length === 0 ? (
         <p className="px-6 py-16 text-center text-muted">{t("artists.empty")}</p>

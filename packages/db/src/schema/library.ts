@@ -221,3 +221,63 @@ export const battleWins = pgTable(
     index("battle_wins_track_idx").on(t.trackId),
   ],
 );
+
+/**
+ * Батли, які склали користувачі (з плейлиста чи вибраних пісень): їх грає будь-хто, а статистика спільна.
+ * Лічильники тримаємо в рядках пісень — рейтинг батлу рахувати з історії ігор щоразу задорого.
+ */
+export const battles = pgTable(
+  "battles",
+  {
+    id: id(),
+    authorId: text("author_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    playCount: integer("play_count").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("battles_popular_idx").on(t.playCount.desc(), t.createdAt.desc()),
+    index("battles_author_idx").on(t.authorId),
+  ],
+);
+
+export const battleTracks = pgTable(
+  "battle_tracks",
+  {
+    battleId: text("battle_id")
+      .notNull()
+      .references(() => battles.id, { onDelete: "cascade" }),
+    trackId: text("track_id")
+      .notNull()
+      .references(() => tracks.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    /** Скільки турнірів виграла, у скількох парах перемогла й скільки пар зіграла. */
+    titles: integer("titles").notNull().default(0),
+    won: integer("won").notNull().default(0),
+    played: integer("played").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.battleId, t.trackId] }), index("battle_tracks_track_idx").on(t.trackId)],
+);
+
+/** Зіграний турнір батлу. runKey приходить із клієнта: повторне надсилання не рахується вдруге. */
+export const battleRuns = pgTable(
+  "battle_runs",
+  {
+    id: id(),
+    battleId: text("battle_id")
+      .notNull()
+      .references(() => battles.id, { onDelete: "cascade" }),
+    /** null — грав гість. */
+    userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
+    runKey: text("run_key").notNull(),
+    championId: text("champion_id").references(() => tracks.id, { onDelete: "set null" }),
+    size: integer("size").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("battle_runs_key").on(t.battleId, t.runKey),
+    index("battle_runs_user_idx").on(t.userId),
+  ],
+);

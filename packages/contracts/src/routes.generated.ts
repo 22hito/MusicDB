@@ -163,6 +163,11 @@ export const routes = {
     resolve: { method: "GET", path: "/v1/legacy/:kind/:id" },
   },
   battle: {
+    list: { method: "GET", path: "/v1/battles" },
+    get: { method: "GET", path: "/v1/battles/:id" },
+    create: { method: "POST", path: "/v1/battles" },
+    remove: { method: "DELETE", path: "/v1/battles/:id" },
+    finish: { method: "POST", path: "/v1/battles/:id/runs" },
     recordWin: { method: "POST", path: "/v1/battle/wins" },
     wins: { method: "GET", path: "/v1/tracks/:id/battle-wins" },
   },
