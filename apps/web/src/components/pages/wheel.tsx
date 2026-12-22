@@ -676,7 +676,7 @@ function Disc({
       ? `M0 ${-r1} A${r1} ${r1} 0 1 1 -0.01 ${-r1} Z`
       : `M${point(a0, r0)} L${point(a0, r1)} A${r1} ${r1} 0 ${seg > 180 ? 1 : 0} 1 ${point(a1, r1)} L${point(a1, r0)} A${r0} ${r0} 0 ${seg > 180 ? 1 : 0} 0 ${point(a0, r0)} Z`;
   const fontSize = n <= 8 ? 6.6 : n <= 12 ? 5.8 : n <= 18 ? 4.6 : n <= 30 ? 3.4 : n <= 40 ? 2.6 : 1.9;
-  const maxChars = Math.max(8, Math.round(92 / fontSize));
+  const maxChars = Math.max(8, Math.round(110 / fontSize));
   return (
     <svg viewBox="-101 -101 202 202" className="pointer-events-none size-full" aria-hidden>
       <circle r="100.6" fill="#050507" />
@@ -707,7 +707,8 @@ function Disc({
               }
               textAnchor={vertical ? "end" : "start"}
               dominantBaseline="central"
-              fontSize={fontSize}
+              // Від голки до яблука — 46 одиниць: довгу назву набираємо меншим кеглем, а не ховаємо під кнопку.
+              fontSize={Math.min(fontSize, 46 / (label.length * 0.58))}
               fontWeight={600}
               className="wheel-label"
             >
