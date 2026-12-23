@@ -87,7 +87,8 @@ export function createAuth(env: Env, db: Database, mailer: Mailer | null = null)
           // Роль адміна — лише коли адресу підтвердив Google. Реєстрація з паролем пошту не перевіряє,
           // тож інакше будь-хто, хто знає адресу з ADMIN_EMAILS, зареєструвався б на неї й став адміном.
           before: async (user) =>
-            user.emailVerified && env.adminEmails.has(user.email.toLowerCase())
+            user.emailVerified &&
+            (env.adminEmails.has(user.email.toLowerCase()) || env.ownerEmails.has(user.email.toLowerCase()))
               ? { data: { ...user, role: "admin" } }
               : { data: user },
         },

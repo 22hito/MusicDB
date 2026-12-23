@@ -33,6 +33,7 @@ import { offsetPage, readOffset } from "../../http/cursor";
 import { implement } from "../../http/endpoint";
 import { badRequest, conflict, forbidden, notFound } from "../../http/errors";
 import { clearMemo } from "../../http/memo";
+import { guardOwner, isOwnerEmail } from "../../http/owner";
 import { loadTrackDetail } from "../catalog/detail";
 import { iso, loadUserRefs, toUserRef } from "../catalog/hydrate";
 import { createTrack, removeTrack, updateTrack } from "../catalog/write";
@@ -303,6 +304,12 @@ async function banUser(db: DbOrTx, userId: string, reason: string | undefined) {
   await removeFromIndex(db, "user", [userId]);
 }
 
+/** Призначати, знімати й блокувати адмінів може лише власник (якщо він заданий). */
+function requireOwner(deps: Deps, user: SessionUser) {
+  if (deps.env.ownerEmails.size && !user.owner)
+    throw forbidden("owner_only", "Адмінів призначає і знімає лише власник сайту");
+}
+
 export const moderationRoutes = [
   // ─── Заявки ─────────────────────────────────────────────────────────────
 
@@ -529,6 +536,8 @@ export const moderationRoutes = [
     const updated = await deps.db.transaction(async (tx) => {
       const [r] = await tx.select().from(reports).where(eq(reports.id, params.id));
       if (!r) throw notFound("report");
+      if (body.action !== "dismiss")
+        await guardOwner(deps, user, await contentAuthor(tx, r.targetType, r.targetId), tx);
       if (body.action === "remove_content") await removeContent(tx, r.targetType, r.targetId);
       if (body.action === "ban_user") {
         const author = await contentAuthor(tx, r.targetType, r.targetId);
@@ -539,6 +548,7 @@ export const moderationRoutes = [
         const staff = target?.role === "admin" || target?.role === "moderator";
         if (staff && user.role !== "admin")
           throw forbidden("cannot_ban_staff", "Заблокувати модератора чи адміна може лише адмін");
+        if (target?.role === "admin") requireOwner(deps, user);
         await banUser(tx, author, body.note);
         await removeContent(tx, r.targetType, r.targetId);
       }
@@ -727,7 +737,7 @@ export const moderationRoutes = [
 
   // ─── Люди, журнал, зведення ─────────────────────────────────────────────
 
-  implement(endpoints.admin.users, async ({ deps, query }) => {
+  implement(endpoints.admin.users, async ({ deps, user, query }) => {
     const offset = readOffset(query.cursor);
     const term = query.q ? `%${query.q}%` : null;
     const rows = await deps.db
@@ -748,8 +758,10 @@ export const moderationRoutes = [
     return {
       items: page.items.map((u) => ({
         ...toUserRef(u),
-        email: u.email,
+        // Пошту власника не бачать навіть інші адміни.
+        email: isOwnerEmail(deps.env, u) && u.id !== user.id ? "" : u.email,
         role: (["user", "artist", "moderator", "admin"].includes(u.role) ? u.role : "user") as "user",
+        owner: isOwnerEmail(deps.env, u),
         banned: !!u.banned,
         createdAt: iso(u.createdAt),
       })),
@@ -760,8 +772,10 @@ export const moderationRoutes = [
   implement(endpoints.admin.setUser, async ({ deps, user, params, body }) => {
     if (params.id === user.id)
       throw badRequest("cannot_change_self", "Свою роль чи блокування змінити не можна");
-    const [target] = await deps.db.select({ id: users.id }).from(users).where(eq(users.id, params.id));
+    const [target] = await deps.db.select({ role: users.role }).from(users).where(eq(users.id, params.id));
     if (!target) throw notFound("user");
+    await guardOwner(deps, user, params.id);
+    if (target.role === "admin" || body.role === "admin") requireOwner(deps, user);
     await deps.db.transaction(async (tx) => {
       if (body.role) await tx.update(users).set({ role: body.role }).where(eq(users.id, params.id));
       if (body.banned === true) await banUser(tx, params.id, body.banReason);

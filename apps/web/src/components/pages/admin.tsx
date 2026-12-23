@@ -7,6 +7,7 @@ import {
   type Submission,
 } from "@musicdb/contracts/client";
 import { formatRelative } from "@musicdb/i18n";
+import { ApiError } from "@musicdb/sdk";
 import { invalidate, useApi, useEndpoint, useInfiniteEndpoint, useMe } from "@musicdb/sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Activity, Bug, ClipboardList, Flag, LayoutDashboard, Music, Users } from "lucide-react";
@@ -331,6 +332,7 @@ function BugReports() {
 
 function UsersAdmin() {
   const { t, locale } = useI18n();
+  const me = useMe().data;
   const api = useApi();
   const qc = useQueryClient();
   const [q, setQ] = useState("");
@@ -348,12 +350,21 @@ function UsersAdmin() {
             image: string | null;
             username: string | null;
             role: string;
+            owner: boolean;
             banned: boolean;
             createdAt: string;
           }[],
       ) ?? [],
     [list.data],
   );
+  const change = async (id: string, body: { role?: "user"; banned?: boolean }) => {
+    try {
+      await api.admin.setUser({ params: { id }, body });
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : t("errors.generic"));
+    }
+    await invalidate(qc, endpoints.admin.users);
+  };
   return (
     <div className="space-y-4">
       <input
@@ -371,33 +382,37 @@ function UsersAdmin() {
                 {u.name}
               </Link>
               <div className="truncate text-xs text-muted">
-                {u.email} · {formatRelative(u.createdAt, t, locale)}
+                {u.email ? `${u.email} · ` : ""}
+                {formatRelative(u.createdAt, t, locale)}
               </div>
             </div>
-            <select
-              value={u.role}
-              onChange={async (e) => {
-                await api.admin.setUser({ params: { id: u.id }, body: { role: e.target.value as "user" } });
-                await invalidate(qc, endpoints.admin.users);
-              }}
-              className="h-9 rounded-md bg-surface-3 px-2 text-sm"
-            >
-              {["user", "artist", "moderator", "admin"].map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
-            <Button
-              size="sm"
-              variant={u.banned ? "outline" : "danger"}
-              onClick={async () => {
-                await api.admin.setUser({ params: { id: u.id }, body: { banned: !u.banned } });
-                await invalidate(qc, endpoints.admin.users);
-              }}
-            >
-              {u.banned ? t("common.unblock") : t("common.block")}
-            </Button>
+            {u.owner || (u.role === "admin" && !me?.owner) || u.id === me?.id ? (
+              <span className="rounded-full bg-accent-soft px-3 py-1.5 text-[13px] font-semibold text-accent">
+                {u.owner ? t("admin.owner") : t(`admin.roles.${u.role as "user"}`)}
+              </span>
+            ) : (
+              <>
+                <select
+                  value={u.role}
+                  aria-label={u.name}
+                  onChange={(e) => change(u.id, { role: e.target.value as "user" })}
+                  className="h-9 rounded-md bg-surface-3 px-2 text-sm"
+                >
+                  {(["user", "artist", "moderator", ...(me?.owner ? ["admin"] : [])] as "user"[]).map((r) => (
+                    <option key={r} value={r}>
+                      {t(`admin.roles.${r}`)}
+                    </option>
+                  ))}
+                </select>
+                <Button
+                  size="sm"
+                  variant={u.banned ? "outline" : "danger"}
+                  onClick={() => change(u.id, { banned: !u.banned })}
+                >
+                  {u.banned ? t("common.unblock") : t("common.block")}
+                </Button>
+              </>
+            )}
           </li>
         ))}
       </ul>

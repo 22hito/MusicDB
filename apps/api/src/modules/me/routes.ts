@@ -4,7 +4,6 @@ import {
   bugReports,
   conversationMembers,
   conversations,
-  type DbOrTx,
   messages,
   notifications,
   posts,
@@ -21,6 +20,7 @@ import { and, count, desc, eq, gt, isNull, like, ne, or, sql } from "drizzle-orm
 import type { Deps, SessionUser } from "../../context";
 import { implement } from "../../http/endpoint";
 import { ApiError, conflict, notFound } from "../../http/errors";
+import { isOwnerEmail } from "../../http/owner";
 import { myCosmetics, setPresetOrClear, startProcessing } from "../../services/cosmetics";
 import { deleteFiles } from "../../services/maintenance";
 import { iso, rowsOf } from "../catalog/hydrate";
@@ -28,7 +28,8 @@ import { audit } from "../moderation/audit";
 import { uploadRules } from "../uploads/routes";
 import { myStats } from "./stats";
 
-export async function loadMe(db: DbOrTx, userId: string): Promise<Me> {
+export async function loadMe(deps: Deps, userId: string): Promise<Me> {
+  const { db } = deps;
   const [u] = await db.select().from(users).where(eq(users.id, userId));
   if (!u) throw notFound("user");
   const [sub] = await db
@@ -43,6 +44,7 @@ export async function loadMe(db: DbOrTx, userId: string): Promise<Me> {
     )
     .orderBy(desc(subscriptions.currentPeriodEnd))
     .limit(1);
+  const owner = isOwnerEmail(deps.env, u);
   return {
     id: u.id,
     email: u.email,
@@ -50,7 +52,10 @@ export async function loadMe(db: DbOrTx, userId: string): Promise<Me> {
     username: u.username,
     image: u.image,
     bio: u.bio,
-    role: (["user", "artist", "moderator", "admin"].includes(u.role) ? u.role : "user") as Me["role"],
+    role: owner
+      ? "admin"
+      : ((["user", "artist", "moderator", "admin"].includes(u.role) ? u.role : "user") as Me["role"]),
+    owner,
     locale: u.locale === "en" ? "en" : "uk",
     isPrivate: u.isPrivate,
     premium: { active: !!sub, until: sub ? iso(sub.end) : null },
@@ -81,7 +86,7 @@ const PERSONAL_FILES = [
 ];
 
 export const meRoutes = [
-  implement(endpoints.me.get, async ({ deps, user }) => loadMe(deps.db, user.id)),
+  implement(endpoints.me.get, async ({ deps, user }) => loadMe(deps, user.id)),
 
   implement(endpoints.me.update, async ({ deps, user, body }) => {
     const patch: Partial<typeof users.$inferInsert> = {};
@@ -103,11 +108,11 @@ export const meRoutes = [
       patch.image = body.avatarUploadId ? await imageUrlFromUpload(deps, user, body.avatarUploadId) : null;
     }
     if (Object.keys(patch).length) await deps.db.update(users).set(patch).where(eq(users.id, user.id));
-    return loadMe(deps.db, user.id);
+    return loadMe(deps, user.id);
   }),
 
   implement(endpoints.me.setCosmetic, async ({ deps, user, body }) => {
-    const me = await loadMe(deps.db, user.id);
+    const me = await loadMe(deps, user.id);
     if (!me.premium.active)
       throw new ApiError(403, "premium_required", "Оформлення профілю доступне з Premium");
     if (body.slot === "avatar" && body.preset) {
@@ -126,7 +131,7 @@ export const meRoutes = [
     } else {
       await setPresetOrClear(deps, user.id, body.slot, body.preset ?? null);
     }
-    return loadMe(deps.db, user.id);
+    return loadMe(deps, user.id);
   }),
 
   implement(endpoints.me.delete, async ({ deps, user }) => {

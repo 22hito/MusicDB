@@ -15,6 +15,7 @@ import type { Deps, SessionUser } from "../../context";
 import { offsetPage, readOffset } from "../../http/cursor";
 import { implement } from "../../http/endpoint";
 import { badRequest, forbidden, notFound } from "../../http/errors";
+import { guardOwner, isOwner as ownedBySiteOwner } from "../../http/owner";
 import { hydratePlaylists, iso, loadTracks, loadUserRefs, publishedTracks } from "../catalog/hydrate";
 import { imageUrlFromUpload } from "../me/routes";
 
@@ -39,7 +40,8 @@ async function loadPlaylist(db: DbOrTx, id: string) {
 async function access(deps: Deps, p: typeof playlists.$inferSelect, user: SessionUser | null) {
   const isOwner = !!user && user.id === p.ownerId;
   const isStaff = user?.role === "admin" || user?.role === "moderator";
-  const canView = p.visibility !== "private" || isOwner || isStaff;
+  const canView =
+    p.visibility !== "private" || isOwner || (isStaff && !(await ownedBySiteOwner(deps, p.ownerId)));
   const canEdit = isOwner || (!!user && p.collaborative && (await areFriends(deps.db, user.id, p.ownerId)));
   return { isOwner, canView, canEdit };
 }
@@ -242,6 +244,7 @@ export const playlistRoutes = [
   implement(endpoints.playlists.delete, async ({ deps, user, params }) => {
     const p = await loadPlaylist(deps.db, params.id);
     if (p.ownerId !== user.id && user.role !== "admin") throw forbidden();
+    await guardOwner(deps, user, p.ownerId);
     await deps.db.delete(playlists).where(eq(playlists.id, p.id));
     await removeFromIndex(deps.db, "playlist", [p.id]);
     deps.realtime.publish(p.ownerId, { type: "library.changed", scope: "playlists" });

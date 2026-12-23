@@ -611,6 +611,8 @@ export const uk = {
     },
   },
   admin: {
+    owner: "Власник",
+    roles: { user: "Користувач", artist: "Артист", moderator: "Модератор", admin: "Адмін" },
     growth: {
       title: "Наповнення каталогу",
       start: "Наповнювати",

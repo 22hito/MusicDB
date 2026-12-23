@@ -15,6 +15,8 @@ export type SessionUser = {
   name: string;
   image: string | null;
   role: Role;
+  /** Власник сайту (OWNER_EMAILS). */
+  owner: boolean;
   sessionId: string;
 };
 

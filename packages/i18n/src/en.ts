@@ -618,6 +618,8 @@ export const en: Shape<Messages> = {
     },
   },
   admin: {
+    owner: "Owner",
+    roles: { user: "User", artist: "Artist", moderator: "Moderator", admin: "Admin" },
     growth: {
       title: "Catalog growth",
       start: "Fill the catalog",

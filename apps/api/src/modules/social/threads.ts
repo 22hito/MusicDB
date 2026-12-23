@@ -6,6 +6,7 @@ import { isStaff } from "../../context";
 import { decodeCursor, encodeCursor } from "../../http/cursor";
 import { implement } from "../../http/endpoint";
 import { forbidden, notFound } from "../../http/errors";
+import { guardOwner } from "../../http/owner";
 import { iso, loadUserRefs } from "../catalog/hydrate";
 import { notify } from "./notify";
 
@@ -232,6 +233,7 @@ export const threadRoutes = [
   implement(endpoints.threads.delete, async ({ deps, user, params }) => {
     const t = await loadThread(deps, params.id);
     if (t.authorId !== user.id && !isStaff(user)) throw forbidden();
+    await guardOwner(deps, user, t.authorId);
     await deps.db.update(threads).set({ deletedAt: new Date() }).where(eq(threads.id, t.id));
   }),
 
@@ -239,6 +241,7 @@ export const threadRoutes = [
     const [p] = await deps.db.select().from(posts).where(eq(posts.id, params.id));
     if (!p || p.deletedAt) throw notFound("post");
     if (p.authorId !== user.id && !isStaff(user)) throw forbidden();
+    await guardOwner(deps, user, p.authorId);
     await deps.db.update(posts).set({ deletedAt: new Date() }).where(eq(posts.id, p.id));
   }),
 ];

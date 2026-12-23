@@ -21,6 +21,8 @@ const EnvSchema = z.object({
   GOOGLE_CLIENT_SECRET: z.string().optional(),
   /** Email-и, які при вході отримують роль admin (перехідний механізм до ролей у базі). */
   ADMIN_EMAILS: z.string().default(""),
+  /** Власник сайту (через кому): його не може змінити чи заблокувати жоден адмін, див. http/owner.ts. */
+  OWNER_EMAILS: z.string().default(""),
   STORAGE_DRIVER: z.enum(["local", "s3"]).default("local"),
   STORAGE_LOCAL_DIR: z.string().default("../../.data/storage"),
   S3_ENDPOINT: z.string().optional(),
@@ -75,6 +77,7 @@ export type Env = Omit<z.infer<typeof EnvSchema>, "PAYMENTS_MODE"> & {
   PAYMENTS_MODE: "stub" | "telegram" | "disabled";
   webOrigins: string[];
   adminEmails: Set<string>;
+  ownerEmails: Set<string>;
   youtubeKeys: string[];
   isProd: boolean;
   rateLimit: boolean;
@@ -109,6 +112,7 @@ export function loadEnv(source: Record<string, string | undefined> = process.env
     PAYMENTS_MODE: paymentsMode,
     webOrigins: list(env.WEB_ORIGINS),
     adminEmails: new Set(list(env.ADMIN_EMAILS).map((e) => e.toLowerCase())),
+    ownerEmails: new Set(list(env.OWNER_EMAILS).map((e) => e.toLowerCase())),
     youtubeKeys: [...new Set([...list(env.YOUTUBE_API_KEYS), ...keysFromFile(env.YOUTUBE_API_KEYS_FILE)])],
     isProd: env.NODE_ENV === "production",
     rateLimit: env.RATE_LIMIT ? env.RATE_LIMIT === "on" : env.NODE_ENV === "production",

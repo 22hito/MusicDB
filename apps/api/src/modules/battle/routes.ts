@@ -15,6 +15,7 @@ import { and, asc, desc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm"
 import { offsetPage, readOffset } from "../../http/cursor";
 import { implement } from "../../http/endpoint";
 import { badRequest, forbidden, notFound } from "../../http/errors";
+import { guardOwner } from "../../http/owner";
 import { loadTracks, publishedTracks } from "../catalog/hydrate";
 
 /** Скільки разів пісня ставала чемпіоном: усього й у цього користувача. */
@@ -190,6 +191,7 @@ export const battleRoutes = [
       .where(eq(battles.id, params.id));
     if (!b) throw notFound("battle");
     if (b.authorId !== user.id && user.role !== "admin" && user.role !== "moderator") throw forbidden();
+    await guardOwner(deps, user, b.authorId);
     await deps.db.delete(battles).where(eq(battles.id, params.id));
   }),
 

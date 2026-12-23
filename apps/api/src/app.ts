@@ -13,6 +13,7 @@ import { register } from "./http/endpoint";
 import { ApiError } from "./http/errors";
 import { clearMemo } from "./http/memo";
 import { buildOpenApi } from "./http/openapi";
+import { isOwnerEmail } from "./http/owner";
 import { limitAuth } from "./http/rate-limit";
 import { youtubeSearch } from "./modules/catalog/hydrate";
 import { desktopClaim, desktopCode, desktopExchange } from "./modules/desktop/login";
@@ -85,6 +86,10 @@ export function createApp(deps: Deps, opts: AppOptions = {}) {
 
   app.get("/health", (c) => c.json({ ok: true }));
 
+  // Плагін адміна в better-auth потрібен лише заради ролі й блокування в сесії. Його власні адреси (увійти під
+  // чужим акаунтом, змінити чужий пароль) сайт не використовує — і вони обходили б журнал дій та захист власника.
+  app.all("/v1/auth/admin/*", (c) => c.notFound());
+
   app.on(["GET", "POST"], "/v1/auth/*", async (c) => {
     await limitAuth(deps, c);
     return deps.auth.handler(c.req.raw);
@@ -95,12 +100,14 @@ export function createApp(deps: Deps, opts: AppOptions = {}) {
     if (c.req.path.startsWith("/v1/storage/") || c.req.path.startsWith("/v1/telegram/")) return next();
     const session = await deps.auth.api.getSession({ headers: c.req.raw.headers }).catch(() => null);
     if (session?.user && !session.user.banned) {
+      const owner = isOwnerEmail(deps.env, session.user);
       const user: SessionUser = {
         id: session.user.id,
         email: session.user.email,
         name: session.user.name,
         image: session.user.image ?? null,
-        role: ((session.user as { role?: string }).role ?? "user") as Role,
+        role: owner ? "admin" : (((session.user as { role?: string }).role ?? "user") as Role),
+        owner,
         sessionId: session.session.id,
       };
       c.set("user", user);

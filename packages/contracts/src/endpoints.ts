@@ -1432,7 +1432,13 @@ const admin = {
     auth: "admin",
     query: PageQuery.extend({ q: z.string().trim().max(100).optional() }),
     response: page(
-      UserRef.extend({ email: z.string(), role: Role, banned: z.boolean(), createdAt: IsoDateTime }),
+      UserRef.extend({
+        email: z.string(),
+        role: Role,
+        owner: z.boolean(),
+        banned: z.boolean(),
+        createdAt: IsoDateTime,
+      }),
     ),
   }),
   setUser: endpoint({

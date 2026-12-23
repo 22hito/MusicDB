@@ -316,6 +316,8 @@ export const Me = z
     image: z.string().nullable(),
     bio: z.string().nullable(),
     role: Role,
+    /** Власник сайту: лише він керує адмінами. */
+    owner: z.boolean(),
     locale: z.enum(["uk", "en"]),
     isPrivate: z.boolean(),
     premium: z.object({ active: z.boolean(), until: IsoDateTime.nullable() }),
