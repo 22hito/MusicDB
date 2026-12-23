@@ -49,9 +49,20 @@ export function Record({
     const paint = (now: number) =>
       SEGMENTS.forEach((s, i) => {
         const part = Math.max(0, Math.min(1, (now - s.t0) / (s.t1 - s.t0)));
-        heads.current[i]?.setAttribute("stroke-dasharray", `${part * s.len} ${LENGTH}`);
+        const head = heads.current[i];
+        head?.setAttribute("stroke-dasharray", `${part * s.len} ${LENGTH}`);
+        // Заокруглений кінець малює крапку навіть за нульової довжини.
+        head?.setAttribute("visibility", part > 0 ? "visible" : "hidden");
       });
-    if (!clip.playing) return paint(0);
+    const fade = (opacity: string, transition: string) => {
+      for (const head of heads.current) if (head) Object.assign(head.style, { opacity, transition });
+    };
+    // Уривок скінчився — лінія лишається там, куди дійшла, і м'яко гасне.
+    if (!clip.playing) {
+      paint(clip.at());
+      return fade("0", "opacity 500ms ease 250ms");
+    }
+    fade("1", "none");
     let frame = requestAnimationFrame(function tick() {
       paint(clip.at());
       frame = requestAnimationFrame(tick);
@@ -81,7 +92,7 @@ export function Record({
               r={R}
               strokeDasharray={`0 ${LENGTH}`}
               strokeDashoffset={-s.from}
-              strokeLinecap="butt"
+              visibility="hidden"
               className="stroke-white"
             />
           </g>

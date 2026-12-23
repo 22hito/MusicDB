@@ -81,6 +81,7 @@ export function useClip(url: string | undefined, seconds: number, onStale: () =>
     if (audio.current && !audio.current.paused) audio.current.pause();
     else play();
   }, [play]);
-  const at = useCallback(() => audio.current?.currentTime ?? 0, []);
+  // Пауза спрацьовує на кадр пізніше межі — без обмеження засвітилася б крапка наступного відрізка.
+  const at = useCallback(() => Math.min(audio.current?.currentTime ?? 0, limit.current), []);
   return { playing, at, toggle, stop, play };
 }

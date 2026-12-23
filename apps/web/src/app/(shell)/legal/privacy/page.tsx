@@ -40,6 +40,10 @@ function Ukrainian() {
           <b>Завантажені файли:</b> аудіо пісень ком&apos;юніті, картинки, скріншоти баг-репортів.
         </li>
         <li>
+          <b>Ігри й сповіщення:</b> результати «Пісні дня» та голоси в «Батлі тижня» (без акаунта — під
+          випадковим ключем браузера); адреса сповіщень браузера й часовий пояс, якщо ви їх увімкнули.
+        </li>
+        <li>
           <b>Технічні дані:</b> IP-адреса й рядок браузера/застосунку для кожного входу (список «Пристрої»),
           журнали помилок.
         </li>
@@ -118,6 +122,11 @@ function English() {
         </li>
         <li>
           <b>Uploads:</b> audio of community songs, images, screenshots in bug reports.
+        </li>
+        <li>
+          <b>Games and notifications:</b> your Song of the day results and Battle of the week votes (without
+          an account, under a random browser key); your browser&apos;s notification address and time zone if
+          you turn them on.
         </li>
         <li>
           <b>Technical data:</b> the IP address and browser or app string for every sign-in (the “Devices”
