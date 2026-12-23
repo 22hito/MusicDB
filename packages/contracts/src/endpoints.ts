@@ -1758,23 +1758,59 @@ export const DailyAnswer = z
 export type DailyAnswer = z.infer<typeof DailyAnswer>;
 
 const DailyParam = z.object({ number: z.coerce.number().int().min(1).max(100_000) });
+/** all — спільна пісня дня, ua — українська. */
+const DailyQuery = z.object({ mode: z.enum(["all", "ua"]).default("all") });
+/** Випадковий ключ браузера: рахує людину один раз, навіть якщо вона грає без входу. */
+const PlayerKey = z.string().regex(/^[\w-]{16,40}$/);
+
+export const DailyStats = z
+  .object({
+    /** Скільки людей дограли цей день. */
+    players: z.number().int(),
+    /** Скільки вгадали з 1-ї, 2-ї … 6-ї спроби. */
+    solved: z.array(z.number().int()).length(6),
+  })
+  .meta({ id: "DailyStats" });
+export type DailyStats = z.infer<typeof DailyStats>;
+
+export const DailyBoardRow = z
+  .object({
+    user: UserRef,
+    points: z.number().int(),
+    /** Сім днів тижня: з якої спроби вгадано, 0 — не вгадано, null — не грали. */
+    days: z.array(z.number().int().nullable()).length(7),
+  })
+  .meta({ id: "DailyBoardRow" });
+export type DailyBoardRow = z.infer<typeof DailyBoardRow>;
+
 const daily = {
   today: endpoint({
     method: "GET",
     path: "/v1/daily",
     summary: "«Пісня дня»: сьогоднішній уривок",
-    tag: "discover",
+    tag: "games",
     auth: "public",
+    query: DailyQuery,
     response: DailyPuzzle,
+  }),
+  board: endpoint({
+    method: "GET",
+    path: "/v1/daily/board",
+    summary: "Рейтинг тижня: я й ті, на кого я підписаний",
+    tag: "games",
+    auth: "user",
+    query: DailyQuery,
+    response: z.object({ items: z.array(DailyBoardRow) }),
   }),
   guess: endpoint({
     method: "POST",
     path: "/v1/daily/:number/guess",
     rateLimit: { max: 120, windowSeconds: 3600 },
     summary: "Перевірити відповідь",
-    tag: "discover",
+    tag: "games",
     auth: "public",
     params: DailyParam,
+    query: DailyQuery,
     body: z.object({ songId: z.number().int().positive() }),
     response: z.object({ correct: z.boolean(), sameArtist: z.boolean(), sameGenre: z.boolean() }),
   }),
@@ -1782,10 +1818,182 @@ const daily = {
     method: "GET",
     path: "/v1/daily/:number/answer",
     summary: "Що це була за пісня",
-    tag: "discover",
+    tag: "games",
     auth: "public",
     params: DailyParam,
+    query: DailyQuery,
     response: DailyAnswer,
+  }),
+  stats: endpoint({
+    method: "GET",
+    path: "/v1/daily/:number/stats",
+    summary: "Скільки людей вгадали",
+    tag: "games",
+    auth: "public",
+    params: DailyParam,
+    query: DailyQuery,
+    response: DailyStats,
+  }),
+  result: endpoint({
+    method: "POST",
+    path: "/v1/daily/:number/result",
+    rateLimit: { max: 30, windowSeconds: 3600 },
+    summary: "Записати завершену гру (сервер сам рахує, чи вгадано)",
+    tag: "games",
+    auth: "optional",
+    params: DailyParam,
+    query: DailyQuery,
+    body: z.object({
+      player: PlayerKey,
+      /** id названих пісень за порядком; 0 — пропуск. */
+      tries: z.array(z.number().int().min(0)).min(1).max(6),
+    }),
+    response: DailyStats,
+  }),
+};
+
+export const GameClip = z
+  .object({ id: z.number().int(), url: z.string(), coverUrl: z.string().nullable() })
+  .meta({ id: "GameClip" });
+export type GameClip = z.infer<typeof GameClip>;
+
+export const WeeklyBattle = z
+  .object({
+    week: z.number().int().positive(),
+    theme: z.string(),
+    /** 0 — чвертьфінал, 1 — півфінал, 2 — фінал. */
+    stage: z.number().int().min(0).max(2),
+    stageEndsAt: IsoDateTime,
+    songs: z.array(z.object({ id: z.number().int(), artist: z.string(), title: z.string() })).length(8),
+    matches: z
+      .array(
+        z.object({
+          /** Номери пісень у songs; null — ще невідомо, хто пройде. */
+          a: z.number().int().nullable(),
+          b: z.number().int().nullable(),
+          votes: z.tuple([z.number().int(), z.number().int()]),
+          winner: z.number().int().nullable(),
+          /** Мій голос: 0 або 1. */
+          mine: z.number().int().nullable(),
+        }),
+      )
+      .length(7),
+    previous: z
+      .object({ theme: z.string(), songId: z.number().int(), artist: z.string(), title: z.string() })
+      .nullable(),
+  })
+  .meta({ id: "WeeklyBattle" });
+export type WeeklyBattle = z.infer<typeof WeeklyBattle>;
+
+const games = {
+  clips: endpoint({
+    method: "GET",
+    path: "/v1/games/clips",
+    summary: "Уривки й обкладинки пісень із квізів (30 с, Deezer)",
+    tag: "games",
+    auth: "public",
+    // Посилання живе чверть години, а кеш віддає застаріле ще 5 × 90 с.
+    cacheSeconds: 90,
+    query: z.object({
+      ids: z
+        .string()
+        .regex(/^\d{1,12}(,\d{1,12}){0,11}$/)
+        .transform((s) => [...new Set(s.split(",").map(Number))]),
+    }),
+    response: z.object({ items: z.array(GameClip) }),
+  }),
+  track: endpoint({
+    method: "GET",
+    path: "/v1/games/songs/:id",
+    summary: "Ця пісня в каталозі",
+    tag: "games",
+    auth: "public",
+    params: z.object({ id: z.coerce.number().int().positive() }),
+    response: z.object({ track: Track.nullable() }),
+  }),
+  weekly: endpoint({
+    method: "GET",
+    path: "/v1/games/weekly",
+    summary: "«Батл тижня»: сітка й голоси",
+    tag: "games",
+    auth: "optional",
+    query: z.object({ voter: PlayerKey.optional() }),
+    response: WeeklyBattle,
+  }),
+  vote: endpoint({
+    method: "POST",
+    path: "/v1/games/weekly/vote",
+    rateLimit: { max: 60, windowSeconds: 3600 },
+    summary: "Проголосувати в парі (голос можна змінити, доки етап триває)",
+    tag: "games",
+    auth: "optional",
+    body: z.object({
+      match: z.number().int().min(0).max(6),
+      choice: z.number().int().min(0).max(1),
+      voter: PlayerKey,
+    }),
+    response: WeeklyBattle,
+  }),
+};
+
+export const ImportSong = z.object({
+  artist: z.string().trim().max(300),
+  title: z.string().trim().min(1).max(300),
+});
+export type ImportSong = z.infer<typeof ImportSong>;
+
+const imports = {
+  read: endpoint({
+    method: "POST",
+    path: "/v1/import/read",
+    rateLimit: { max: 20, windowSeconds: 3600 },
+    summary: "Прочитати плейлист YouTube, YouTube Music чи Deezer за посиланням",
+    tag: "playlists",
+    auth: "user",
+    body: z.object({ url: z.string().trim().min(5).max(500) }),
+    response: z.object({ title: z.string(), items: z.array(ImportSong) }),
+  }),
+  match: endpoint({
+    method: "POST",
+    path: "/v1/import/match",
+    rateLimit: { max: 90, windowSeconds: 3600 },
+    summary: "Знайти ці пісні в каталозі",
+    tag: "playlists",
+    auth: "user",
+    body: z.object({ items: z.array(ImportSong).min(1).max(100) }),
+    response: z.object({ items: z.array(Track.nullable()) }),
+  }),
+};
+
+const push = {
+  key: endpoint({
+    method: "GET",
+    path: "/v1/push/key",
+    summary: "Відкритий ключ сервера для підписки браузера",
+    tag: "notifications",
+    auth: "public",
+    response: z.object({ key: z.string() }),
+  }),
+  subscribe: endpoint({
+    method: "PUT",
+    path: "/v1/me/push",
+    summary: "Надсилати сповіщення в цей браузер",
+    tag: "notifications",
+    auth: "user",
+    body: z.object({
+      endpoint: z.string().url().max(1000),
+      p256dh: z.string().regex(/^[\w-]{80,100}={0,2}$/),
+      auth: z.string().regex(/^[\w-]{16,40}={0,2}$/),
+      zone: z.string().max(64),
+    }),
+  }),
+  unsubscribe: endpoint({
+    method: "POST",
+    path: "/v1/me/push/off",
+    summary: "Більше не надсилати сповіщення в цей браузер",
+    tag: "notifications",
+    auth: "user",
+    body: z.object({ endpoint: z.string().max(1000) }),
   }),
 };
 
@@ -1813,6 +2021,9 @@ export const endpoints = {
   battle,
   lab,
   daily,
+  games,
+  imports,
+  push,
 } as const;
 
 export type Endpoints = typeof endpoints;

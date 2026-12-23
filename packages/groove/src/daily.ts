@@ -4,6 +4,7 @@
  * використовує лише для списку варіантів.
  */
 import { EAR_GENRES, type EarSong } from "./ear";
+import { UA_EXTRA, UA_ROWS, WORLD_ROWS } from "./songs";
 
 /** Скільки секунд чути на кожній спробі. */
 export const DAILY_SECONDS = [1, 2, 4, 7, 11, 16] as const;
@@ -45,7 +46,27 @@ export const DAILY_SONGS: readonly DailySong[] = EAR_GENRES.flatMap((g) =>
   g.songs.map(([id, artist, title]: EarSong) => ({ id, artist, title: clean(title), genre: g.id })),
 );
 const byId = new Map(DAILY_SONGS.map((s) => [s.id, s]));
-export const dailySong = (id: number) => byId.get(id);
+
+/** all — спільна пісня для всіх, ua — українська. */
+export const DAILY_MODES = ["all", "ua"] as const;
+export type DailyMode = (typeof DAILY_MODES)[number];
+
+/** Варіанти відповіді української гри: жанру там немає, підказка — лише «той самий виконавець». */
+export const UA_SONGS: readonly DailySong[] = [...UA_ROWS, ...UA_EXTRA].map(([id, artist, title]) => ({
+  id,
+  artist,
+  title,
+  genre: "",
+}));
+const uaById = new Map(UA_SONGS.map((s) => [s.id, s]));
+export const dailySong = (id: number, mode: DailyMode = "all") => (mode === "ua" ? uaById : byId).get(id);
+
+/** Усе, для чого сервер віддає уривок у квізах і «Батлі тижня». */
+export const GAME_SONG_IDS: ReadonlySet<number> = new Set([
+  ...DAILY_SONGS.map((s) => s.id),
+  ...UA_SONGS.map((s) => s.id),
+  ...WORLD_ROWS.map((r) => r[0]),
+]);
 
 /** Крок, взаємно простий з довжиною списку, розносить сусідні за жанром пісні на різні тижні. */
 const step = (n: number) => {
@@ -59,8 +80,23 @@ const DAY = 86_400_000;
 /** Номер гри для дати YYYY-MM-DD; до початку — нуль чи менше. */
 export const dailyNumber = (day: string) => Math.round((Date.parse(day) - Date.parse(DAILY_START)) / DAY) + 1;
 
-export function dailySongFor(number: number): DailySong {
+export function dailySongFor(number: number, mode: DailyMode = "all"): DailySong {
+  if (mode === "ua") {
+    const n = UA_ROWS.length;
+    return uaById.get(UA_ROWS[((((number - 1) * step(n) + 7) % n) + n) % n]![0])!;
+  }
   const n = DAILY_IDS.length;
   const i = ((((number - 1) * step(n) + 40) % n) + n) % n;
   return byId.get(DAILY_IDS[i]!)!;
 }
+
+export type DailyMark = "hit" | "near" | "genre" | "miss" | "skip";
+export function dailyMark(said: DailySong | undefined, song: DailySong): DailyMark {
+  if (!said) return "miss";
+  // Різні видання тієї самої пісні мають різні id — людині це байдуже.
+  if (said.id === song.id || (said.artist === song.artist && said.title === song.title)) return "hit";
+  if (said.artist === song.artist) return "near";
+  return song.genre && said.genre === song.genre ? "genre" : "miss";
+}
+/** Очки в рейтингу: з першої спроби — шість, з останньої — одне. */
+export const dailyPoints = (solved: number) => (solved > 0 ? DAILY_SECONDS.length + 1 - solved : 0);

@@ -177,7 +177,25 @@ export const routes = {
   },
   daily: {
     today: { method: "GET", path: "/v1/daily" },
+    board: { method: "GET", path: "/v1/daily/board" },
     guess: { method: "POST", path: "/v1/daily/:number/guess" },
     answer: { method: "GET", path: "/v1/daily/:number/answer" },
+    stats: { method: "GET", path: "/v1/daily/:number/stats" },
+    result: { method: "POST", path: "/v1/daily/:number/result" },
+  },
+  games: {
+    clips: { method: "GET", path: "/v1/games/clips" },
+    track: { method: "GET", path: "/v1/games/songs/:id" },
+    weekly: { method: "GET", path: "/v1/games/weekly" },
+    vote: { method: "POST", path: "/v1/games/weekly/vote" },
+  },
+  imports: {
+    read: { method: "POST", path: "/v1/import/read" },
+    match: { method: "POST", path: "/v1/import/match" },
+  },
+  push: {
+    key: { method: "GET", path: "/v1/push/key" },
+    subscribe: { method: "PUT", path: "/v1/me/push" },
+    unsubscribe: { method: "POST", path: "/v1/me/push/off" },
   },
 } as const;

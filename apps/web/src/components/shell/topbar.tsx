@@ -26,6 +26,7 @@ import { DropdownMenu } from "@/components/ui/menu";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n";
+import { disablePush } from "@/lib/push";
 import { useTouchDevice } from "@/lib/use-touch-device";
 import { Logo } from "./logo";
 
@@ -71,6 +72,7 @@ export function TopBar({ scrolled }: { scrolled: boolean }) {
 
   const signOut = async () => {
     if (!(await confirm({ title: t("confirm.signOut"), confirmLabel: t("common.signOut") }))) return;
+    await disablePush();
     await authClient.signOut();
     qc.clear();
     router.push("/");

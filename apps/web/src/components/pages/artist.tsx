@@ -1,6 +1,6 @@
 "use client";
 import { type Announcement, type ArtistDetail, endpoints, type Release } from "@musicdb/contracts/client";
-import { useEndpoint, useFollowArtist } from "@musicdb/sdk/react";
+import { useEndpoint, useFollowArtist, useMe } from "@musicdb/sdk/react";
 import { BadgeCheck, ExternalLink, Globe, Shuffle } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -8,6 +8,7 @@ import { ArtistCard, GenreCard, ReleaseCard, Shelf } from "@/components/music/ca
 import { PlayContextButton, SectionHeader } from "@/components/music/common";
 import { ActionBar } from "@/components/music/page-header";
 import { TrackList } from "@/components/music/track-list";
+import { offerPush } from "@/components/push-card";
 import {
   AnnouncementCover,
   announcementHref,
@@ -36,6 +37,7 @@ export function ArtistView({ id, initial }: { id: string; initial: ArtistDetail 
   );
   const follow = useFollowArtist();
   const gate = useAuthGate();
+  const me = useMe().data;
   const [showAll, setShowAll] = useState(false);
   const [tab, setTab] = useState<Tab>("popular");
   const color = useDominantColor(data.imageUrl, data.id);
@@ -139,7 +141,12 @@ export function ArtistView({ id, initial }: { id: string; initial: ArtistDetail 
             <Button
               variant="outline"
               size="sm"
-              onClick={gate(() => follow.mutate({ artistId: data.id, follow: !following }))}
+              onClick={gate(() =>
+                follow.mutate(
+                  { artistId: data.id, follow: !following },
+                  { onSuccess: () => !following && me && void offerPush(t, me.id) },
+                ),
+              )}
             >
               {following ? t("common.following") : t("common.follow")}
             </Button>

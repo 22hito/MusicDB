@@ -3,6 +3,8 @@ import { battleRoutes } from "./battle/routes";
 import { catalogRoutes } from "./catalog/routes";
 import { dailyRoutes } from "./daily/routes";
 import { discoverRoutes } from "./discover/routes";
+import { gameRoutes } from "./games/routes";
+import { importRoutes } from "./imports/routes";
 import { labRoutes } from "./lab/routes";
 import { legacyRoutes } from "./legacy/routes";
 import { libraryRoutes } from "./library/routes";
@@ -11,6 +13,7 @@ import { lookupRoutes } from "./moderation/lookup";
 import { moderationRoutes } from "./moderation/routes";
 import { playlistRoutes } from "./playlists/routes";
 import { premiumRoutes } from "./premium/routes";
+import { pushRoutes } from "./push/routes";
 import { ratingRoutes } from "./ratings/routes";
 import { releasesFeedRoutes } from "./releases-feed/routes";
 import { conversationRoutes } from "./social/conversations";
@@ -23,6 +26,9 @@ export const allRoutes: Implementation[] = [
   // До каталогу: /v1/releases/calendar має збігтися раніше за /v1/releases/:id.
   ...labRoutes,
   ...dailyRoutes,
+  ...gameRoutes,
+  ...importRoutes,
+  ...pushRoutes,
   ...releasesFeedRoutes,
   ...catalogRoutes,
   ...discoverRoutes,

@@ -29,6 +29,7 @@ import { ArtistsView, RecommendationsView } from "@/components/pages/discover";
 import { ExploreView } from "@/components/pages/explore";
 import { FollowList } from "@/components/pages/follow-list";
 import { HomeView } from "@/components/pages/home";
+import { ImportView } from "@/components/pages/import";
 import { LabView } from "@/components/pages/lab";
 import { LabBeatView } from "@/components/pages/lab-beat";
 import { MessagesView } from "@/components/pages/messages";
@@ -37,6 +38,8 @@ import { ForgotPassword } from "@/components/pages/password";
 import { PlaylistView } from "@/components/pages/playlist";
 import { PremiumView } from "@/components/pages/premium";
 import { ProfileView } from "@/components/pages/profile";
+import { QuizHubView } from "@/components/pages/quiz";
+import { QuizView } from "@/components/pages/quiz-play";
 import { AnnouncementView, CalendarView, NewReleasesView, UpcomingView } from "@/components/pages/releases";
 import { SearchView } from "@/components/pages/search";
 import { SettingsView } from "@/components/pages/settings";
@@ -46,6 +49,7 @@ import { TimeMachineView } from "@/components/pages/time-machine";
 import { TopView } from "@/components/pages/top";
 import { TrackView } from "@/components/pages/track";
 import { UploadView } from "@/components/pages/upload";
+import { WeeklyView } from "@/components/pages/weekly";
 import { WelcomeView } from "@/components/pages/welcome";
 import { WheelView } from "@/components/pages/wheel";
 import { Providers } from "@/components/providers";
@@ -53,6 +57,7 @@ import { AppShell } from "@/components/shell/app-shell";
 import { RightPanel } from "@/components/shell/right-panel";
 import { LabOnly } from "@/lab/access";
 import { useT } from "@/lib/i18n";
+import { isQuiz } from "@/lib/quiz";
 import { DesktopBridge } from "./bridge";
 import { TitleBar } from "./title-bar";
 
@@ -166,7 +171,15 @@ function App({ locale }: { locale: Locale }) {
           <Route path="upload" element={<UploadView />} />
           <Route path="wheel" element={<WheelView />} />
           <Route path="battle" element={<BattleView />} />
+          <Route path="battle/week" element={<WeeklyView />} />
           <Route path="daily" element={<DailyView />} />
+          <Route path="daily/ua" element={<DailyView mode="ua" />} />
+          <Route path="quiz" element={<QuizHubView />} />
+          <Route
+            path="quiz/:id"
+            element={<Id>{(id) => (isQuiz(id) ? <QuizView id={id} /> : <QuizHubView />)}</Id>}
+          />
+          <Route path="import" element={<ImportView />} />
           <Route path="about" element={<AboutView />} />
           <Route path="welcome" element={<WelcomeView />} />
           <Route path="battle/new" element={<BattleNewView />} />

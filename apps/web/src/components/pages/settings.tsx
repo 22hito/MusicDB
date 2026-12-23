@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { pushHint, usePushToggle } from "@/components/push-card";
 import { CosmeticsSection } from "@/components/settings-cosmetics";
 import { Button } from "@/components/ui/button";
 import { confirm } from "@/components/ui/confirm";
@@ -19,7 +20,8 @@ import { Dialog } from "@/components/ui/dialog";
 import { Segmented } from "@/components/ui/heading";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/cn";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, useT } from "@/lib/i18n";
+import { disablePush } from "@/lib/push";
 import { type ThemeSetting, useSettings } from "@/lib/settings";
 import { uploadFile } from "@/lib/upload";
 import { useNow } from "@/lib/use-now";
@@ -32,6 +34,21 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
       <h2 className="serif-title text-xl">{title}</h2>
       {children}
     </section>
+  );
+}
+
+function PushSection() {
+  const t = useT();
+  const { state, busy, toggle } = usePushToggle();
+  if (state === "unknown" || state === "unsupported") return null;
+  return (
+    <Section title={t("nav.notifications")}>
+      <Row label={t("push.title")} hint={pushHint(t, state)}>
+        {state === "off" || state === "on" ? (
+          <Toggle checked={state === "on"} onChange={(v) => !busy && toggle(v)} label={t("push.title")} />
+        ) : null}
+      </Row>
+    </Section>
   );
 }
 
@@ -308,6 +325,7 @@ export function SettingsView() {
 
       {me ? (
         <>
+          <PushSection />
           <Section title={t("settings.privacy")}>
             <Row label={t("settings.privateProfile")} hint={t("profile.privateProfile")}>
               <Toggle
@@ -366,6 +384,7 @@ export function SettingsView() {
                 onClick={async () => {
                   if (!(await confirm({ title: t("confirm.signOut"), confirmLabel: t("common.signOut") })))
                     return;
+                  await disablePush();
                   await authClient.signOut();
                   qc.clear();
                   router.push("/");

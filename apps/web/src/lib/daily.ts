@@ -1,50 +1,56 @@
 "use client";
-/** Спроби «Пісні дня» — лише в браузері гравця: грати можна без акаунта. */
-import { DAILY_SECONDS } from "@musicdb/groove";
+/** Спроби «Пісні дня» — у браузері гравця: грати можна без акаунта. На сервер іде лише підсумок дня. */
+import { DAILY_SECONDS, type DailyMark, type DailyMode } from "@musicdb/groove";
 import { create } from "zustand";
 
-/** «near» — вгадано виконавця, «genre» — жанр. */
-export type Mark = "hit" | "near" | "genre" | "miss" | "skip";
+export type Mark = DailyMark;
 export type Try = { mark: Mark; songId?: number };
-export type Game = { number: number; tries: Try[] };
+/** sent — від чийого імені підсумок уже записано на сервері (id акаунта або «guest»). */
+export type Game = { number: number; tries: Try[]; sent?: string };
 
-const KEY = "nowl-daily";
+const KEYS: Record<DailyMode, string> = { all: "nowl-daily", ua: "nowl-daily-ua" };
 const KEEP = 400;
 
-type State = { ready: boolean; games: Game[] };
-export const useDaily = create<State>(() => ({ ready: false, games: [] }));
+type State = { ready: boolean } & Record<DailyMode, Game[]>;
+export const useDaily = create<State>(() => ({ ready: false, all: [], ua: [] }));
 
-/** Читаємо після монтування: на сервері історії немає, тож перша відмальовка мусить збігтися. */
-export function hydrateDaily() {
-  if (useDaily.getState().ready) return;
-  let games: Game[] = [];
+function read(mode: DailyMode): Game[] {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? "[]") as unknown;
-    if (Array.isArray(raw))
-      games = raw.filter((g) => typeof g?.number === "number" && Array.isArray(g.tries));
+    const raw = JSON.parse(localStorage.getItem(KEYS[mode]) ?? "[]") as unknown;
+    if (Array.isArray(raw)) return raw.filter((g) => typeof g?.number === "number" && Array.isArray(g.tries));
   } catch {
     // пошкоджене збереження — починаємо з чистого аркуша
   }
-  useDaily.setState({ ready: true, games });
+  return [];
+}
+
+/** Читаємо після монтування: на сервері історії немає, тож перша відмальовка мусить збігтися. */
+export function hydrateDaily() {
+  if (!useDaily.getState().ready) useDaily.setState({ ready: true, all: read("all"), ua: read("ua") });
 }
 
 export const isWon = (g: Game | undefined) => g?.tries.at(-1)?.mark === "hit";
 export const isDone = (g: Game | undefined) => !!g && (isWon(g) || g.tries.length >= DAILY_SECONDS.length);
 
-export function addTry(number: number, t: Try) {
+function put(mode: DailyMode, game: Game) {
   useDaily.setState((s) => {
-    const old = s.games.find((g) => g.number === number);
-    if (isDone(old)) return s;
-    const game = { number, tries: [...(old?.tries ?? []), t] };
-    const games = [...s.games.filter((g) => g.number !== number), game].slice(-KEEP);
+    const games = [...s[mode].filter((g) => g.number !== game.number), game]
+      .sort((a, b) => a.number - b.number)
+      .slice(-KEEP);
     try {
-      localStorage.setItem(KEY, JSON.stringify(games));
+      localStorage.setItem(KEYS[mode], JSON.stringify(games));
     } catch {
       // приватний режим: гра йде, але після закриття вкладки забудеться
     }
-    return { games };
+    return { [mode]: games };
   });
 }
+
+export function addTry(mode: DailyMode, number: number, t: Try) {
+  const old = useDaily.getState()[mode].find((g) => g.number === number);
+  if (!isDone(old)) put(mode, { number, tries: [...(old?.tries ?? []), t] });
+}
+export const markSent = (mode: DailyMode, game: Game, as: string) => put(mode, { ...game, sent: as });
 
 export function dailyStats(games: Game[], today: number) {
   const done = games.filter(isDone);

@@ -10,7 +10,7 @@ import { dayIn } from "../modules/releases-feed/text";
 export const DEFAULT_ZONE = "Europe/Kyiv";
 
 const known = new Map<string, boolean>();
-function valid(zone: string) {
+export function validZone(zone: string) {
   if (!/^[A-Za-z0-9_+\-/]{1,64}$/.test(zone)) return false;
   const hit = known.get(zone);
   if (hit !== undefined) return hit;
@@ -27,7 +27,7 @@ function valid(zone: string) {
 export function viewerZone(c: Context): string {
   const zone = c.req.header("x-timezone") ?? getCookie(c, "nowl-tz");
   c.header("vary", "x-timezone", { append: true });
-  return zone && valid(zone) ? zone : DEFAULT_ZONE;
+  return zone && validZone(zone) ? zone : DEFAULT_ZONE;
 }
 
 /** Сьогоднішня дата відвідувача, YYYY-MM-DD. */

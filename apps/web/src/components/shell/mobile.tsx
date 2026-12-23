@@ -48,6 +48,7 @@ export function MobileNav() {
   // П'ять розділів — стільки зручно влучати пальцем; решта — плитками в «Цікавому».
   const exploreRoutes = [
     "/explore",
+    "/quiz",
     "/releases",
     "/community",
     "/messages",

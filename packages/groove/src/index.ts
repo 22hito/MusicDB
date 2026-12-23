@@ -5,4 +5,6 @@ export * from "./groove";
 export * from "./morph";
 export * from "./presets";
 export * from "./quiz";
+export * from "./songs";
 export * from "./traits";
+export * from "./weekly";

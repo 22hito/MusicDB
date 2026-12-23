@@ -5,6 +5,7 @@ import { Heart } from "lucide-react";
 import { useMemo } from "react";
 import { AtlasTeaser } from "@/components/atlas/teaser";
 import { DailyTeaser } from "@/components/daily-teaser";
+import { WeeklyBand } from "@/components/games/weekly";
 import { EarShelf } from "@/components/lab/ear-shelf";
 import { QuickTile, ShelfView } from "@/components/music/cards";
 import {
@@ -90,6 +91,7 @@ export function HomeView() {
         {feed.loading ? <div className="skeleton h-[340px] rounded-[26px]" /> : null}
         <FreshHero fresh={feed.fresh} upcoming={feed.upcoming} />
         <DailyTeaser />
+        <WeeklyBand />
         <LabOnly>
           <EarShelf />
         </LabOnly>

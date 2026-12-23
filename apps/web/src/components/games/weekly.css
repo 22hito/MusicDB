@@ -1,0 +1,25 @@
+/* «Батл тижня»: винна сцена й золотий голос. */
+@layer components {
+  .weekly {
+    --weekly: #ffc94d;
+    background:
+      radial-gradient(80% 130% at 12% 0%, #7c1a3a, transparent 72%),
+      radial-gradient(70% 120% at 100% 100%, #23306e, transparent 70%), #160a16;
+  }
+  .weekly-side {
+    background: rgb(0 0 0 / 0.38);
+  }
+  .weekly-shade {
+    background: linear-gradient(transparent 45%, rgb(0 0 0 / 0.72));
+  }
+  .weekly-share {
+    font-family: var(--font-cond);
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  .weekly-bar {
+    background: color-mix(in oklab, var(--weekly) 30%, transparent);
+    transition: width 600ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+}

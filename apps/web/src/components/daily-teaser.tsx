@@ -15,7 +15,7 @@ const kyivDay = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Kyiv"
 export function DailyTeaser() {
   const t = useT();
   useEffect(hydrateDaily, []);
-  const { ready, games } = useDaily();
+  const { ready, all: games } = useDaily();
   const number = dailyNumber(kyivDay());
   const game = ready ? games.find((g) => g.number === number) : undefined;
   const done = isDone(game);

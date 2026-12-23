@@ -20,6 +20,9 @@
       linear-gradient(#08161b, #050a0e);
     transition: --daily 900ms ease;
   }
+  .daily[data-mode="ua"] {
+    --daily: rgb(28, 84, 168);
+  }
   .daily-seg {
     stroke: rgb(255 255 255 / 0.1);
     transition: stroke 400ms ease;

@@ -3,7 +3,7 @@
 import { endpoints, type Genre, type Track } from "@musicdb/contracts/client";
 import { useEndpoint, useInfiniteEndpoint, useLibrary, useMe } from "@musicdb/sdk/react";
 import { placeholderGradient } from "@musicdb/tokens";
-import { Heart, Shuffle } from "lucide-react";
+import { Heart, Import, Shuffle } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef } from "react";
 import { ArtistCard, PlaylistCard, ReleaseCard, Shelf } from "@/components/music/cards";
@@ -207,7 +207,14 @@ export function LibraryView() {
   }
   return (
     <div className="space-y-8 px-4 pt-2 sm:px-6">
-      <h1 className="serif-title text-2xl">{t("library.title")}</h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="serif-title text-2xl">{t("library.title")}</h1>
+        <Button variant="outline" size="sm" asChild>
+          <Link href="/import">
+            <Import className="size-4" /> {t("importer.short")}
+          </Link>
+        </Button>
+      </div>
       <Link href="/collection/tracks" className="flex items-center gap-3 rounded-md p-2 hover:bg-surface-2">
         <div className="accent-grad flex size-16 items-center justify-center rounded-md">
           <Heart className="size-7" fill="currentColor" />

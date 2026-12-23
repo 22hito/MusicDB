@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { families } from "@/atlas/data";
+import { QUIZZES } from "@/lib/quiz";
 import { serverApi } from "@/lib/server";
 import { siteUrl } from "@/lib/site";
 
@@ -53,7 +54,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("/releases/upcoming", 0.8, "daily"),
     page("/releases/calendar", 0.6, "daily"),
     page("/daily", 0.8, "daily"),
+    page("/daily/ua", 0.8, "daily"),
+    page("/quiz", 0.8),
+    ...QUIZZES.map((id) => page(`/quiz/${id}`, 0.6)),
     page("/battle", 0.6, "daily"),
+    page("/battle/week", 0.7, "daily"),
+    page("/import", 0.6, "monthly"),
     page("/wheel", 0.5),
     page("/about", 0.6, "monthly"),
     page("/top", 0.6, "daily"),

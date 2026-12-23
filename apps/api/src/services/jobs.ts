@@ -5,11 +5,14 @@
 import { type Database, type DbOrTx, jobs } from "@musicdb/db";
 import { and, eq, lt, sql } from "drizzle-orm";
 import type { Logger } from "pino";
+import type { PushMessage } from "./push";
 
 export type JobMap = {
   /** reprocess — перерахувати гучність/хвилю для файлу, що вже грає (перенесені з v1). */
   "audio.process": { assetId: string; reprocess?: boolean };
   "notify.new_track": { trackId: string };
+  /** Сповіщення в браузери (Web Push). */
+  "push.send": { endpoints: string[]; message: PushMessage };
   /** Оформлення Premium: завантажений файл → анімований WebP і перший кадр. */
   "media.cosmetic": {
     userId: string;
@@ -108,6 +111,16 @@ export class Worker {
       if (!job) return;
       await this.run(job);
     }
+  }
+
+  /** Чи лишилися задачі, яким уже час. */
+  async pending(): Promise<boolean> {
+    const [row] = await this.db
+      .select({ id: jobs.id })
+      .from(jobs)
+      .where(and(eq(jobs.status, "queued"), lt(jobs.runAt, new Date())))
+      .limit(1);
+    return !!row;
   }
 
   private async claim(): Promise<JobRow | null> {

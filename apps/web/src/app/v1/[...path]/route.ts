@@ -12,8 +12,8 @@ export const maxDuration = 60;
 async function handler(req: Request) {
   if (!process.env.EMBEDDED_API) return new Response("Not found", { status: 404 });
   const res = await handleApiRequest(req);
-  // Фонові задачі (обробка аудіо, сповіщення) — після відповіді, щоб не затримувати клієнта.
-  if (req.method !== "GET") after(drainJobs);
+  // Фонові задачі (обробка аудіо, сповіщення) — після відповіді, щоб не затримувати клієнта. Cron приходить GET-запитом.
+  if (req.method !== "GET" || new URL(req.url).pathname.startsWith("/v1/cron/")) after(drainJobs);
   return res;
 }
 

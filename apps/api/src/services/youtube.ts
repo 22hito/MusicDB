@@ -4,9 +4,20 @@
  */
 export interface YoutubeResolver {
   search(query: string, durationMs: number): Promise<string | null>;
+  /** Публічний плейлист YouTube чи YouTube Music; null — недоступний. */
+  playlist(id: string, max: number): Promise<{ title: string; videos: PlaylistVideo[] } | null>;
 }
 
+export type PlaylistVideo = { id: string; title: string; channel: string };
+
 type SearchItem = { id: { videoId?: string }; snippet: { title: string; channelTitle: string } };
+
+type PlaylistPage = {
+  nextPageToken?: string;
+  items?: {
+    snippet: { title: string; videoOwnerChannelTitle?: string; resourceId?: { videoId?: string } };
+  }[];
+};
 
 const BAD_WORDS =
   /\b(cover|karaoke|instrumental|reaction|live|slowed|sped up|nightcore|8d|remix|lyrics? video|tutorial|lesson)\b/i;
@@ -49,6 +60,40 @@ export class YoutubeDataApi implements YoutubeResolver {
     return null;
   }
 
+  /** Читання списку коштує одиницю квоти на 50 відео — на відміну від пошуку, це дешево. */
+  async playlist(id: string, max: number) {
+    const list = await this.get<{ items?: { snippet: { title: string } }[] }>("playlists", { id });
+    const title = list?.items?.[0]?.snippet.title;
+    if (!title) return null;
+    const videos: PlaylistVideo[] = [];
+    let pageToken = "";
+    do {
+      const page = await this.get<PlaylistPage>("playlistItems", {
+        playlistId: id,
+        maxResults: "50",
+        ...(pageToken ? { pageToken } : {}),
+      });
+      // У видалених і приватних відео немає каналу.
+      for (const { snippet: s } of page?.items ?? [])
+        if (s.videoOwnerChannelTitle && s.resourceId?.videoId)
+          videos.push({ id: s.resourceId.videoId, title: s.title, channel: s.videoOwnerChannelTitle });
+      pageToken = page?.nextPageToken ?? "";
+    } while (pageToken && videos.length < max);
+    return { title, videos: videos.slice(0, max) };
+  }
+
+  private async get<T>(resource: string, params: Record<string, string>): Promise<T | null> {
+    // Ключ із вичерпаним пошуком списки ще читає: це окремий, набагато більший ліміт.
+    for (const key of this.keys) {
+      const url = new URL(`https://www.googleapis.com/youtube/v3/${resource}`);
+      url.search = new URLSearchParams({ part: "snippet", ...params, key }).toString();
+      const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      if (res.ok) return (await res.json()) as T;
+      if (res.status !== 403) return null;
+    }
+    return null;
+  }
+
   private nextKey(): string | null {
     const now = Date.now();
     for (let i = 0; i < this.keys.length; i++) {
@@ -62,4 +107,4 @@ export class YoutubeDataApi implements YoutubeResolver {
   }
 }
 
-export const noYoutube: YoutubeResolver = { search: async () => null };
+export const noYoutube: YoutubeResolver = { search: async () => null, playlist: async () => null };

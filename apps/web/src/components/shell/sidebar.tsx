@@ -1,6 +1,6 @@
 "use client";
 import { useLibrary, useMe, usePlaylistActions } from "@musicdb/sdk/react";
-import { Heart, PanelLeftClose, PanelLeftOpen, Pin, Plus, Search, Volume2 } from "lucide-react";
+import { Heart, Import, PanelLeftClose, PanelLeftOpen, Pin, Plus, Search, Volume2 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -168,6 +168,16 @@ export function Sidebar() {
           {!collapsed ? (
             <span className="flex-1 text-[13px] font-semibold text-subtle">{t("library.title")}</span>
           ) : null}
+          {collapsed ? null : (
+            <IconButton
+              label={t("importer.title")}
+              onClick={() => router.push("/import")}
+              size="sm"
+              className="text-muted hover:text-accent"
+            >
+              <Import className="size-[17px]" />
+            </IconButton>
+          )}
           <IconButton
             label={t("nav.createPlaylist")}
             onClick={createPlaylist}

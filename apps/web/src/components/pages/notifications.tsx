@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Bell, CalendarClock, CheckCheck, Disc3, MessageSquareReply, UserPlus, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo } from "react";
+import { PushCard } from "@/components/push-card";
 import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/cover";
 import { cn } from "@/lib/cn";
@@ -75,6 +76,7 @@ export function NotificationsView() {
           </Button>
         ) : null}
       </div>
+      {me ? <PushCard /> : null}
       {list.isLoading ? <div className="skeleton h-40 rounded-lg" /> : null}
       {!list.isLoading && !items.length ? (
         <div className="flex flex-col items-center gap-3 py-24 text-muted">

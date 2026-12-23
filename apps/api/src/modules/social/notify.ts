@@ -2,6 +2,7 @@ import type { Notification, NotificationType } from "@musicdb/contracts";
 import { type DbOrTx, notifications, userBlocks } from "@musicdb/db";
 import { and, eq, inArray, or } from "drizzle-orm";
 import type { Deps } from "../../context";
+import { queueReleasePush } from "../../services/push";
 import { iso, loadUserRefs } from "../catalog/hydrate";
 
 export type NotifyInput = {
@@ -46,6 +47,14 @@ export async function notify(deps: Deps, recipients: string[], input: NotifyInpu
       })),
     )
     .returning();
+  if (input.type === "new_release" && input.entityId) {
+    const { title, artists } = (input.data ?? {}) as { title?: string; artists?: string };
+    await queueReleasePush(deps, ids, {
+      id: input.entityId,
+      title: title ?? "",
+      artists: artists ?? "N'Owl",
+    }).catch((err) => deps.log.warn({ err }, "push queue failed"));
+  }
   const actors = await loadUserRefs(db, [input.actorId]);
   for (const row of rows) {
     const notification: Notification = {

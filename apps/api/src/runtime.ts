@@ -10,6 +10,7 @@ import { processAudioAsset } from "./services/audio";
 import { processCosmetic } from "./services/cosmetics";
 import { type JobHandlers, PgJobs } from "./services/jobs";
 import { createMailer } from "./services/mail";
+import { sendPush } from "./services/push";
 import { RealtimeHub } from "./services/realtime";
 import { createStorage } from "./services/storage";
 import { noYoutube, YoutubeDataApi } from "./services/youtube";
@@ -40,6 +41,7 @@ export function jobHandlers(deps: Deps): JobHandlers {
   return {
     "audio.process": ({ assetId, reprocess }) => processAudioAsset(deps, assetId, { reprocess: !!reprocess }),
     "notify.new_track": ({ trackId }) => notifyNewTrack(deps, trackId),
+    "push.send": ({ endpoints, message }) => sendPush(deps, endpoints, message),
     "media.cosmetic": (job) => processCosmetic(deps, job),
   };
 }

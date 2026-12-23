@@ -32,7 +32,9 @@ export function handleApiRequest(req: Request): Response | Promise<Response> {
 /** Один короткий прохід черги задач (викликається після відповіді). */
 export async function drainJobs(): Promise<void> {
   try {
-    await getRuntime().worker.tick();
+    const until = Date.now() + 8000;
+    do await getRuntime().worker.tick();
+    while (Date.now() < until && (await getRuntime().worker.pending()));
   } catch {
     // задача лишиться в черзі й повториться наступного разу
   }
