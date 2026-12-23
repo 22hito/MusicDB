@@ -394,6 +394,14 @@ const genres = {
 };
 
 const discover = {
+  starters: endpoint({
+    method: "GET",
+    path: "/v1/starters",
+    summary: "Відомі виконавці різних жанрів — для знайомства після реєстрації",
+    tag: "discover",
+    auth: "public",
+    response: z.object({ items: z.array(Artist) }),
+  }),
   home: endpoint({
     method: "GET",
     path: "/v1/home",
@@ -1719,6 +1727,62 @@ const lab = {
   }),
 };
 
+export const DailyPuzzle = z
+  .object({
+    /** Номер гри: перший день — 1. */
+    number: z.number().int().positive(),
+    /** Уривок без назви; посилання діє близько чверті години. */
+    url: z.string(),
+    /** Коли з'явиться наступна пісня. */
+    nextAt: IsoDateTime,
+  })
+  .meta({ id: "DailyPuzzle" });
+export type DailyPuzzle = z.infer<typeof DailyPuzzle>;
+
+export const DailyAnswer = z
+  .object({
+    songId: z.number().int(),
+    artist: z.string(),
+    title: z.string(),
+    coverUrl: z.string().nullable(),
+    /** Та сама пісня в каталозі, якщо вона там є. */
+    track: Track.nullable(),
+  })
+  .meta({ id: "DailyAnswer" });
+export type DailyAnswer = z.infer<typeof DailyAnswer>;
+
+const DailyParam = z.object({ number: z.coerce.number().int().min(1).max(100_000) });
+const daily = {
+  today: endpoint({
+    method: "GET",
+    path: "/v1/daily",
+    summary: "«Пісня дня»: сьогоднішній уривок",
+    tag: "discover",
+    auth: "public",
+    response: DailyPuzzle,
+  }),
+  guess: endpoint({
+    method: "POST",
+    path: "/v1/daily/:number/guess",
+    rateLimit: { max: 120, windowSeconds: 3600 },
+    summary: "Перевірити відповідь",
+    tag: "discover",
+    auth: "public",
+    params: DailyParam,
+    body: z.object({ songId: z.number().int().positive() }),
+    response: z.object({ correct: z.boolean(), sameArtist: z.boolean(), sameGenre: z.boolean() }),
+  }),
+  answer: endpoint({
+    method: "GET",
+    path: "/v1/daily/:number/answer",
+    summary: "Що це була за пісня",
+    tag: "discover",
+    auth: "public",
+    params: DailyParam,
+    response: DailyAnswer,
+  }),
+};
+
 export const endpoints = {
   me,
   tracks,
@@ -1742,6 +1806,7 @@ export const endpoints = {
   legacy,
   battle,
   lab,
+  daily,
 } as const;
 
 export type Endpoints = typeof endpoints;

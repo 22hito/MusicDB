@@ -37,8 +37,10 @@ import {
   selectTracks,
   toArtist,
 } from "../catalog/hydrate";
+import { starterArtists } from "./starters";
 import { catalogStats } from "./stats";
 import { era, timeline } from "./time-machine";
+import { searchVariants } from "./variants";
 
 // ─── Мова полиць ──────────────────────────────────────────────────────────
 
@@ -357,8 +359,11 @@ export async function search(
   // Одна літера збігається з третиною каталогу: шукаємо її лише серед виконавців, альбомів і жанрів.
   const short = q.trim().length < 2;
   const wanted = types?.length ? types : short ? allTypes.filter((t) => t !== "track") : allTypes;
-  const res = await db.execute(sql`
-    with q as (select lower(immutable_unaccent(${q})) as n),
+  type Hit = { entity_type: SearchType; entity_id: string; score: number };
+  const find = async (text: string) =>
+    rowsOf<Hit>(
+      await db.execute(sql`
+    with q as (select lower(immutable_unaccent(${text})) as n),
     words as (select w from regexp_split_to_table((select n from q), '[^[:alnum:]]+') w where w <> ''),
     tsq as (select case when count(*) = 0 then null else to_tsquery('simple', string_agg(quote_literal(w) || ':*', ' & ')) end as ts from words),
     hits as (
@@ -376,8 +381,26 @@ export async function search(
     ),
     ranked as (select *, row_number() over (partition by entity_type order by score desc) rn from hits)
     select entity_type, entity_id, score from ranked where rn <= ${limit} order by score desc
-  `);
-  const hits = rowsOf<{ entity_type: SearchType; entity_id: string; score: number }>(res);
+  `),
+    );
+  // Те, що введено, важливіше за здогад про інше написання.
+  const variants = searchVariants(q);
+  const [exact, ...guesses] = await Promise.all([q, ...variants].map(find));
+  const best = new Map<string, Hit>();
+  for (const [weight, list] of [[1, exact!], ...guesses.map((g) => [0.95, g] as const)] as const)
+    for (const h of list) {
+      const key = `${h.entity_type}:${h.entity_id}`;
+      const score = h.score * weight;
+      if (score > (best.get(key)?.score ?? 0)) best.set(key, { ...h, score });
+    }
+  const perType = new Map<SearchType, number>();
+  const hits = [...best.values()]
+    .sort((a, b) => b.score - a.score)
+    .filter((h) => {
+      const n = (perType.get(h.entity_type) ?? 0) + 1;
+      perType.set(h.entity_type, n);
+      return n <= limit;
+    });
   const idsOf = (t: SearchType) => hits.filter((h) => h.entity_type === t).map((h) => h.entity_id);
 
   const [trackList, artistRows, releaseRows, playlistRows, userMap, genreRows] = await Promise.all([
@@ -601,6 +624,10 @@ export const discoverRoutes = [
   implement(endpoints.discover.era, async ({ deps, params }) =>
     memo(`era:${params.from}:${params.to}`, 5 * 60_000, () => era(deps.db, params.from, params.to)),
   ),
+
+  implement(endpoints.discover.starters, async ({ deps }) => ({
+    items: (await starterArtists(deps.db)).map(toArtist),
+  })),
 
   implement(endpoints.discover.search, async ({ deps, query }) =>
     search(deps, query.q, query.types, query.limit),

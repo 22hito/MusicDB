@@ -103,6 +103,13 @@ const config: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ],
       },
+      // Карта сайту — тисячі адрес і десятки запитів до бази: досить складати її раз на добу на CDN.
+      {
+        source: "/sitemap.xml",
+        headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=86400, stale-while-revalidate=604800" }],
+      },
+      // Інакше браузер міг би днями тримати стару версію воркера.
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] },
     ];
   },
 };

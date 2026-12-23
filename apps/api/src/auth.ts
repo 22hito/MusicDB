@@ -7,9 +7,11 @@ import { accounts, type Database, newId, sessions, users, verifications } from "
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { admin, bearer } from "better-auth/plugins";
+import { and, count, eq, gt } from "drizzle-orm";
 import type { Env } from "./env";
+import { type Mailer, resetLetter } from "./services/mail";
 
-export function createAuth(env: Env, db: Database) {
+export function createAuth(env: Env, db: Database, mailer: Mailer | null = null) {
   const socialProviders =
     env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
       ? {
@@ -35,6 +37,28 @@ export function createAuth(env: Env, db: Database) {
       enabled: true,
       minPasswordLength: 8,
       requireEmailVerification: false,
+      resetPasswordTokenExpiresIn: 3600,
+      // Хто змінює пароль через пошту, міг втратити доступ до пристрою — виходимо всюди.
+      revokeSessionsOnPasswordReset: true,
+      ...(mailer
+        ? {
+            sendResetPassword: async ({ user, url }, request) => {
+              // Не більше трьох листів на годину на одну адресу: інакше формою можна засипати чужу скриньку.
+              const [sent] = await db
+                .select({ n: count() })
+                .from(verifications)
+                .where(
+                  and(
+                    eq(verifications.value, user.id),
+                    gt(verifications.createdAt, new Date(Date.now() - 3600_000)),
+                  ),
+                );
+              if ((sent?.n ?? 0) > 3) return;
+              const locale = request?.headers.get("accept-language")?.startsWith("en") ? "en" : "uk";
+              await mailer.send(resetLetter(user, url, locale));
+            },
+          }
+        : {}),
     },
     socialProviders,
     account: {

@@ -85,7 +85,13 @@ export function PlayerDock() {
                   >
                     {track.title}
                   </Link>
-                  <ArtistLinks artists={track.artists} className="block text-xs text-muted" />
+                  <div className="flex items-center gap-1.5 overflow-hidden">
+                    <ExcerptMark />
+                    <ArtistLinks
+                      artists={track.artists}
+                      className="block min-w-0 truncate text-xs text-muted"
+                    />
+                  </div>
                 </div>
                 <LikeButton track={track} size="sm" className="ml-0.5" />
                 {FEATURES.lyrics && track.hasLyrics ? (
@@ -165,6 +171,21 @@ export function PlayerDock() {
         </div>
       </div>
     </section>
+  );
+}
+
+/** Повної пісні зараз немає звідки взяти — грає офіційний уривок; без позначки це виглядало б як збій. */
+export function ExcerptMark() {
+  const t = useT();
+  const on = usePlayingSource((s) => s.excerpt);
+  if (!on) return null;
+  return (
+    <span
+      title={t("player.excerptHint")}
+      className="shrink-0 rounded bg-accent-soft px-1.5 py-px text-[11px] font-semibold text-accent"
+    >
+      {t("player.excerpt")}
+    </span>
   );
 }
 

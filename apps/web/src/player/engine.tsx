@@ -34,9 +34,9 @@ export function PlayerEngine() {
   const ytMount = useRef<HTMLDivElement>(null);
   const activeRef = useRef<Active | null>(null);
   const [kind, setKindState] = useState<"audio" | "youtube" | null>(null);
-  const setKind = (k: "audio" | "youtube" | null) => {
+  const setKind = (k: "audio" | "youtube" | null, excerpt = false) => {
     setKindState(k);
-    usePlayingSource.setState({ kind: k });
+    usePlayingSource.setState({ kind: k, excerpt });
   };
   const loadToken = useRef(0);
 
@@ -149,7 +149,7 @@ export function PlayerEngine() {
       } else {
         ytRef.current?.pauseVideo();
         activeRef.current = { kind: "audio", source };
-        setKind("audio");
+        setKind("audio", source.type === "file" && !!source.preview);
         if (audio) {
           audio.src = source.url;
           applyVolume();

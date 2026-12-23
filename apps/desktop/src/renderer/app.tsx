@@ -11,6 +11,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Outlet, Route, Routes, useParams, useSearchParams } from "react-router";
 import AtlasCreditsPage from "@/app/(shell)/atlas/credits/page";
+import { AboutView } from "@/components/pages/about";
 import { AdminView } from "@/components/pages/admin";
 import { AlbumView } from "@/components/pages/album";
 import { ArtistView } from "@/components/pages/artist";
@@ -23,6 +24,7 @@ import { BattleSharedView } from "@/components/pages/battle-shared";
 import { CatalogView } from "@/components/pages/catalog";
 import { GenreView, LibraryView, LikedSongsView } from "@/components/pages/collections";
 import { CommunityView, ThreadView } from "@/components/pages/community";
+import { DailyView } from "@/components/pages/daily";
 import { ArtistsView, RecommendationsView } from "@/components/pages/discover";
 import { ExploreView } from "@/components/pages/explore";
 import { FollowList } from "@/components/pages/follow-list";
@@ -31,6 +33,7 @@ import { LabView } from "@/components/pages/lab";
 import { LabBeatView } from "@/components/pages/lab-beat";
 import { MessagesView } from "@/components/pages/messages";
 import { NotificationsView } from "@/components/pages/notifications";
+import { ForgotPassword } from "@/components/pages/password";
 import { PlaylistView } from "@/components/pages/playlist";
 import { PremiumView } from "@/components/pages/premium";
 import { ProfileView } from "@/components/pages/profile";
@@ -43,6 +46,7 @@ import { TimeMachineView } from "@/components/pages/time-machine";
 import { TopView } from "@/components/pages/top";
 import { TrackView } from "@/components/pages/track";
 import { UploadView } from "@/components/pages/upload";
+import { WelcomeView } from "@/components/pages/welcome";
 import { WheelView } from "@/components/pages/wheel";
 import { Providers } from "@/components/providers";
 import { AppShell } from "@/components/shell/app-shell";
@@ -130,6 +134,7 @@ function App({ locale }: { locale: Locale }) {
       <Routes>
         <Route path="/login" element={<AuthForm mode="login" />} />
         <Route path="/signup" element={<AuthForm mode="signup" />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route element={<Shell />}>
           <Route index element={<HomeView />} />
           <Route path="search" element={<SearchView />} />
@@ -161,6 +166,9 @@ function App({ locale }: { locale: Locale }) {
           <Route path="upload" element={<UploadView />} />
           <Route path="wheel" element={<WheelView />} />
           <Route path="battle" element={<BattleView />} />
+          <Route path="daily" element={<DailyView />} />
+          <Route path="about" element={<AboutView />} />
+          <Route path="welcome" element={<WelcomeView />} />
           <Route path="battle/new" element={<BattleNewView />} />
           <Route
             path="battle/:id"

@@ -36,9 +36,11 @@ import type { Deps } from "../../context";
 import { offsetPage, readOffset } from "../../http/cursor";
 import { implement } from "../../http/endpoint";
 import { ApiError, notFound } from "../../http/errors";
+import { memo } from "../../http/memo";
 import { clientIp, hit } from "../../http/rate-limit";
 import { viewerDay } from "../../http/zone";
 import { upcomingForArtist } from "../releases-feed/routes";
+import { deezer } from "../releases-feed/sources";
 import { addDays } from "../releases-feed/text";
 import { loadTrackDetail } from "./detail";
 import { AUDIOBOOKS, GENRE_ALIASES } from "./genre-names";
@@ -80,6 +82,29 @@ export function parseLrc(text: string | null): Lyrics["synced"] {
 
 const SIGNED_URL_TTL = 6 * 3600;
 
+/**
+ * Запасний варіант, коли добова квота пошуку YouTube вичерпана або кліпу немає: офіційний 30-секундний уривок
+ * Deezer. Його посилання живе близько чверті години, тож запитуємо щоразу свіже (пам'ятаємо п'ять хвилин).
+ */
+async function deezerExcerpt(id: string | undefined, isrc: string | null): Promise<PlaybackSource | null> {
+  const ref = id ?? (isrc ? `isrc:${isrc}` : null);
+  if (!ref) return null;
+  const url = await memo(`playback-excerpt:${ref}`, 5 * 60_000, async () => {
+    const preview = (await deezer.track(ref))?.preview;
+    if (!preview) throw new Error("немає уривка");
+    return preview;
+  }).catch(() => null);
+  if (!url) return null;
+  return {
+    type: "file",
+    url,
+    mimeType: "audio/mpeg",
+    expiresAt: new Date(Date.now() + 9 * 60_000).toISOString(),
+    loudnessLufs: null,
+    preview: true,
+  };
+}
+
 export async function resolvePlayback(
   deps: Deps,
   trackId: string,
@@ -100,6 +125,8 @@ export async function resolvePlayback(
       assetStatus: assets.status,
       mimeType: assets.mimeType,
       loudness: assets.loudnessLufs,
+      isrc: tracks.isrc,
+      externalIds: tracks.externalIds,
     })
     .from(tracks)
     .leftJoin(assets, eq(assets.id, tracks.audioAssetId))
@@ -130,12 +157,21 @@ export async function resolvePlayback(
       .where(eq(trackArtists.trackId, trackId))
       .orderBy(asc(trackArtists.position));
     const query = `${credits.map((c) => c.name).join(" ")} ${row.title}`;
-    await beforeSearch?.();
-    const videoId = await deps.youtube.search(query, row.durationMs);
+    const allowed = await (beforeSearch?.() ?? Promise.resolve()).then(
+      () => true,
+      (err) => {
+        // Забагато пошуків від однієї людини — не помилка для слухача: нижче буде уривок.
+        if (err instanceof ApiError && err.status === 429) return false;
+        throw err;
+      },
+    );
+    const videoId = allowed ? await deps.youtube.search(query, row.durationMs) : null;
     if (videoId) {
       await deps.db.update(tracks).set({ youtubeVideoId: videoId }).where(eq(tracks.id, trackId));
       return { type: "youtube", videoId };
     }
+    const excerpt = await deezerExcerpt(row.externalIds?.deezer, row.isrc);
+    if (excerpt) return excerpt;
   }
   throw new ApiError(404, "not_playable", "Цей трек поки неможливо відтворити");
 }

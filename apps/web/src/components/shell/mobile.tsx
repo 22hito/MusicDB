@@ -36,7 +36,7 @@ import { useUi } from "@/lib/ui-store";
 import { usePlayerHotkeys } from "@/player/hotkeys";
 import { playerStore, usePlayer } from "@/player/store";
 import { enterVideoFullscreen, usePlayingSource, VideoSlot } from "@/player/video-slot";
-import { Controls, Progress, Volume } from "./player-bar";
+import { Controls, ExcerptMark, Progress, Volume } from "./player-bar";
 import { LyricsView } from "./right-panel";
 import { SleepTimerButton } from "./sleep-timer";
 
@@ -57,6 +57,7 @@ export function MobileNav() {
     "/catalog",
     "/wheel",
     "/battle",
+    "/daily",
     "/taste",
     "/graph",
     "/artists",
@@ -155,7 +156,10 @@ export function MiniPlayer() {
         />
         <div className="min-w-0 flex-1">
           <div className="truncate text-[13.5px] font-semibold text-fg">{track.title}</div>
-          <div className="truncate text-xs text-muted">{track.artists.map((a) => a.name).join(", ")}</div>
+          <div className="flex items-center gap-1.5 text-xs text-muted">
+            <ExcerptMark />
+            <span className="truncate">{track.artists.map((a) => a.name).join(", ")}</span>
+          </div>
         </div>
         <LikeButton track={track} size="sm" />
         <button

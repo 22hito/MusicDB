@@ -1,0 +1,119 @@
+/* «Пісня дня»: нічна сцена, платівка й кільце секунд. Темна в будь-якій темі. */
+@property --daily {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgb(20, 118, 122);
+}
+
+@layer components {
+  .daily {
+    --hit: #58d68d;
+    --near: #f5c451;
+    --genre: #f08a4b;
+    --miss: #e0525e;
+    background:
+      radial-gradient(
+        70% 420px at 50% 330px,
+        color-mix(in oklab, var(--daily) 78%, transparent),
+        transparent 78%
+      ),
+      linear-gradient(#08161b, #050a0e);
+    transition: --daily 900ms ease;
+  }
+  .daily-seg {
+    stroke: rgb(255 255 255 / 0.1);
+    transition: stroke 400ms ease;
+  }
+  .daily-seg-open {
+    stroke: rgb(255 255 255 / 0.34);
+  }
+  .daily-seg-hit {
+    stroke: var(--hit);
+  }
+  .daily-seg-near {
+    stroke: var(--near);
+  }
+  .daily-seg-genre {
+    stroke: var(--genre);
+  }
+  .daily-seg-miss {
+    stroke: var(--miss);
+  }
+  .daily-disc {
+    background:
+      conic-gradient(
+        from 20deg,
+        transparent,
+        rgb(255 255 255 / 0.13) 28deg,
+        transparent 62deg 180deg,
+        rgb(255 255 255 / 0.1) 208deg,
+        transparent 242deg
+      ),
+      repeating-radial-gradient(circle, #0a0c10 0 2px, #161a20 2.5px 4px);
+    box-shadow: 0 24px 60px -18px rgb(0 0 0 / 0.8);
+    animation: daily-spin 5s linear infinite paused;
+  }
+  .daily-disc[data-playing] {
+    animation-play-state: running;
+  }
+  .daily-cover {
+    animation: daily-reveal 900ms cubic-bezier(0.77, 0, 0.175, 1) both;
+  }
+  .daily-play {
+    background: #fff;
+    color: #0a0f13;
+    box-shadow: 0 10px 34px rgb(0 0 0 / 0.5);
+    transition: scale 160ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .daily-play:active {
+    scale: 0.95;
+  }
+  .daily-mark {
+    background: rgb(255 255 255 / 0.14);
+  }
+  .daily-mark-hit {
+    background: var(--hit);
+  }
+  .daily-mark-near {
+    background: var(--near);
+  }
+  .daily-mark-genre {
+    background: var(--genre);
+  }
+  .daily-mark-miss {
+    background: var(--miss);
+  }
+  .daily-mark-skip {
+    background: rgb(255 255 255 / 0.38);
+  }
+  @keyframes daily-spin {
+    to {
+      rotate: 360deg;
+    }
+  }
+  @keyframes daily-reveal {
+    from {
+      clip-path: circle(14% at 50% 50%);
+    }
+    to {
+      clip-path: circle(50% at 50% 50%);
+    }
+  }
+}
+
+@layer components {
+  .daily-band {
+    background:
+      radial-gradient(
+        60% 180% at 10% 50%,
+        color-mix(in oklab, var(--daily) 85%, transparent),
+        transparent 76%
+      ),
+      #071319;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .daily-band:hover .daily-disc {
+      animation-play-state: running;
+    }
+  }
+}

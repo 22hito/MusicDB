@@ -19,10 +19,7 @@ export default async function TermsPage() {
 function Ukrainian() {
   return (
     <>
-      <p>
-        Користуючись N&apos;Owl, ви погоджуєтеся з цими умовами. Документ є робочою редакцією й має бути
-        перевірений юристом до публічного запуску.
-      </p>
+      <p>Користуючись N&apos;Owl, ви погоджуєтеся з цими умовами.</p>
       <h2>Акаунт</h2>
       <p>
         Ви відповідаєте за безпеку свого акаунта й дії, виконані з нього. Один акаунт — одна людина; видавати
@@ -74,7 +71,7 @@ function Ukrainian() {
         <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">
           Умов YouTube
         </a>
-        .
+        . Коли відео недоступне, грає офіційний 30-секундний уривок Deezer.
       </p>
       <h2>Відповідальність</h2>
       <p>
@@ -95,9 +92,8 @@ function English() {
   return (
     <>
       <p>
-        By using N&apos;Owl you agree to these terms. This is a working draft and should be reviewed by a
-        lawyer before the public launch. If the English and Ukrainian versions differ, the Ukrainian one
-        applies.
+        By using N&apos;Owl you agree to these terms. If the English and Ukrainian versions differ, the
+        Ukrainian one applies.
       </p>
       <h2>Account</h2>
       <p>
@@ -147,7 +143,7 @@ function English() {
         <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">
           YouTube Terms
         </a>
-        .
+        . When a video isn&apos;t available, an official 30-second clip is played from Deezer.
       </p>
       <h2>Liability</h2>
       <p>

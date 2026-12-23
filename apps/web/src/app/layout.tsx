@@ -4,6 +4,7 @@ import { Inter, Oswald, Playfair_Display } from "next/font/google";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { Providers } from "@/components/providers";
+import { PwaHost } from "@/components/pwa";
 import { getLocale, getT, getZone } from "@/lib/server";
 import { siteUrl } from "@/lib/site";
 import "./globals.css";
@@ -34,7 +35,13 @@ const base: Metadata = {
     apple: "/icon-512.png",
   },
   manifest: "/manifest.webmanifest",
-  openGraph: { siteName: "N'Owl", type: "website" },
+  openGraph: {
+    siteName: "N'Owl",
+    type: "website",
+    images: [{ url: "/og/nowl.jpg", width: 1200, height: 630 }],
+  },
+  twitter: { card: "summary_large_image" },
+  appleWebApp: { capable: true, title: "N'Owl", statusBarStyle: "black-translucent" },
 };
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -72,6 +79,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body>
         <Providers locale={locale} zone={await getZone()}>
           {children}
+          <PwaHost />
         </Providers>
       </body>
     </html>

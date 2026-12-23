@@ -2,10 +2,23 @@
 import { useBadges, useMe } from "@musicdb/sdk/react";
 import { FEATURES } from "@musicdb/tokens";
 import { useQueryClient } from "@tanstack/react-query";
-import { Bell, Crown, LogOut, MessageCircle, Search, Settings, Shield, Upload, User, X } from "lucide-react";
+import {
+  Bell,
+  Bug,
+  Crown,
+  LogOut,
+  MessageCircle,
+  Search,
+  Settings,
+  Shield,
+  Upload,
+  User,
+  X,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState } from "react";
+import { openBugDialog } from "@/components/bug-dialog";
 import { Button, IconButton } from "@/components/ui/button";
 import { confirm } from "@/components/ui/confirm";
 import { Avatar } from "@/components/ui/cover";
@@ -145,6 +158,7 @@ export function TopBar({ scrolled }: { scrolled: boolean }) {
                   ? [{ label: t("nav.admin"), icon: <Shield />, onSelect: () => router.push("/admin") }]
                   : []),
                 { label: t("nav.settings"), icon: <Settings />, onSelect: () => router.push("/settings") },
+                { label: t("nav.bug"), icon: <Bug />, onSelect: openBugDialog },
                 { type: "separator" as const },
                 { label: t("common.signOut"), icon: <LogOut />, onSelect: signOut },
               ]}

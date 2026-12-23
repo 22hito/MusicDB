@@ -27,7 +27,8 @@ const shared = globalThis as typeof globalThis & {
   };
 };
 
-const createSource = () => create<{ kind: "audio" | "youtube" | null }>(() => ({ kind: null }));
+const createSource = () =>
+  create<{ kind: "audio" | "youtube" | null; excerpt: boolean }>(() => ({ kind: null, excerpt: false }));
 
 const createSlots = () =>
   create<SlotStore>()((set) => ({

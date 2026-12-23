@@ -4,6 +4,7 @@ import { useEndpoint, useLibrary, useMe } from "@musicdb/sdk/react";
 import { Heart } from "lucide-react";
 import { useMemo } from "react";
 import { AtlasTeaser } from "@/components/atlas/teaser";
+import { DailyTeaser } from "@/components/daily-teaser";
 import { EarShelf } from "@/components/lab/ear-shelf";
 import { QuickTile, ShelfView } from "@/components/music/cards";
 import {
@@ -13,6 +14,7 @@ import {
   UpcomingStrip,
   useReleaseFeed,
 } from "@/components/releases/home-blocks";
+import { SiteFooter } from "@/components/shell/site-footer";
 import { Button } from "@/components/ui/button";
 import { Cover } from "@/components/ui/cover";
 import { HlText } from "@/components/ui/heading";
@@ -87,6 +89,7 @@ export function HomeView() {
 
         {feed.loading ? <div className="skeleton h-[340px] rounded-[26px]" /> : null}
         <FreshHero fresh={feed.fresh} upcoming={feed.upcoming} />
+        <DailyTeaser />
         <LabOnly>
           <EarShelf />
         </LabOnly>
@@ -141,6 +144,7 @@ export function HomeView() {
 
         <AtlasTeaser />
         {!me.isLoading && !me.data ? <JoinBand /> : null}
+        <SiteFooter />
       </div>
     </div>
   );

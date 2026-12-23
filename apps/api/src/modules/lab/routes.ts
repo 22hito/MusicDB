@@ -16,7 +16,7 @@ import { type DeezerTrack, deezer } from "../releases-feed/sources";
 const TTL_MS = 5 * 60_000;
 
 /** Пісня каталогу: той самий запис (ISRC), інакше та сама назва в того самого виконавця. */
-async function inCatalog(db: Database, t: DeezerTrack): Promise<string | null> {
+export async function inCatalog(db: Database, t: DeezerTrack): Promise<string | null> {
   if (t.isrc) {
     const [hit] = await db
       .select({ id: tracks.id })

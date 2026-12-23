@@ -13,6 +13,7 @@ import { I18nProvider, useT } from "@/lib/i18n";
 import { useSettings, writeCookie } from "@/lib/settings";
 import { ZoneContext } from "@/lib/use-now";
 import { DEFAULT_ZONE, deviceZone, ZONE_COOKIE } from "@/lib/zone";
+import { BugDialog } from "./bug-dialog";
 import { ReportDialog } from "./report-dialog";
 import { ConfirmHost } from "./ui/confirm";
 
@@ -55,6 +56,7 @@ export function Providers({
                 {children}
                 <RealtimeSync />
                 <ReportDialog />
+                <BugDialog />
                 <ConfirmLayer />
                 <TrackEditorHost />
                 <Toaster

@@ -26,6 +26,7 @@ import { createAuth } from "../src/auth";
 import type { Deps } from "../src/context";
 import { loadEnv } from "../src/env";
 import { RecordingJobs } from "../src/services/jobs";
+import type { Mailer } from "../src/services/mail";
 import { RecordingRealtime } from "../src/services/realtime";
 import { LocalStorage } from "../src/services/storage";
 import { noYoutube } from "../src/services/youtube";
@@ -33,7 +34,7 @@ import { noYoutube } from "../src/services/youtube";
 export const ORIGIN = "http://localhost:3000";
 export const ADMIN_EMAIL = "admin@test.dev";
 
-export async function createTestApp(envOverrides: Record<string, string> = {}) {
+export async function createTestApp(envOverrides: Record<string, string> = {}, mailer: Mailer | null = null) {
   const { db, close } = await createTestDb();
   const env = loadEnv({
     NODE_ENV: "test",
@@ -50,7 +51,7 @@ export async function createTestApp(envOverrides: Record<string, string> = {}) {
   const deps: Deps = {
     env,
     db,
-    auth: createAuth(env, db),
+    auth: createAuth(env, db, mailer),
     storage,
     realtime,
     youtube: noYoutube,

@@ -1,6 +1,7 @@
 import type { Implementation } from "../http/endpoint";
 import { battleRoutes } from "./battle/routes";
 import { catalogRoutes } from "./catalog/routes";
+import { dailyRoutes } from "./daily/routes";
 import { discoverRoutes } from "./discover/routes";
 import { labRoutes } from "./lab/routes";
 import { legacyRoutes } from "./legacy/routes";
@@ -21,6 +22,7 @@ export const allRoutes: Implementation[] = [
   ...meRoutes,
   // До каталогу: /v1/releases/calendar має збігтися раніше за /v1/releases/:id.
   ...labRoutes,
+  ...dailyRoutes,
   ...releasesFeedRoutes,
   ...catalogRoutes,
   ...discoverRoutes,

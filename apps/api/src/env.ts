@@ -54,6 +54,15 @@ const EnvSchema = z.object({
     .optional(),
   /** Секрет Vercel Cron: щоденна синхронізація нових релізів і анонсів (GET /v1/cron/release-sync). */
   CRON_SECRET: z.string().min(16).optional(),
+  /**
+   * Пошта для відновлення пароля. Для Gmail досить SMTP_USER (адреса) і SMTP_PASSWORD («пароль застосунку»);
+   * без них листи не надсилаються.
+   */
+  SMTP_HOST: z.string().default("smtp.gmail.com"),
+  SMTP_PORT: z.coerce.number().int().default(465),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASSWORD: z.string().optional(),
+  MAIL_FROM: z.string().email().optional(),
   /** Обмеження частоти запитів: без значення — увімкнене в production. */
   RATE_LIMIT: z.enum(["on", "off"]).optional(),
   /** Як часто постійний сервер сам запускає синхронізацію релізів (годин; 0 — не запускати). */

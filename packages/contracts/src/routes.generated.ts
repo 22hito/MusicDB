@@ -38,6 +38,7 @@ export const routes = {
     get: { method: "GET", path: "/v1/genres/:id" },
   },
   discover: {
+    starters: { method: "GET", path: "/v1/starters" },
     home: { method: "GET", path: "/v1/home" },
     charts: { method: "GET", path: "/v1/charts/top" },
     timeline: { method: "GET", path: "/v1/time-machine" },
@@ -173,5 +174,10 @@ export const routes = {
   },
   lab: {
     excerpts: { method: "GET", path: "/v1/lab/excerpts" },
+  },
+  daily: {
+    today: { method: "GET", path: "/v1/daily" },
+    guess: { method: "POST", path: "/v1/daily/:number/guess" },
+    answer: { method: "GET", path: "/v1/daily/:number/answer" },
   },
 } as const;

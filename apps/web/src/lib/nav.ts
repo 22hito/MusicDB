@@ -3,6 +3,7 @@ import {
   AudioLines,
   CalendarHeart,
   ChartColumn,
+  CirclePlay,
   Clock3,
   Compass,
   FerrisWheel,
@@ -42,6 +43,7 @@ export function mainNav(t: T, lab: boolean): NavItem[] {
     { href: "/catalog", label: t("nav.catalog"), icon: Table2, match: (p) => p.startsWith("/catalog") },
     { href: "/wheel", label: t("nav.wheel"), icon: FerrisWheel, match: (p) => p.startsWith("/wheel") },
     { href: "/battle", label: t("nav.battle"), icon: Swords, match: (p) => p.startsWith("/battle") },
+    { href: "/daily", label: t("nav.daily"), icon: CirclePlay, match: (p) => p.startsWith("/daily") },
     {
       href: "/time-machine",
       label: t("nav.timeMachine"),
@@ -56,6 +58,7 @@ export function mainNav(t: T, lab: boolean): NavItem[] {
 export function exploreTiles(t: T, lab: boolean) {
   return [
     ...(lab ? [{ href: "/lab", title: t("nav.lab"), sub: t("explore.labSub"), icon: AudioLines }] : []),
+    { href: "/daily", title: t("nav.daily"), sub: t("explore.dailySub"), icon: CirclePlay },
     { href: "/releases", title: t("nav.releases"), sub: t("explore.releasesSub"), icon: CalendarHeart },
     { href: "/community", title: t("nav.community"), sub: t("explore.communitySub"), icon: MessagesSquare },
     { href: "/wheel", title: t("nav.wheel"), sub: t("explore.wheelSub"), icon: FerrisWheel },

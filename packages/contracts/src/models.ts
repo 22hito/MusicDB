@@ -112,6 +112,8 @@ export const PlaybackSource = z
       mimeType: z.string(),
       expiresAt: IsoDateTime,
       loudnessLufs: z.number().nullable(),
+      /** Офіційний 30-секундний уривок: повної версії зараз немає звідки взяти. */
+      preview: z.boolean().optional(),
     }),
   ])
   .meta({ id: "PlaybackSource" });

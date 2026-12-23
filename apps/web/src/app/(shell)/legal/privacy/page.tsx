@@ -21,8 +21,7 @@ function Ukrainian() {
     <>
       <p>
         Ця політика пояснює, які дані збирає N&apos;Owl (сайт і мобільний застосунок), навіщо, де вони
-        зберігаються і як ними керувати. Документ є робочою редакцією й має бути перевірений юристом до
-        публічного запуску.
+        зберігаються і як ними керувати.
       </p>
       <h2>Які дані ми збираємо</h2>
       <ul>
@@ -64,7 +63,7 @@ function Ukrainian() {
         <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">
           Політика конфіденційності Google
         </a>
-        .
+        . Коли відео недоступне, грає офіційний 30-секундний уривок із серверів Deezer.
       </p>
       <h2>Cookies</h2>
       <p>
@@ -102,8 +101,8 @@ function English() {
     <>
       <p>
         This policy explains what data N&apos;Owl (the website and the mobile app) collects, why, where it is
-        stored and how you can manage it. It is a working draft and should be reviewed by a lawyer before the
-        public launch. If the English and Ukrainian versions differ, the Ukrainian one applies.
+        stored and how you can manage it. If the English and Ukrainian versions differ, the Ukrainian one
+        applies.
       </p>
       <h2>What we collect</h2>
       <ul>
@@ -144,7 +143,7 @@ function English() {
         <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">
           Google Privacy Policy
         </a>
-        .
+        . When a video isn&apos;t available, an official 30-second clip is played from Deezer.
       </p>
       <h2>Cookies</h2>
       <p>

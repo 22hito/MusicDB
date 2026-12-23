@@ -2,7 +2,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 import { Logo } from "@/components/shell/logo";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
@@ -23,7 +23,8 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
 
   const done = async () => {
     await qc.invalidateQueries();
-    router.replace(next);
+    // Нова людина спершу обирає виконавців — інакше головна для неї така сама, як для всіх.
+    router.replace(mode === "signup" && next === "/" ? "/welcome" : next);
     router.refresh();
   };
 
@@ -48,10 +49,86 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     const res = await authClient.signIn.social({
       provider: "google",
       callbackURL: `${location.origin}${next}`,
+      ...(next === "/" ? { newUserCallbackURL: `${location.origin}/welcome` } : {}),
     });
     if (res?.error) setError(res.error.message ?? t("errors.generic"));
   };
 
+  return (
+    <AuthCard title={mode === "login" ? t("auth.title") : t("common.signUp")} subtitle={t("auth.subtitle")}>
+      <Button variant="outline" size="lg" className="mt-8 w-full" onClick={google}>
+        <GoogleIcon /> {t("auth.continueGoogle")}
+      </Button>
+
+      <div className="my-6 flex items-center gap-3 text-xs text-subtle">
+        <span className="h-px flex-1 bg-line" />
+        {t("common.or")}
+        <span className="h-px flex-1 bg-line" />
+      </div>
+
+      <form onSubmit={submit} className="space-y-4">
+        {mode === "signup" ? (
+          <Field label={t("auth.name")} value={name} onChange={setName} autoComplete="name" />
+        ) : null}
+        <Field
+          label={t("auth.email")}
+          type="email"
+          value={email}
+          onChange={setEmail}
+          autoComplete="email"
+          required
+        />
+        <Field
+          label={t("auth.password")}
+          type="password"
+          value={password}
+          onChange={setPassword}
+          autoComplete={mode === "login" ? "current-password" : "new-password"}
+          required
+          minLength={mode === "signup" ? 8 : 1}
+        />
+        {mode === "login" ? (
+          <Link
+            href="/forgot-password"
+            className="-mt-1 block text-right text-sm font-semibold text-muted hover:text-fg"
+          >
+            {t("auth.forgot")}
+          </Link>
+        ) : null}
+        {error ? <AuthError>{error}</AuthError> : null}
+        <Button type="submit" variant="accent" size="lg" className="w-full" loading={busy}>
+          {mode === "login" ? t("common.signIn") : t("common.signUp")}
+        </Button>
+      </form>
+
+      <p className="mt-6 text-center text-sm text-muted">
+        {mode === "login" ? t("auth.noAccount") : t("auth.haveAccount")}{" "}
+        <Link
+          href={`${mode === "login" ? "/signup" : "/login"}?next=${encodeURIComponent(next)}`}
+          className="font-bold text-fg underline-offset-2 hover:underline"
+        >
+          {mode === "login" ? t("common.signUp") : t("common.signIn")}
+        </Link>
+      </p>
+      <p className="mt-6 text-center text-xs text-subtle">
+        <Link href="/legal/terms" className="hover:underline">
+          {t("auth.terms")}
+        </Link>
+      </p>
+    </AuthCard>
+  );
+}
+
+/** Картка входу, реєстрації та відновлення пароля. */
+export function AuthCard({
+  title,
+  subtitle,
+  children,
+}: {
+  title: string;
+  subtitle: string | null;
+  children: ReactNode;
+}) {
   return (
     <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-bg p-4">
       <div className="pointer-events-none absolute -top-40 left-1/2 size-[600px] -translate-x-1/2 rounded-full bg-accent/15 blur-[120px]" />
@@ -59,72 +136,23 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         <Link href="/" className="mb-8 flex justify-center">
           <Logo className="h-10" />
         </Link>
-        <h1 className="text-center serif-title text-3xl">
-          {mode === "login" ? t("auth.title") : t("common.signUp")}
-        </h1>
-        <p className="mt-2 text-center text-sm text-muted">{t("auth.subtitle")}</p>
-
-        <Button variant="outline" size="lg" className="mt-8 w-full" onClick={google}>
-          <GoogleIcon /> {t("auth.continueGoogle")}
-        </Button>
-
-        <div className="my-6 flex items-center gap-3 text-xs text-subtle">
-          <span className="h-px flex-1 bg-line" />
-          {t("common.or")}
-          <span className="h-px flex-1 bg-line" />
-        </div>
-
-        <form onSubmit={submit} className="space-y-4">
-          {mode === "signup" ? (
-            <Field label={t("auth.name")} value={name} onChange={setName} autoComplete="name" />
-          ) : null}
-          <Field
-            label={t("auth.email")}
-            type="email"
-            value={email}
-            onChange={setEmail}
-            autoComplete="email"
-            required
-          />
-          <Field
-            label={t("auth.password")}
-            type="password"
-            value={password}
-            onChange={setPassword}
-            autoComplete={mode === "login" ? "current-password" : "new-password"}
-            required
-            minLength={mode === "signup" ? 8 : 1}
-          />
-          {error ? (
-            <p role="alert" className="rounded-md bg-danger/15 px-3 py-2 text-sm text-danger">
-              {error}
-            </p>
-          ) : null}
-          <Button type="submit" variant="accent" size="lg" className="w-full" loading={busy}>
-            {mode === "login" ? t("common.signIn") : t("common.signUp")}
-          </Button>
-        </form>
-
-        <p className="mt-6 text-center text-sm text-muted">
-          {mode === "login" ? t("auth.noAccount") : t("auth.haveAccount")}{" "}
-          <Link
-            href={`${mode === "login" ? "/signup" : "/login"}?next=${encodeURIComponent(next)}`}
-            className="font-bold text-fg underline-offset-2 hover:underline"
-          >
-            {mode === "login" ? t("common.signUp") : t("common.signIn")}
-          </Link>
-        </p>
-        <p className="mt-6 text-center text-xs text-subtle">
-          <Link href="/legal/terms" className="hover:underline">
-            {t("auth.terms")}
-          </Link>
-        </p>
+        <h1 className="text-center serif-title text-3xl">{title}</h1>
+        {subtitle ? <p className="mt-2 text-center text-sm text-muted">{subtitle}</p> : null}
+        {children}
       </div>
     </main>
   );
 }
 
-function Field({
+export function AuthError({ children }: { children: ReactNode }) {
+  return (
+    <p role="alert" className="rounded-md bg-danger/15 px-3 py-2 text-sm text-danger">
+      {children}
+    </p>
+  );
+}
+
+export function Field({
   label,
   value,
   onChange,
