@@ -46,7 +46,7 @@ export function FamilyCard({ family, wide }: { family: Family; wide?: boolean })
           <ViewTransition name={`atlas-title-${family.slug}`} share="atlas-text" default="none">
             <h3
               className={cn(
-                "serif-title leading-[1.05] text-balance text-white sm:text-[min(34px,11.5cqw)]",
+                "serif-title leading-[1.05] text-balance hyphens-auto text-white sm:text-[min(34px,11.5cqw)]",
                 wide ? "text-[28px]" : "text-[min(21px,12.5cqw)]",
               )}
             >
