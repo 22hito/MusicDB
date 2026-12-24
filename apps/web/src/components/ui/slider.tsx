@@ -49,7 +49,10 @@ export function Slider({
       <S.Track className="relative h-1 grow overflow-hidden rounded-full bg-line-strong">
         <S.Range className="absolute h-full rounded-full bg-fg group-hover:bg-accent group-data-[disabled]:bg-subtle" />
       </S.Track>
-      <S.Thumb className="block size-3 rounded-full bg-fg opacity-0 shadow-md transition-opacity group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none" />
+      <S.Thumb
+        aria-label={label}
+        className="block size-3 rounded-full bg-fg opacity-0 shadow-md transition-opacity group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none"
+      />
     </S.Root>
   );
 }
