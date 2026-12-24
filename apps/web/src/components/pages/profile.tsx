@@ -64,7 +64,7 @@ export function ProfileView({ id, initial }: { id: string; initial: Profile }) {
       {look?.background ? (
         // Фон профілю (Premium): його бачать усі; затемнення внизу — щоб списки лишались читабельними.
         <div
-          className="pointer-events-none absolute inset-x-0 -top-16 -z-10 h-[max(100%,100vh)] overflow-hidden [mask-image:linear-gradient(to_bottom,black_55%,transparent)]"
+          className="pointer-events-none absolute inset-x-0 -top-topbar -z-10 h-[max(100%,100vh)] overflow-hidden [mask-image:linear-gradient(to_bottom,black_55%,transparent)]"
           aria-hidden
         >
           <CosmeticView media={look.background} />
@@ -75,7 +75,7 @@ export function ProfileView({ id, initial }: { id: string; initial: Profile }) {
       <div className={look?.banner ? "relative pt-2" : "relative"}>
         {look?.background ? null : (
           <div
-            className="pointer-events-none absolute inset-x-0 -top-16 h-[calc(100%+200px)]"
+            className="pointer-events-none absolute inset-x-0 -top-topbar h-[calc(100%+200px)]"
             style={{
               background: `linear-gradient(180deg, ${color}, color-mix(in srgb, ${color} 30%, transparent) 60%, transparent)`,
             }}

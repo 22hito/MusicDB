@@ -15,6 +15,7 @@ import Link from "@/components/ui/link";
 import { cn } from "@/lib/cn";
 import { GenreName } from "@/lib/genre-name";
 import { useI18n } from "@/lib/i18n";
+import { rem } from "@/lib/rem";
 import { playerStore } from "@/player/store";
 
 const periods = ["week", "month", "year", "all"] as const;
@@ -192,9 +193,7 @@ export function StatsView() {
                       key={genre.id}
                       href={`/genre/${genre.slug}`}
                       className="rounded-full border border-line px-3 py-1 text-sm transition-colors hover:border-accent hover:text-accent"
-                      style={{
-                        fontSize: `${12 + (plays / stats.topGenres[0]!.plays) * 5}px`,
-                      }}
+                      style={{ fontSize: rem(12 + (plays / stats.topGenres[0]!.plays) * 5) }}
                     >
                       <GenreName name={genre.name} /> <span className="text-xs text-subtle">{plays}</span>
                     </Link>

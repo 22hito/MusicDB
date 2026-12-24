@@ -98,7 +98,7 @@ export function TopView() {
                   aria-selected={period === p}
                   onClick={() => setPicked(p)}
                   className={cn(
-                    "h-9 rounded-full px-3 text-[14px] font-semibold transition-colors sm:px-4",
+                    "h-9 rounded-full px-3 text-[14px] font-semibold whitespace-nowrap transition-colors max-[359px]:px-2.5 max-[359px]:text-[13px] sm:px-4",
                     period === p ? "bg-white text-black" : "text-white/85 hover:text-white",
                   )}
                 >
@@ -166,7 +166,7 @@ const ChartRows = memo(function ChartRows({
   contextId: string;
 }) {
   return (
-    <ol className="mt-6 gap-x-8 px-2 sm:px-4 xl:columns-2">
+    <ol className="mt-6 gap-x-8 px-2 sm:px-4 xl:columns-2 ultra:columns-3">
       {tracks.map((x, i) => (
         // Кожен рядок оживає окремо, тож сторінка відгукується, не чекаючи всієї сотні.
         <Suspense key={x.id}>

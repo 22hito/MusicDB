@@ -62,14 +62,14 @@ export function MobileNav() {
   return (
     <nav
       className="safe-bottom grid border-t border-line/60 bg-bg/85 pt-1.5 backdrop-blur-xl backdrop-saturate-150"
-      style={{ gridTemplateColumns: `repeat(${items.length}, 1fr)` }}
+      style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
     >
       {items.map((item) => (
         <Link
           key={item.href}
           href={item.href}
           className={cn(
-            "relative flex flex-col items-center gap-0.5 pb-1.5 text-[11px] font-medium transition-colors",
+            "relative flex flex-col items-center gap-0.5 pb-1.5 text-[11px] font-medium max-[359px]:text-[10.5px] max-[359px]:tracking-tight transition-colors",
             item.active ? "text-fg" : "text-muted",
           )}
         >
@@ -82,7 +82,7 @@ export function MobileNav() {
           >
             <item.icon className="size-[22px]" strokeWidth={item.active ? 2.4 : 1.8} />
           </span>
-          {item.label}
+          <span className="low:sr-only">{item.label}</span>
           {item.badge ? (
             <span className="absolute top-0.5 left-1/2 ml-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[9px] font-bold text-on-accent">
               {item.badge}

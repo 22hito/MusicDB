@@ -93,7 +93,9 @@ export function BattleView() {
         pool={pool}
         resume={resume}
         onClosed={() => setClosed((n) => n + 1)}
-        heading={<h1 className="arena-title text-[54px] sm:text-[104px]">{t("nav.battle")}</h1>}
+        heading={
+          <h1 className="arena-title text-[54px] sm:text-[104px] low:text-[52px]">{t("nav.battle")}</h1>
+        }
         controls={
           <button
             type="button"
@@ -296,7 +298,7 @@ function SharedBattles() {
         ) : null}
       </div>
       {items.length ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 wide:grid-cols-4">
           {items.map((b) => (
             <BattleCard key={b.id} battle={b} />
           ))}
@@ -405,7 +407,7 @@ export function PlaylistGrid({
 }) {
   const t = useT();
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 ultra:grid-cols-8">
       {playlists.map((p) => (
         <button
           key={p.id}

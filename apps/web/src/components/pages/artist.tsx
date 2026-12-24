@@ -280,7 +280,9 @@ export function ArtistView({ id, initial }: { id: string; initial: ArtistDetail 
                   <p className="mb-3 font-bold">
                     {t("artist.monthlyListeners", { count: data.monthlyListeners })}
                   </p>
-                  <p className="text-[15px] leading-relaxed whitespace-pre-line text-muted">{bio}</p>
+                  <p className="text-[15px] leading-relaxed break-words whitespace-pre-line text-muted">
+                    {bio}
+                  </p>
                   {bioSource ? (
                     <a
                       href={bioSource}

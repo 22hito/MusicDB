@@ -34,7 +34,8 @@ export function Providers({
       defaultOptions: {
         queries: {
           staleTime: 30_000,
-          gcTime: 10 * 60_000,
+          // Дані сторінки, з якої пішли, тримаємо п'ять хвилин: цього досить, щоб «назад» було миттєвим.
+          gcTime: 5 * 60_000,
           retry: (count, err) =>
             count < 2 &&
             !(err && "status" in err && [401, 403, 404, 422].includes((err as { status: number }).status)),

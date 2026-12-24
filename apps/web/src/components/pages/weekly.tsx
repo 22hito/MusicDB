@@ -29,11 +29,11 @@ export function WeeklyView() {
       () => toast.error(t("errors.generic")),
     );
   return (
-    <div className="weekly relative isolate -mt-16 -mb-40 min-h-dvh pt-20 pb-44 text-white md:-mb-32">
+    <div className="weekly relative isolate -mt-topbar -mb-dock min-h-dvh pt-[calc(var(--topbar)+16px)] pb-[calc(var(--dock)+16px)] text-white">
       <div className="mx-auto max-w-[1180px] px-4 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
           <div>
-            <h1 className="arena-title text-[50px] sm:text-[92px]">{t("weekly.title")}</h1>
+            <h1 className="arena-title text-[50px] sm:text-[92px] low:text-[48px]">{t("weekly.title")}</h1>
             <p className="text-[21px] font-bold text-[var(--weekly)] sm:text-[26px]">
               {battle ? themeName(t, battle.theme) : "\u00a0"}
             </p>

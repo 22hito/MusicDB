@@ -40,6 +40,9 @@ export const useSettings = create<Settings>()((set) => ({
   setTheme(theme) {
     document.documentElement.dataset.theme = theme;
     writeCookie("nowl-theme", theme);
+    const bg = getComputedStyle(document.body).backgroundColor;
+    for (const bar of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'))
+      bar.content = bg;
     set({ theme });
   },
   setAccent(accent) {

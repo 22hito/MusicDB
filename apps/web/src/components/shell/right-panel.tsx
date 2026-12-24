@@ -16,7 +16,14 @@ import { type RightPanel as Panel, useUi } from "@/lib/ui-store";
 import { playerStore, usePlayer } from "@/player/store";
 import { usePlayingSource, VideoSlot } from "@/player/video-slot";
 
-export function RightPanel({ panel: requested }: { panel: Exclude<Panel, null> }) {
+export function RightPanel({
+  panel: requested,
+  onClose,
+}: {
+  panel: Exclude<Panel, null>;
+  /** Панель поверх сторінки закривається окремо від тієї, що стоїть поруч. */
+  onClose?: () => void;
+}) {
   const t = useT();
   // Текст сховано (FEATURES.lyrics) — збережена панель «текст» показує «Зараз грає».
   const panel = requested === "lyrics" && !FEATURES.lyrics ? "now-playing" : requested;
@@ -37,7 +44,7 @@ export function RightPanel({ panel: requested }: { panel: Exclude<Panel, null> }
     <aside className="flex h-full min-h-0 flex-col overflow-hidden" aria-label={title}>
       <div className="flex h-14 shrink-0 items-center justify-between gap-2 px-4">
         <h2 className="truncate font-bold">{title}</h2>
-        <IconButton label={t("common.close")} size="sm" onClick={() => setPanel(null)}>
+        <IconButton label={t("common.close")} size="sm" onClick={onClose ?? (() => setPanel(null))}>
           <X className="size-5" />
         </IconButton>
       </div>
@@ -64,7 +71,7 @@ function NowPlayingView() {
   const t = useT();
   const current = usePlayer((s) => s.current);
   const next = usePlayer((s) => s.upcoming(1)[0]);
-  const setPanel = useUi((s) => s.setRightPanel);
+  const toggle = useUi((s) => s.toggleRightPanel);
   const source = usePlayingSource((s) => s.kind);
   if (!current) return <p className="pt-10 text-center text-sm text-muted">{t("player.nothingPlaying")}</p>;
   const track = current.track;
@@ -102,7 +109,7 @@ function NowPlayingView() {
             <h3 className="font-bold">{t("player.nextUp")}</h3>
             <button
               type="button"
-              onClick={() => setPanel("queue")}
+              onClick={() => toggle("queue")}
               className="text-[13px] font-bold text-muted hover:text-fg hover:underline"
             >
               {t("player.queue")}

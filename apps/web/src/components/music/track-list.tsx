@@ -9,12 +9,13 @@ import { formatDuration, formatRelative } from "@musicdb/i18n/core";
 import type { ContextInfo } from "@musicdb/player";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { Clock3, MoreHorizontal, Play } from "lucide-react";
-import { memo, type ReactNode, useMemo, useState } from "react";
+import { memo, type ReactNode, useLayoutEffect, useMemo, useState } from "react";
 import { Cover } from "@/components/ui/cover";
 import Link from "@/components/ui/link";
 import { ContextMenu, DropdownMenu } from "@/components/ui/menu";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
+import { useUiScale } from "@/lib/rem";
 import { useScrollElement } from "@/lib/scroll";
 import { playerStore, usePlayer } from "@/player/store";
 import { ArtistLinks, Equalizer, ExplicitBadge, LikeButton } from "./common";
@@ -95,12 +96,12 @@ export function TrackList({
   );
 
   return (
-    <div className={cn("@container", className)} role="grid" aria-rowcount={items.length}>
+    <div className={cn("@container max-w-[1500px]", className)} role="grid" aria-rowcount={items.length}>
       {header ? (
         <div
           className={cn(
             cols,
-            "sticky top-16 z-10 mb-2 h-9 border-b border-line bg-surface-1/95 text-[13px] font-medium text-muted backdrop-blur-md",
+            "sticky top-topbar z-10 mb-2 h-9 border-b border-line bg-surface-1/95 text-[13px] font-medium text-muted backdrop-blur-md",
           )}
           role="row"
           tabIndex={-1}
@@ -137,13 +138,17 @@ function VirtualRows({
   scrollEl: HTMLElement;
   render: (i: number) => ReactNode;
 }) {
+  const row = 56 * useUiScale();
   const virtualizer = useVirtualizer({
     count,
     getScrollElement: () => scrollEl,
-    estimateSize: () => 56,
+    estimateSize: () => row,
     overscan: 12,
     scrollMargin: 0,
   });
+  // Інший монітор — інша висота рядка.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: переміряти саме при зміні висоти
+  useLayoutEffect(() => virtualizer.measure(), [row]);
   const offset = virtualizer.options.scrollMargin;
   return (
     <div style={{ height: virtualizer.getTotalSize(), position: "relative" }}>

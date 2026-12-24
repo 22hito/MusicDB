@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n";
+import { uiScale } from "@/lib/rem";
 import { useUi } from "@/lib/ui-store";
 import { playerStore, usePlayer } from "./store";
 import { VideoFullscreenOverlay } from "./video-fullscreen";
@@ -305,9 +306,12 @@ function VideoHost({
           // Плаваюча картка над плеєром (YouTube вимагає щонайменше 200×200). На телефоні — компактний
           // квадрат у куті над міні-плеєром, щоб не закривати пів екрана.
           const phone = window.innerWidth < 768;
-          const w = phone ? 200 : Math.min(400, window.innerWidth - 32);
+          // На планшеті й у низькому вікні — не більше ніж третина ширини й трохи менше половини висоти.
+          const w = phone
+            ? 200
+            : Math.max(200, Math.min(400 * uiScale(), innerWidth * 0.36, (innerHeight * 0.42 * 16) / 9));
           const h = Math.max(200, Math.round((w * 9) / 16));
-          const bottom = phone ? 148 : 100;
+          const bottom = phone ? 148 : 100 * uiScale();
           place(host, window.innerWidth - w - (phone ? 12 : 16), window.innerHeight - h - bottom, w, h, true);
         }
       }

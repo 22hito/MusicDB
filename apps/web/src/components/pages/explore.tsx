@@ -196,7 +196,7 @@ export function ExploreView() {
       <h2 className="serif-title px-4 pt-10 pb-2 text-[24px] sm:px-6">
         {me ? t("explore.forYou") : t("explore.more")}
       </h2>
-      <ul className="grid gap-x-8 px-4 sm:grid-cols-2 sm:px-6">
+      <ul className="grid gap-x-8 px-4 sm:grid-cols-2 sm:px-6 wide:grid-cols-3 ultra:grid-cols-5">
         {rest.map((x) => (
           <li key={x.href} className="border-b border-line/60">
             <Link href={x.href} className="group flex items-center gap-4 py-4">

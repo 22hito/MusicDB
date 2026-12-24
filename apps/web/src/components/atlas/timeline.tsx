@@ -14,6 +14,7 @@ import { Button, IconButton } from "@/components/ui/button";
 import Link from "@/components/ui/link";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
+import { rem } from "@/lib/rem";
 import { playerStore } from "@/player/store";
 import { SongButton } from "./song-button";
 
@@ -145,7 +146,7 @@ export function Timeline() {
                   on ? "bg-accent/14 ring-1 ring-accent/60" : "hover:bg-surface-2/50",
                 )}
               >
-                <div className="relative" style={{ height: families.length * 26 }}>
+                <div className="relative" style={{ height: rem(families.length * 26) }}>
                   {families.map((f, row) => {
                     const here = list.filter((s) => s.family.slug === f.slug);
                     if (!here.length) return null;
@@ -156,7 +157,7 @@ export function Timeline() {
                           "atlas-hue absolute inset-x-0 flex h-[26px] items-center justify-center gap-[2px] transition-opacity duration-200 sm:gap-1",
                           family && family !== f.slug && "opacity-15",
                         )}
-                        style={{ "--h": f.hue, top: row * 26 } as CSSProperties}
+                        style={{ "--h": f.hue, top: rem(row * 26) } as CSSProperties}
                       >
                         {here.map((s) => (
                           <span
@@ -225,7 +226,7 @@ export function Timeline() {
       {shown.length ? (
         <ul
           key={`${era}-${family}`}
-          className="mt-6 grid animate-fade-in gap-3 sm:grid-cols-2 xl:grid-cols-3"
+          className="mt-6 grid animate-fade-in grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 xl:grid-cols-3 wide:grid-cols-4"
         >
           {shown.map((s) => {
             const ex = s.family.examples.find((e) => e.sub === s.slug);

@@ -144,7 +144,7 @@ export function FullPlayer() {
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0, bottom: 0.6 }}
             onDragEnd={(_, info) => info.offset.y > 140 && setFull(false)}
-            className="fixed inset-0 z-30 flex flex-col overflow-hidden bg-bg"
+            className="@container/page fixed inset-0 z-30 flex flex-col overflow-hidden bg-bg"
             role="dialog"
             aria-label={t("player.nowPlaying")}
           >
@@ -156,7 +156,7 @@ export function FullPlayer() {
               aria-hidden
             />
 
-            <div className="safe-top relative flex items-center gap-3 px-4 pt-4 md:px-8">
+            <div className="relative flex items-center gap-3 px-4 pt-[calc(16px+env(safe-area-inset-top,0px))] md:px-8 low:pt-2">
               <button
                 type="button"
                 onClick={() => setFull(false)}
@@ -188,9 +188,9 @@ export function FullPlayer() {
             </div>
 
             {stage === "art" || !FEATURES.lyrics ? (
-              <div className="relative mx-auto flex min-h-0 w-full max-w-[1500px] flex-1 flex-col gap-6 px-5 pt-4 pb-4 md:flex-row md:items-center md:gap-14 md:px-10 md:pb-10">
+              <div className="relative mx-auto flex min-h-0 w-full max-w-[1500px] flex-1 flex-col gap-6 px-5 pt-4 pb-4 md:px-10 md:pb-10 md:landscape:flex-row md:landscape:items-center md:landscape:gap-14 low:pb-4 md:landscape:low:gap-8 wide:max-w-[1900px]">
                 <BigStage isVideo={isVideo} />
-                <div className="w-full shrink-0 md:w-[400px]">
+                <div className="mx-auto w-full max-w-[600px] shrink-0 md:landscape:w-[400px] md:landscape:low:w-[350px]">
                   <NowInfo onNavigate={() => setFull(false)} />
                   <Transport onNavigate={() => setFull(false)} />
                 </div>
@@ -249,8 +249,10 @@ export function FullPlayer() {
               </div>
             )}
 
-            <div className="safe-bottom relative flex justify-center pb-4 md:hidden">{switcher}</div>
-            <p className="pointer-events-none absolute inset-x-0 bottom-3 hidden text-center text-[11px] text-subtle lg:block">
+            <div className="relative flex justify-center pb-[calc(16px+env(safe-area-inset-bottom,0px))] md:hidden">
+              {switcher}
+            </div>
+            <p className="pointer-events-none absolute inset-x-0 bottom-3 hidden text-center text-[11px] text-subtle lg:[@media(hover:hover)]:block">
               {FEATURES.lyrics ? t("player.hotkeys") : t("player.hotkeysBasic")}
             </p>
           </motion.div>
@@ -282,10 +284,9 @@ function BigStage({ isVideo }: { isVideo: boolean }) {
             playing={playing}
             imageSize={1000}
             className={cn(
-              "absolute top-[3%] left-0 transition-transform duration-700 ease-[var(--ease-out-expo)]",
+              "absolute top-[3%] left-0 aspect-square h-[94%] transition-transform duration-700 ease-[var(--ease-out-expo)]",
               playing ? "translate-x-[24%]" : "translate-x-[6%]",
             )}
-            size={Math.round(size.h * 0.94)}
           />
           <div className="relative" style={{ width: size.h, height: size.h }}>
             <Cover

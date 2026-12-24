@@ -3,6 +3,7 @@ import { useEffect, useId, useRef } from "react";
 import type { Level } from "@/atlas/data";
 import { useAtlas, useCalm } from "@/atlas/hooks";
 import { cn } from "@/lib/cn";
+import { rem } from "@/lib/rem";
 
 /**
  * Сова-провідниця атласу. Та сама сова, що в логотипі, але велика: стежить очима за курсором, кліпає,
@@ -47,8 +48,8 @@ export function Owl({ level, className, size = 200 }: { level: Level; className?
     <svg
       ref={ref}
       viewBox="0 0 200 210"
-      width={size}
-      height={size * 1.05}
+      width={rem(size)}
+      height={rem(size * 1.05)}
       className={cn("owl-big overflow-visible", className)}
       role="img"
       aria-label={levelInfo[level].owl}

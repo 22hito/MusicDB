@@ -54,7 +54,7 @@ export function QuizHubView() {
   const best = useBest((s) => s.best);
   return (
     <div className="px-4 pt-4 pb-10 sm:px-6">
-      <h1 className="arena-title text-[54px] sm:text-[92px]">{t("nav.quiz")}</h1>
+      <h1 className="arena-title text-[54px] sm:text-[92px] low:text-[48px]">{t("nav.quiz")}</h1>
       <ul className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {QUIZZES.map((id) => (
           <li key={id} className={cn(WIDE.has(id) && "col-span-2")}>
@@ -63,7 +63,7 @@ export function QuizHubView() {
                 {SIGN[id]}
               </span>
               <span className="relative mt-auto block">
-                <span className="arena-title block text-[23px] sm:text-[32px]">
+                <span className="arena-title block text-[min(23px,15cqw)] sm:text-[min(32px,15cqw)] wide:text-[min(40px,15cqw)]">
                   {t(`quiz.${id}` as "quiz.who")}
                 </span>
                 <span className="mt-0.5 block min-h-5 text-[14.5px] font-medium">

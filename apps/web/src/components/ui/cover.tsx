@@ -4,6 +4,7 @@ import { Music, User } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
 import { imageSet, sized } from "@/lib/image";
+import { rem } from "@/lib/rem";
 
 /** Обкладинка з плавною появою й заглушкою-градієнтом (детермінованою за id), якщо картинки немає. */
 export function Cover({
@@ -126,10 +127,10 @@ export function Avatar({
         className,
       )}
       style={{
-        width: size,
-        height: size,
+        width: rem(size),
+        height: rem(size),
         background: `linear-gradient(135deg, ${a}, ${b})`,
-        fontSize: size * 0.42,
+        fontSize: rem(size * 0.42),
       }}
     >
       {url && !failed ? (

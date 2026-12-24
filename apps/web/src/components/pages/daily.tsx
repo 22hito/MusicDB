@@ -35,6 +35,7 @@ import {
 } from "@/lib/daily";
 import { useI18n, useT } from "@/lib/i18n";
 import { playerKey } from "@/lib/player-key";
+import { rem } from "@/lib/rem";
 import { shareTextOut } from "@/lib/share-text";
 import { playerStore } from "@/player/store";
 import "./stages.css";
@@ -97,12 +98,14 @@ export function DailyView({ mode = "all" }: { mode?: DailyMode }) {
 
   return (
     <div
-      className="daily relative isolate -mt-16 -mb-40 min-h-dvh overflow-hidden pt-20 pb-44 text-white md:-mb-32"
+      className="daily relative isolate -mt-topbar -mb-dock min-h-dvh overflow-hidden pt-[calc(var(--topbar)+16px)] pb-[calc(var(--dock)+16px)] text-white"
       data-mode={mode}
       style={answer ? ({ "--daily": color } as React.CSSProperties) : undefined}
     >
       <div className="mx-auto flex w-full max-w-[560px] flex-col items-center px-4">
-        <h1 className="arena-title text-center text-[44px] sm:text-[68px]">{t("nav.daily")}</h1>
+        <h1 className="arena-title text-center text-[44px] sm:text-[68px] low:text-[36px]">
+          {t("nav.daily")}
+        </h1>
         <nav className="mt-2 flex rounded-full bg-white/10 p-1" aria-label={t("nav.daily")}>
           {(["all", "ua"] as const).map((m) => (
             <Link
@@ -222,7 +225,7 @@ function Crowd({ stats, mine }: { stats: DailyStats; mine: number }) {
                 "w-full rounded-md",
                 i !== mine ? "bg-white/22" : mine < 6 ? "bg-[var(--hit)]" : "bg-[var(--miss)]",
               )}
-              style={{ height: `${Math.max(4, (n / max) * 72)}px` }}
+              style={{ height: rem(Math.max(4, (n / max) * 72)) }}
             />
             <span className="text-[13.5px] text-white/70">{i < 6 ? i + 1 : "×"}</span>
           </li>
