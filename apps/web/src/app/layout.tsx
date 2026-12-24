@@ -1,6 +1,7 @@
 import { normalizeAccent, palette, themeCss } from "@musicdb/tokens";
 import type { Metadata, Viewport } from "next";
 import { Inter, Oswald, Playfair_Display } from "next/font/google";
+import localFont from "next/font/local";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { Providers } from "@/components/providers";
@@ -11,6 +12,19 @@ import { siteUrl } from "@/lib/site";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin", "cyrillic"], variable: "--font-inter", display: "swap" });
+/**
+ * Літери на кшталт ă, š, ğ, ł в іменах виконавців. Готовий набір Inter для них — 85 КБ на всю розширену латиницю з
+ * фонетикою; тут лише європейські літери (pyftsubset, ліцензія OFL). Стоїть у --font-sans перед Inter.
+ */
+const interExt = localFont({
+  src: "./fonts/inter-ext.woff2",
+  weight: "100 900",
+  variable: "--font-inter-ext",
+  display: "swap",
+  preload: false,
+  adjustFontFallback: false,
+  declarations: [{ prop: "unicode-range", value: "U+100-17F, U+192, U+218-21B, U+1E9E" }],
+});
 const playfair = Playfair_Display({
   subsets: ["latin", "cyrillic"],
   weight: ["500", "600", "700"],
@@ -85,7 +99,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       data-theme={theme === "gray" || theme === "light" || theme === "system" ? theme : "dark"}
       data-accent={normalizeAccent(accent)}
       data-motion={motion === "full" || motion === "reduced" ? motion : "system"}
-      className={`${inter.variable} ${playfair.variable} ${oswald.variable}`}
+      className={`${inter.variable} ${interExt.variable} ${playfair.variable} ${oswald.variable}`}
       suppressHydrationWarning
     >
       <head>
