@@ -148,6 +148,51 @@
     transform: translateY(-8px);
   }
 }
+/* Голова й зіниці йдуть за курсором (--px, --py ставить компонент), крила й аксесуар оживають зі зміною рівня. */
+.owl-big {
+  rotate: calc(var(--px, 0) * 0.83deg);
+  transform-origin: 50% 80%;
+  transition: rotate 300ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.owl-look {
+  translate: calc(var(--px, 0) * 1px) calc(var(--py, 0) * 1px);
+  transition: translate 260ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.owl-wing-l {
+  --flap: -1;
+  transform-origin: 54px 118px;
+  animation: owl-flap 700ms ease-in-out;
+}
+.owl-wing-r {
+  --flap: 1;
+  transform-origin: 146px 118px;
+  animation: owl-flap 700ms ease-in-out;
+}
+.owl-dress {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: owl-dress 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.owl-big[data-calm] :is(.owl-wing-l, .owl-wing-r, .owl-dress) {
+  animation: none;
+}
+@keyframes owl-flap {
+  25% {
+    transform: rotate(calc(var(--flap) * 16deg));
+  }
+  50% {
+    transform: none;
+  }
+  75% {
+    transform: rotate(calc(var(--flap) * 8deg));
+  }
+}
+@keyframes owl-dress {
+  from {
+    opacity: 0;
+    transform: translateY(-26px) rotate(-14deg) scale(0.6);
+  }
+}
 .owl-big .owl-lid {
   transform: scaleY(0);
   animation: lid-blink 6.5s infinite;

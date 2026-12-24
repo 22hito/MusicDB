@@ -1,7 +1,7 @@
 "use client";
 import { endpoints } from "@musicdb/contracts/client";
-import type { Locale } from "@musicdb/i18n";
-import { formatRelative } from "@musicdb/i18n";
+import type { Locale } from "@musicdb/i18n/core";
+import { formatRelative } from "@musicdb/i18n/core";
 import { ApiError } from "@musicdb/sdk";
 import { invalidate, useApi, useEndpoint, useMe } from "@musicdb/sdk/react";
 import { accentNames, palette } from "@musicdb/tokens";

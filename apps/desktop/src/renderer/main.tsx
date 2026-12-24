@@ -3,6 +3,7 @@
  * треба поставити на <html> до першого рендеру, бо сховище налаштувань сайту читає їх звідти.
  */
 import "@fontsource-variable/inter";
+import "@fontsource-variable/oswald";
 import "@fontsource/playfair-display/400.css";
 import "@fontsource/playfair-display/600.css";
 import "@fontsource/playfair-display/700.css";

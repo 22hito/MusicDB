@@ -5,6 +5,7 @@
  * На телефоні — нижня навігація, міні-плеєр і повноекранний плеєр. Плеєр і відео живуть тут,
  * тож переходи між сторінками не переривають музику.
  */
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { type ReactNode, Suspense, useEffect, useState } from "react";
 import { SiteBackground, useHasSiteBackground } from "@/components/cosmetics";
@@ -14,11 +15,14 @@ import { useUi } from "@/lib/ui-store";
 import { PlayerEngine } from "@/player/engine";
 import { usePlayer } from "@/player/store";
 import { Aurora } from "./aurora";
-import { FullPlayer, MiniPlayer, MobileNav } from "./mobile";
+import { MiniPlayer, MobileNav } from "./mobile";
 import { PlayerDock } from "./player-bar";
-import { RightPanel } from "./right-panel";
 import { Sidebar } from "./sidebar";
 import { TopBar } from "./topbar";
+
+/** Великі частини плеєра потрібні лише тому, хто вже щось слухає. */
+const FullPlayer = dynamic(() => import("./full-player").then((m) => m.FullPlayer), { ssr: false });
+const RightPanel = dynamic(() => import("./right-panel").then((m) => m.RightPanel), { ssr: false });
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [scrollEl, setScrollEl] = useState<HTMLElement | null>(null);
@@ -93,7 +97,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <MobileNav />
       </div>
 
-      <FullPlayer />
+      {hasTrack ? <FullPlayer /> : null}
       <PlayerEngine />
     </div>
   );

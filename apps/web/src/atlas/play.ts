@@ -28,7 +28,7 @@ export async function findExample(ex: Pick<Example, "artist" | "title">): Promis
 }
 
 /** Жанри каталогу, що належать родині (за ключовими словами в slug), — найбільші першими. */
-export function familyGenres(family: Family, genres: Genre[]): Genre[] {
+export function familyGenres(family: { keywords: readonly string[] }, genres: Genre[]): Genre[] {
   return genres
     .filter((g) => family.keywords.some((k) => g.slug.includes(k) || g.name.toLowerCase().includes(k)))
     .sort((a, b) => b.trackCount - a.trackCount);

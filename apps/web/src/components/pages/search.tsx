@@ -5,7 +5,7 @@ import { keepPreviousData } from "@tanstack/react-query";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useDeferredValue, useState } from "react";
-import { useAtlas } from "@/atlas/hooks";
+import { useFamilyList } from "@/atlas/family-list";
 import { FamilyTile } from "@/components/atlas/family-tile";
 import { ArtistCard, GenreCard, PlaylistCard, ReleaseCard, Shelf } from "@/components/music/cards";
 import { ArtistLinks, PlayContextButton, SectionHeader } from "@/components/music/common";
@@ -271,7 +271,7 @@ function TopCard({ top }: { top: TopResult }) {
 /** Порожній пошук: спершу 14 родин із фото, далі всі жанри каталогу словами — що більший жанр, то вище. */
 function BrowseAll() {
   const { t, locale } = useI18n();
-  const { families } = useAtlas();
+  const families = useFamilyList();
   const genre = useGenreName();
   const { data } = useEndpoint(endpoints.genres.list, undefined, { staleTime: 10 * 60_000 });
   const [q, setQ] = useState("");

@@ -1,6 +1,6 @@
 "use client";
 import { endpoints, type ReleaseDetail } from "@musicdb/contracts/client";
-import { formatLongDuration } from "@musicdb/i18n";
+import { formatLongDuration } from "@musicdb/i18n/core";
 import { useEndpoint, useSaveRelease } from "@musicdb/sdk/react";
 import { CheckCircle2, MoreHorizontal, PlusCircle, Share2 } from "lucide-react";
 import Link from "next/link";

@@ -4,7 +4,7 @@
  * Показуємо лише те, що справді слухали: без «добірок» замість місць.
  */
 import { type ChartEntry, endpoints } from "@musicdb/contracts/client";
-import { formatDuration } from "@musicdb/i18n";
+import { formatDuration } from "@musicdb/i18n/core";
 import { useEndpoint } from "@musicdb/sdk/react";
 import { Play } from "lucide-react";
 import Link from "next/link";
@@ -74,7 +74,7 @@ export function TopView() {
       >
         {leader?.release?.coverUrl ? (
           <img
-            src={sized(leader.release.coverUrl, 500) ?? ""}
+            src={sized(leader.release.coverUrl, 120) ?? ""}
             alt=""
             aria-hidden
             className="absolute inset-0 -z-10 size-full scale-125 object-cover opacity-25 blur-[60px] saturate-150"

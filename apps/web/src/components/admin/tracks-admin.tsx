@@ -3,7 +3,7 @@
  * Адмінка → «Пісні»: пошук, статус, джерело, «чого бракує», сортування; клік — редагування.
  */
 import { type AdminTrackRow, endpoints } from "@musicdb/contracts/client";
-import { formatDuration } from "@musicdb/i18n";
+import { formatDuration } from "@musicdb/i18n/core";
 import { useInfiniteEndpoint } from "@musicdb/sdk/react";
 import { EyeOff, FileText, MicVocal, Plus, Search, Tags, Video } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -12,7 +12,7 @@ import { Cover } from "@/components/ui/cover";
 import { Segmented } from "@/components/ui/heading";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
-import { openTrackEditor } from "./track-editor";
+import { openTrackEditor } from "./track-editor-store";
 
 type Missing = "video" | "genres" | "duration" | "lyrics" | "release" | "date";
 const MISSING: Missing[] = ["video", "genres", "duration", "lyrics", "release", "date"];

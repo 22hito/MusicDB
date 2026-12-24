@@ -53,7 +53,7 @@ function CardShell({
           <Vinyl
             src={disc.src}
             seed={disc.seed}
-            imageSize={200}
+            onHover
             playing={playing}
             className={cn(
               "absolute top-[5%] right-0 h-[90%] w-[90%] transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:translate-x-[13%] group-focus-visible:translate-x-[13%]",

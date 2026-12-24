@@ -1,6 +1,6 @@
 "use client";
 import { endpoints, type TrackDetail } from "@musicdb/contracts/client";
-import { formatDuration, formatRelative } from "@musicdb/i18n";
+import { formatDuration, formatRelative } from "@musicdb/i18n/core";
 import { invalidate, useEndpoint, useInfiniteEndpoint, useMe } from "@musicdb/sdk/react";
 import { FEATURES } from "@musicdb/tokens";
 import { useQueryClient } from "@tanstack/react-query";

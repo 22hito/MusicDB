@@ -1,6 +1,6 @@
 "use client";
 import { endpoints, type Notification } from "@musicdb/contracts/client";
-import { formatRelative } from "@musicdb/i18n";
+import { formatRelative } from "@musicdb/i18n/core";
 import { invalidate, useApi, useInfiniteEndpoint, useMe } from "@musicdb/sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Bell, CalendarClock, CheckCheck, Disc3, MessageSquareReply, UserPlus, XCircle } from "lucide-react";

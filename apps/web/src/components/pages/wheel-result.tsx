@@ -8,14 +8,15 @@ import Image from "next/image";
 import Link from "next/link";
 import { type CSSProperties, type RefObject, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { useFamilyList } from "@/atlas/family-list";
 import { familyOf } from "@/atlas/family-of";
-import { useAtlas, useCalm } from "@/atlas/hooks";
 import { Button, IconButton } from "@/components/ui/button";
 import { Cover } from "@/components/ui/cover";
 import { api } from "@/lib/api";
 import { useGenreName } from "@/lib/genre-name";
 import { useT } from "@/lib/i18n";
 import { useAuthGate } from "@/lib/use-auth-gate";
+import { useCalm } from "@/lib/use-calm";
 import { playerStore } from "@/player/store";
 import { sectorIn, stageIn } from "./wheel-shape";
 
@@ -79,7 +80,7 @@ export function WheelPoster({
   const t = useT();
   const calm = useCalm();
   const genreLabel = useGenreName();
-  const { families, allSubgenres } = useAtlas();
+  const families = useFamilyList();
   const me = useMe().data;
   const gate = useAuthGate();
   const { list, tracks, context } = useWheelPlaylist(win);
@@ -89,7 +90,8 @@ export function WheelPoster({
   const closing = useRef(false);
 
   const family = familyOf(genre, families);
-  const sub = allSubgenres.find((x) => x.slug === genre.slug);
+  // Жанр, що є в атласі як піджанр, відкриваємо одразу на ньому.
+  const home = families.find((f) => f.subs.includes(genre.slug));
 
   /** Від сектора під дзьобом до всієї сцени (або назад). */
   const unfold = (back: boolean) => {
@@ -188,7 +190,7 @@ export function WheelPoster({
           ) : null}
           {family ? (
             <Link
-              href={`/atlas/${(sub?.family ?? family).slug}${sub ? `#${sub.slug}` : ""}`}
+              href={home ? `/atlas/${home.slug}#${genre.slug}` : `/atlas/${family.slug}`}
               className="px-2 py-2 text-[16px] font-semibold underline decoration-2 underline-offset-4 hover:no-underline"
             >
               {t("wheel.aboutGenre")}

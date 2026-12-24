@@ -5,7 +5,7 @@
  * пісні «у фоні» (на телефоні). Усі фільтри — в адресі сторінки, тож відібраним можна поділитися.
  */
 import { endpoints, type Genre, type Track } from "@musicdb/contracts/client";
-import { formatDuration } from "@musicdb/i18n";
+import { formatDuration } from "@musicdb/i18n/core";
 import { useEndpoint, useInfiniteEndpoint } from "@musicdb/sdk/react";
 import {
   ArrowDown,
@@ -23,8 +23,8 @@ import {
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type CSSProperties, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useFamilyList } from "@/atlas/family-list";
 import { familyOf } from "@/atlas/family-of";
-import { useAtlas } from "@/atlas/hooks";
 import { ArtistLinks, Equalizer, ExplicitBadge, LikeButton } from "@/components/music/common";
 import { useTrackMenu } from "@/components/music/track-actions";
 import { localDate } from "@/components/releases/dates";
@@ -98,7 +98,7 @@ export function CatalogView() {
     const id = setTimeout(() => setParams({ q: query || null }), 350);
     return () => clearTimeout(id);
   }, [query, urlQ]);
-  const { families } = useAtlas();
+  const families = useFamilyList();
   const genres = useEndpoint(endpoints.genres.list);
   const genreLabel = useGenreName();
   const genreOptions = useMemo(
@@ -505,13 +505,13 @@ function TrackTile({
             src={track.release?.coverUrl}
             seed={track.id}
             playing={current && playing}
-            imageSize={big ? 800 : 400}
+            onHover
             className="sleeve-disc absolute top-[3%] left-[3%] aspect-square w-[94%]"
           />
           <Cover
             src={track.release?.coverUrl}
             alt=""
-            size={big ? 800 : 400}
+            size={500}
             seed={track.id}
             rounded="sm"
             className="relative w-full"

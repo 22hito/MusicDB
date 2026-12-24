@@ -1,6 +1,7 @@
 "use client";
 /** Спроби «Пісні дня» — у браузері гравця: грати можна без акаунта. На сервер іде лише підсумок дня. */
-import { DAILY_SECONDS, type DailyMark, type DailyMode } from "@musicdb/groove";
+import type { DailyMark, DailyMode } from "@musicdb/groove";
+import { DAILY_SECONDS } from "@musicdb/groove/clock";
 import { create } from "zustand";
 
 export type Mark = DailyMark;

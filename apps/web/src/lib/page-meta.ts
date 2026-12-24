@@ -1,5 +1,5 @@
 import "server-only";
-import type { TranslationKey } from "@musicdb/i18n";
+import type { TranslationKey } from "@musicdb/i18n/core";
 import type { Metadata } from "next";
 import { getT } from "./server";
 

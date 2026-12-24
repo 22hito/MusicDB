@@ -3,7 +3,6 @@ import type { ArtistRef, Track } from "@musicdb/contracts/client";
 import type { ContextInfo } from "@musicdb/player";
 import { useLikedIds, useToggleLike } from "@musicdb/sdk/react";
 import { Heart, Pause, Play } from "lucide-react";
-import { motion } from "motion/react";
 import Link from "next/link";
 import { Fragment, type MouseEvent } from "react";
 import { HlText } from "@/components/ui/heading";
@@ -155,28 +154,22 @@ export function LikeButton({
     toggle.mutate({ trackId: track.id, liked: !liked });
   }, t("auth.signInToLike"));
   return (
-    <motion.button
+    <button
       type="button"
       onClick={onClick}
-      whileTap={{ scale: 0.8 }}
       aria-label={liked ? t("track.unlike") : t("track.like")}
       aria-pressed={liked}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-full transition-colors",
+        "inline-flex shrink-0 items-center justify-center rounded-full transition-[color,scale] duration-150 active:scale-[0.8]",
         liked ? "text-accent" : "text-muted hover:text-fg",
         size === "sm" ? "size-7" : "size-8",
         className,
       )}
     >
-      <motion.span
-        key={String(liked)}
-        initial={liked ? { scale: 0.4 } : false}
-        animate={{ scale: 1 }}
-        transition={{ type: "spring", stiffness: 500, damping: 15 }}
-      >
+      <span key={String(liked)} className={liked ? "animate-like" : undefined}>
         <Heart className={size === "sm" ? "size-4" : "size-[18px]"} fill={liked ? "currentColor" : "none"} />
-      </motion.span>
-    </motion.button>
+      </span>
+    </button>
   );
 }
 

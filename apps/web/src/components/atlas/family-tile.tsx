@@ -3,8 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import type { Family } from "@/atlas/data";
-import { useAtlas } from "@/atlas/hooks";
+import type { FamilyLite } from "@/atlas/family-list";
+import { photos } from "@/atlas/photos";
 import { cn } from "@/lib/cn";
 
 const shell =
@@ -15,8 +15,11 @@ export function FamilyTile({
   note,
   className,
   ...action
-}: { family: Family; note?: ReactNode; className?: string } & ({ href: string } | { onClick: () => void })) {
-  const photo = useAtlas().photos[family.photos[0]];
+}: { family: Pick<FamilyLite, "name" | "photos">; note?: ReactNode; className?: string } & (
+  | { href: string }
+  | { onClick: () => void }
+)) {
+  const photo = photos[family.photos[0]];
   const body = (
     <>
       <Image

@@ -1,4 +1,4 @@
-import type { Translate } from "@musicdb/i18n";
+import type { Translate } from "@musicdb/i18n/core";
 import {
   AudioLines,
   CalendarHeart,

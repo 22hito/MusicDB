@@ -7,7 +7,7 @@
 import type { ChartEntry } from "@musicdb/contracts/client";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import Link from "next/link";
-import { type CSSProperties, type PointerEvent, useEffect, useRef } from "react";
+import { type CSSProperties, type PointerEvent, useEffect, useRef, useState } from "react";
 import { ArtistLinks, LikeButton } from "@/components/music/common";
 import { Cover } from "@/components/ui/cover";
 import { Vinyl } from "@/components/ui/vinyl";
@@ -49,6 +49,13 @@ export function ChartFlow({
   goRef.current = go;
   const atRef = useRef(at);
   atRef.current = at;
+
+  // Далекі обкладинки майже не видно: вантажимо їх, коли головні вже на місці.
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setSettled(true), 1800);
+    return () => clearTimeout(id);
+  }, []);
 
   // Палець: одна обкладинка на кожні 90 пікселів руху, без очікування кінця жесту.
   const drag = useRef<{ x: number; from: number; at: number; moved: boolean } | null>(null);
@@ -137,19 +144,20 @@ export function ChartFlow({
               }
             >
               <Vinyl
-                src={x.release?.coverUrl}
+                src={near < 2 ? x.release?.coverUrl : null}
                 seed={x.id}
                 playing={near === 0 && playing}
-                imageSize={600}
+                imageSize={500}
                 className="flow-disc absolute top-[3%] left-[3%] aspect-square w-[94%]"
               />
               <Cover
-                src={x.release?.coverUrl}
+                src={near < 3 || settled ? x.release?.coverUrl : null}
                 alt=""
-                size={600}
+                size={500}
+                sizes="(min-width: 640px) 340px, 52vw"
                 seed={x.id}
                 rounded="sm"
-                priority={i < 3}
+                priority={near === 0}
                 className="relative w-full shadow-[0_30px_60px_-20px_rgb(0_0_0/0.8)]"
               />
               {near ? (

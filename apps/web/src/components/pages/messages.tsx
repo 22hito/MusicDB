@@ -1,6 +1,6 @@
 "use client";
 import { type Conversation, endpoints, type Message } from "@musicdb/contracts/client";
-import { formatRelative } from "@musicdb/i18n";
+import { formatRelative } from "@musicdb/i18n/core";
 import { invalidate, useApi, useEndpoint, useInfiniteEndpoint, useMe } from "@musicdb/sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
 import {

@@ -3,7 +3,7 @@
 import type { Genre } from "@musicdb/contracts/client";
 import { Check, Search } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import type { Family } from "@/atlas/data";
+import type { FamilyLite } from "@/atlas/family-list";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { cn } from "@/lib/cn";
@@ -28,7 +28,7 @@ export default function WheelSettingsDialogs({
   update: (patch: Partial<WheelSettings>) => void;
   onEliminate: (on: boolean) => void;
   locked: boolean;
-  families: Family[];
+  families: FamilyLite[];
   genres: Genre[];
 }) {
   const t = useT();

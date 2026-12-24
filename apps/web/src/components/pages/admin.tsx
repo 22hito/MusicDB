@@ -6,7 +6,7 @@ import {
   type Report,
   type Submission,
 } from "@musicdb/contracts/client";
-import { formatRelative } from "@musicdb/i18n";
+import { formatRelative } from "@musicdb/i18n/core";
 import { ApiError } from "@musicdb/sdk";
 import { invalidate, useApi, useEndpoint, useInfiniteEndpoint, useMe } from "@musicdb/sdk/react";
 import { useQueryClient } from "@tanstack/react-query";

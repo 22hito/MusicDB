@@ -8,8 +8,7 @@ import { useEndpoint, useMe } from "@musicdb/sdk/react";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { useAtlas } from "@/atlas/hooks";
-import type { PhotoId } from "@/atlas/photos";
+import { type PhotoId, photos } from "@/atlas/photos";
 import { OwlCountdown } from "@/components/releases/owl-countdown";
 import { ReleaseMoment } from "@/components/releases/release-moment";
 import { Cover } from "@/components/ui/cover";
@@ -37,7 +36,6 @@ function Tile({
   className?: string;
   children?: ReactNode;
 }) {
-  const { photos } = useAtlas();
   return (
     <section
       className={cn(

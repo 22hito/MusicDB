@@ -141,7 +141,8 @@ export function FreshHero({ fresh, upcoming }: { fresh: Release[]; upcoming: Ann
   const next =
     upcoming.find((a) => a.datePrecision === "day" && (a.coverUrl || a.artistImage)) ?? upcoming[0];
   if (!hero) return null;
-  const backdrop = sized(hero.coverUrl, 600);
+  // Під затемненням і розмиттям деталей не видно: малої картинки досить.
+  const backdrop = sized(hero.coverUrl, 250);
   const date = hero.releaseDate ? dayParts(hero.releaseDate, locale) : null;
   const context = { type: "album" as const, id: hero.id, name: hero.title };
   return (

@@ -54,6 +54,7 @@
   --animate-page: page-in 360ms var(--ease-out-expo) both;
   --animate-dock-in: dock-in 320ms var(--ease-out-expo) both;
   --animate-pop: pop 320ms var(--ease-spring) both;
+  --animate-like: like 320ms var(--ease-spring);
   --animate-shimmer: shimmer 1.6s linear infinite;
 }
 
@@ -90,6 +91,13 @@
   from {
     opacity: 0;
     transform: scale(0.92);
+  }
+}
+
+/* Серце підстрибує лише від початкового розміру: у спокої воно звичайне. */
+@keyframes like {
+  from {
+    transform: scale(0.4);
   }
 }
 

@@ -590,7 +590,7 @@ export function AnnouncementView({ id }: { id: string }) {
   if (error || !data) return <p className="p-10 text-center text-muted">{t("common.error")}</p>;
   const a = data;
   const released = a.status === "released";
-  const backdrop = sized(a.coverUrl ?? a.artistImage, 600);
+  const backdrop = sized(a.coverUrl ?? a.artistImage, 250);
   return (
     <div>
       <ReleasesHeader heading={false} />
@@ -607,7 +607,7 @@ export function AnnouncementView({ id }: { id: string }) {
           <div className="[container-type:inline-size] mx-auto w-full max-w-[300px] md:mx-0">
             <AnnouncementCover
               a={a}
-              size={600}
+              size={500}
               rounded="lg"
               className="w-full shadow-[0_30px_60px_-20px_rgba(0,0,0,0.9)]"
             />

@@ -6,6 +6,7 @@
 :root {
   --font-inter: "Inter Variable";
   --font-playfair: "Playfair Display";
+  --font-oswald: "Oswald Variable";
   /* Висота власної смуги заголовка вікна (кнопки Windows) — інтерфейс починається під нею. */
   --desktop-titlebar: 32px;
 }

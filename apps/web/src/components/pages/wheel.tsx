@@ -28,13 +28,14 @@ import {
   useRef,
   useState,
 } from "react";
+import { useFamilyList } from "@/atlas/family-list";
 import { familyOf } from "@/atlas/family-of";
-import { useAtlas, useCalm } from "@/atlas/hooks";
-import type { PhotoId } from "@/atlas/photos";
+import { type PhotoId, photos } from "@/atlas/photos";
 import { IconButton } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { useGenreName } from "@/lib/genre-name";
 import { useT } from "@/lib/i18n";
+import { useCalm } from "@/lib/use-calm";
 import { usePlayer } from "@/player/store";
 import { WheelOwl } from "./wheel-owl";
 import { playlistQuery, WheelPlaylist, WheelPoster, type WheelWin } from "./wheel-result";
@@ -89,7 +90,7 @@ export function WheelView() {
   const t = useT();
   const calm = useCalm();
   const genreLabel = useGenreName();
-  const { families, photos } = useAtlas();
+  const families = useFamilyList();
   const hasTrack = usePlayer((s) => !!s.current);
   const { data } = useEndpoint(endpoints.genres.list, undefined, { staleTime: 10 * 60_000 });
   const all = useMemo(
@@ -178,7 +179,7 @@ export function WheelView() {
         ];
       }),
     );
-  }, [roster, base, families, photos, genreLabel]);
+  }, [roster, base, families, genreLabel]);
 
   const genres = useMemo(
     () => (roster ?? base).filter((g) => !removed.includes(g.id)),

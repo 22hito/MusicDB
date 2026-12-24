@@ -1,3 +1,5 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { Cover } from "./cover";
 
@@ -11,6 +13,7 @@ export function Vinyl({
   playing,
   size,
   imageSize,
+  onHover,
   className,
 }: {
   src: string | null | undefined;
@@ -19,10 +22,22 @@ export function Vinyl({
   size?: number;
   /** Розмір запитуваної картинки — той самий, що в сусідньої обкладинки, щоб браузер узяв її з кешу. */
   imageSize?: number;
+  /** Платівка схована в конверті: картинку вантажимо, коли на картку навели або вона заграла. */
+  onHover?: boolean;
   className?: string;
 }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [seen, setSeen] = useState(!onHover);
+  useEffect(() => {
+    const card = seen ? null : ref.current?.closest(".group");
+    if (!card) return;
+    const show = () => setSeen(true);
+    card.addEventListener("pointerenter", show, { once: true });
+    return () => card.removeEventListener("pointerenter", show);
+  }, [seen]);
   return (
     <span
+      ref={ref}
       className={cn("vinyl relative block shrink-0 rounded-full", className)}
       data-playing={playing}
       style={size ? { width: size, height: size } : undefined}
@@ -30,9 +45,9 @@ export function Vinyl({
     >
       <span className="absolute inset-[22%] overflow-hidden rounded-full ring-1 ring-black/40">
         <Cover
-          src={src}
+          src={seen || playing ? src : null}
           alt=""
-          size={imageSize ?? Math.round((size ?? 160) * 0.6)}
+          size={imageSize ?? (onHover ? 120 : Math.round((size ?? 160) * 0.6))}
           seed={seed}
           rounded="full"
           className="size-full"

@@ -1,5 +1,5 @@
 /** Вигляд десятиліть у «Машині часу»: кольори сцени, шрифт року й носій, на якому тоді слухали музику. */
-import type { Locale } from "@musicdb/i18n";
+import type { Locale } from "@musicdb/i18n/core";
 import { ERAS } from "@/atlas/eras";
 
 export type DeviceKind =

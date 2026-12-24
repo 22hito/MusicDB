@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useI18n } from "@/lib/i18n";
-import { useSettings } from "@/lib/settings";
 import type { Level } from "./data";
 import { atlasFor } from "./locale";
 
@@ -45,20 +44,7 @@ export function useLevel(): Level {
   );
 }
 
-/* ── «Спокійний режим»: налаштування сайту + системне «зменшити рух» ─────────── */
-
-export function useCalm(): boolean {
-  const setting = useSettings((s) => s.motion);
-  const [system, setSystem] = useState(false);
-  useEffect(() => {
-    const mq = matchMedia("(prefers-reduced-motion: reduce)");
-    const on = () => setSystem(mq.matches);
-    on();
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, []);
-  return setting === "reduced" || (setting === "system" && system);
-}
+export { useCalm } from "@/lib/use-calm";
 
 /** Чи видно елемент (для пауз нескінченних анімацій поза екраном). */
 export function useInView<T extends Element>(margin = "120px") {

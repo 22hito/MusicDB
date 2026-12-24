@@ -3,14 +3,9 @@
  * тож ні бази, ні адміна не потрібно. Відповідь рахує сервер (apps/api/src/modules/daily) — цей файл сторінка
  * використовує лише для списку варіантів.
  */
+import { DAILY_SECONDS } from "./clock";
 import { EAR_GENRES, type EarSong } from "./ear";
 import { UA_EXTRA, UA_ROWS, WORLD_ROWS } from "./songs";
-
-/** Скільки секунд чути на кожній спробі. */
-export const DAILY_SECONDS = [1, 2, 4, 7, 11, 16] as const;
-
-/** Перший день гри (№ 1). */
-export const DAILY_START = "2026-12-23";
 
 /**
  * Пісні, які впізнає багато людей; усі доступні в Європі. Нові дописуйте в кінець: порядок уже зіграних днів
@@ -75,10 +70,6 @@ const step = (n: number) => {
   while (gcd(s, n) !== 1) s++;
   return s;
 };
-
-const DAY = 86_400_000;
-/** Номер гри для дати YYYY-MM-DD; до початку — нуль чи менше. */
-export const dailyNumber = (day: string) => Math.round((Date.parse(day) - Date.parse(DAILY_START)) / DAY) + 1;
 
 export function dailySongFor(number: number, mode: DailyMode = "all"): DailySong {
   if (mode === "ua") {

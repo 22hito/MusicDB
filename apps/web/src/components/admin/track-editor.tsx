@@ -21,22 +21,13 @@ import {
 import Link from "next/link";
 import { type KeyboardEvent, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { create } from "zustand";
 import { Button } from "@/components/ui/button";
 import { confirm } from "@/components/ui/confirm";
 import { Dialog } from "@/components/ui/dialog";
 import { Segmented } from "@/components/ui/heading";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
-
-type EditorState = { open: boolean; trackId: string | null; onSaved?: (() => void) | undefined };
-
-const useEditor = create<EditorState>(() => ({ open: false, trackId: null }));
-
-/** Відкрити редактор пісні (`null` — нова пісня). */
-export function openTrackEditor(trackId: string | null, onSaved?: () => void) {
-  useEditor.setState({ open: true, trackId, onSaved });
-}
+import { useEditor } from "./track-editor-store";
 
 type Form = {
   title: string;
@@ -109,7 +100,7 @@ function toForm(d: AdminTrackDetail): Form {
 
 const same = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
 
-export function TrackEditorHost() {
+export default function TrackEditor() {
   const { t } = useI18n();
   const api = useApi();
   const qc = useQueryClient();

@@ -1,5 +1,5 @@
 "use client";
-import { formatDuration } from "@musicdb/i18n";
+import { formatDuration } from "@musicdb/i18n/core";
 import { FEATURES } from "@musicdb/tokens";
 import {
   Expand,

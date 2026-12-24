@@ -1,6 +1,6 @@
 "use client";
 /** Платівка з кільцем на шість відрізків: скільки секунд уже відкрито й чим скінчилася кожна спроба. */
-import { DAILY_SECONDS } from "@musicdb/groove";
+import { DAILY_SECONDS } from "@musicdb/groove/clock";
 import { Pause, Play } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { cn } from "@/lib/cn";

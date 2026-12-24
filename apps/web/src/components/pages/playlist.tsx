@@ -1,6 +1,6 @@
 "use client";
 import { endpoints, type PlaylistDetail, type SearchResults } from "@musicdb/contracts/client";
-import { formatLongDuration } from "@musicdb/i18n";
+import { formatLongDuration } from "@musicdb/i18n/core";
 import { useEndpoint, usePlaylistActions } from "@musicdb/sdk/react";
 import {
   CheckCircle2,

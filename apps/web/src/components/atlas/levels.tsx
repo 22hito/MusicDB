@@ -1,7 +1,9 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
+import type { ComponentProps } from "react";
 import { LEVELS, type Level } from "@/atlas/data";
 import { setLevel, useAtlas, useCalm, useLevel } from "@/atlas/hooks";
+import { MotionScope } from "@/components/motion-scope";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n";
 
@@ -9,7 +11,7 @@ import { useT } from "@/lib/i18n";
  * Перемикач рівнів пояснень. Активна «капсула» ковзає між кнопками (спільний layoutId motion),
  * а вибір запам'ятовується для всього атласу.
  */
-export function LevelSwitch({ className, name = "atlas-level-pill" }: { className?: string; name?: string }) {
+function LevelSwitchView({ className, name = "atlas-level-pill" }: { className?: string; name?: string }) {
   const level = useLevel();
   const t = useT();
   const { levelInfo } = useAtlas();
@@ -54,7 +56,7 @@ export function LevelSwitch({ className, name = "atlas-level-pill" }: { classNam
 }
 
 /** Текст рівня: при зміні слова проявляються з розмиття хвилею зліва направо. */
-export function LevelText({
+function LevelTextView({
   texts,
   className,
   level: fixed,
@@ -92,5 +94,21 @@ export function LevelText({
         </motion.p>
       </AnimatePresence>
     </div>
+  );
+}
+
+export function LevelSwitch(props: ComponentProps<typeof LevelSwitchView>) {
+  return (
+    <MotionScope>
+      <LevelSwitchView {...props} />
+    </MotionScope>
+  );
+}
+
+export function LevelText(props: ComponentProps<typeof LevelTextView>) {
+  return (
+    <MotionScope>
+      <LevelTextView {...props} />
+    </MotionScope>
   );
 }

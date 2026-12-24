@@ -1,5 +1,5 @@
 import { GAME_DECADES } from "@musicdb/groove";
-import type { Translate } from "@musicdb/i18n";
+import type { Translate } from "@musicdb/i18n/core";
 
 /** «rock» → «Рок», «1980» → «80-ті», «ua» → «Українська музика»: спільні назви для квізів і «Батлу тижня». */
 export function themeName(t: Translate, id: string): string {

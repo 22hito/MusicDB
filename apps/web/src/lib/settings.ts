@@ -1,5 +1,5 @@
 "use client";
-import type { Locale } from "@musicdb/i18n";
+import type { Locale } from "@musicdb/i18n/core";
 import type { AccentName } from "@musicdb/tokens";
 import { create } from "zustand";
 

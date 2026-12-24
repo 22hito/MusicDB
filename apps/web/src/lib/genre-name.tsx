@@ -1,5 +1,5 @@
 "use client";
-import { genreName } from "@musicdb/i18n";
+import { genreName } from "@musicdb/i18n/core";
 import { useI18n } from "./i18n";
 
 /** Назва жанру мовою сайту. У базі назва англійська, українську показуємо тут. */

@@ -1,6 +1,6 @@
 "use client";
 import { endpoints, type Post, type Thread, type Track } from "@musicdb/contracts/client";
-import { formatRelative } from "@musicdb/i18n";
+import { formatRelative } from "@musicdb/i18n/core";
 import { invalidate, useApi, useEndpoint, useInfiniteEndpoint, useMe } from "@musicdb/sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Flag, Lock, MessageSquare, Pin, Plus, Reply, Trash2, X } from "lucide-react";

@@ -5,7 +5,7 @@
  * Довгі списки (від 80 рядків) віртуалізуються: у DOM лише видимі рядки.
  */
 import type { Track } from "@musicdb/contracts/client";
-import { formatDuration, formatRelative } from "@musicdb/i18n";
+import { formatDuration, formatRelative } from "@musicdb/i18n/core";
 import type { ContextInfo } from "@musicdb/player";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { Clock3, MoreHorizontal, Play } from "lucide-react";
