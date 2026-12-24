@@ -1260,9 +1260,24 @@ const admin = {
     auth: "admin",
     body: GrowthTarget.extend({
       /** Конкретні альбоми Deezer поза чергою (приклади жанрів для «Жанру на слух»). */
-      albums: z.array(z.number().int().positive()).max(12).optional(),
+      albums: z.array(z.number().int().positive()).max(120).optional(),
+      /** Треки Deezer з цих альбомів, які не брати (без вокалу). */
+      skip: z.array(z.number().int().positive()).max(4000).optional(),
     }),
     response: CatalogGrowth,
+  }),
+  hideInstrumentals: endpoint({
+    method: "POST",
+    path: "/v1/admin/catalog-growth/instrumentals",
+    summary: "Приховати пісні без вокалу (крім тих, що хтось уподобав чи додав до плейлиста)",
+    tag: "admin",
+    auth: "admin",
+    body: z.object({
+      ids: z.array(z.string().max(40)).max(2000),
+      /** Остання частина: перерахувати жанри. */
+      finish: z.boolean().default(false),
+    }),
+    response: z.object({ hidden: z.number().int() }),
   }),
   stats: endpoint({
     method: "GET",

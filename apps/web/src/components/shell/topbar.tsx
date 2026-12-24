@@ -28,6 +28,7 @@ import { useT } from "@/lib/i18n";
 import { disablePush } from "@/lib/push";
 import { useTouchDevice } from "@/lib/use-touch-device";
 import { Logo } from "./logo";
+import { TopVolume } from "./top-volume";
 
 export function TopBar({ scrolled }: { scrolled: boolean }) {
   const t = useT();
@@ -121,6 +122,7 @@ export function TopBar({ scrolled }: { scrolled: boolean }) {
       </div>
 
       <div className="ml-auto flex shrink-0 items-center gap-1">
+        <TopVolume />
         {me ? (
           <>
             <IconButton

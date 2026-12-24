@@ -20,7 +20,8 @@ import { forbidden, notFound } from "../../http/errors";
 import { viewerDay } from "../../http/zone";
 import { runMaintenance } from "../../services/maintenance";
 import { group, hydrateReleases, iso, releaseColumns } from "../catalog/hydrate";
-import { growAlbums, growCatalog, growthStatus } from "./grow";
+import { audit } from "../moderation/audit";
+import { growAlbums, growCatalog, growthStatus, hideInstrumentals, recountGenres } from "./grow";
 import { runReleaseSync } from "./sync";
 import { isoDay } from "./text";
 
@@ -292,9 +293,24 @@ export const releasesFeedRoutes = [
 
   implement(endpoints.admin.grow, async ({ deps, body }) =>
     body.albums?.length
-      ? growAlbums(deps, body.target, body.albums)
+      ? growAlbums(deps, body.target, body.albums, body.skip)
       : growCatalog(deps, { target: body.target }),
   ),
+
+  implement(endpoints.admin.hideInstrumentals, async ({ deps, user, body }) => {
+    let hidden = 0;
+    for (let i = 0; i < body.ids.length; i += 500)
+      hidden += await hideInstrumentals(deps, body.ids.slice(i, i + 500));
+    if (body.finish) await recountGenres(deps);
+    if (hidden)
+      await audit(deps.db, {
+        actorId: user.id,
+        action: "tracks.hide_instrumentals",
+        entityType: "track",
+        data: { hidden },
+      });
+    return { hidden };
+  }),
 
   implement(endpoints.admin.releaseSync, async ({ deps }) => {
     const run = await runReleaseSync(deps, { trigger: "admin" });

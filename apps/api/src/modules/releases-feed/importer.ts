@@ -22,6 +22,7 @@ import { isAudiobook } from "../catalog/genre-names";
 import { findOrCreateGenres, refreshCounts, uniqueArtistSlug } from "../catalog/write";
 import { type DeezerAlbum, type DeezerTrack, deezer, deezerPicture, deezerType } from "./sources";
 import { dedupeKey } from "./text";
+import { isInstrumentalTitle, vocalTracks } from "./vocals";
 
 export type ImportedRelease = {
   releaseId: string;
@@ -179,7 +180,9 @@ export async function importDeezerAlbum(
         .select({ n: sql<number>`count(*)::int` })
         .from(releaseTracks)
         .where(eq(releaseTracks.releaseId, existing.id));
-      const list = (prefetched?.tracks ?? (await deezer.albumTracks(id))).filter((t) => t.readable !== false);
+      const list = (prefetched?.tracks ?? (await deezer.albumTracks(id))).filter(
+        (t) => t.readable !== false && !isInstrumentalTitle(t.title),
+      );
       if (list.length > n) {
         addedTracks = await db.transaction(async (tx) => {
           const owners = await tx
@@ -222,7 +225,9 @@ export async function importDeezerAlbum(
 
   const album = prefetched?.album ?? (await deezer.album(id));
   if (!album?.title || isAudiobook((album.genres?.data ?? []).map((g) => g.name))) return null;
-  const list = (prefetched?.tracks ?? (await deezer.albumTracks(id))).filter((t) => t.readable !== false);
+  const all = (prefetched?.tracks ?? (await deezer.albumTracks(id))).filter((t) => t.readable !== false);
+  if (all.length === 0) return null;
+  const list = await vocalTracks(db, album, all);
   if (list.length === 0) return null;
 
   return db.transaction(async (tx) => {

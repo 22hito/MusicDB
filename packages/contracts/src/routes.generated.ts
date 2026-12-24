@@ -133,6 +133,7 @@ export const routes = {
   admin: {
     growth: { method: "GET", path: "/v1/admin/catalog-growth" },
     grow: { method: "POST", path: "/v1/admin/catalog-growth" },
+    hideInstrumentals: { method: "POST", path: "/v1/admin/catalog-growth/instrumentals" },
     stats: { method: "GET", path: "/v1/admin/stats" },
     submissions: { method: "GET", path: "/v1/admin/submissions" },
     review: { method: "POST", path: "/v1/admin/submissions/:id/review" },

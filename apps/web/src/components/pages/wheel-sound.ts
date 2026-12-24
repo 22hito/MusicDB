@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useRef } from "react";
+import { playerStore } from "@/player/store";
 
 /** Звук язичка й перемоги — короткі синтезовані клацання (WebAudio, без файлів). */
 export function useWheelSound(enabled: boolean) {
@@ -8,12 +9,14 @@ export function useWheelSound(enabled: boolean) {
   const blip = useCallback(
     (freq: number, at: number, dur: number, vol: number, type: OscillatorType = "triangle") => {
       const ac = ctx.current;
-      if (!ac) return;
+      // Гучність у колеса та сама, що в усього сайту.
+      const { volume, muted } = playerStore.getState();
+      if (!ac || muted || volume === 0) return;
       const osc = ac.createOscillator();
       const gain = ac.createGain();
       osc.type = type;
       osc.frequency.value = freq;
-      gain.gain.setValueAtTime(vol, ac.currentTime + at);
+      gain.gain.setValueAtTime(vol * volume, ac.currentTime + at);
       gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + at + dur);
       osc.connect(gain).connect(ac.destination);
       osc.start(ac.currentTime + at);

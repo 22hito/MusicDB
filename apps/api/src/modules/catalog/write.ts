@@ -143,7 +143,7 @@ export async function refreshCounts(
       )})`);
   }
   if (genreIds.length) {
-    await db.execute(sql`update ${genres} g set track_count = (select count(*) from ${trackGenres} tg where tg.genre_id = g.id)
+    await db.execute(sql`update ${genres} g set track_count = (select count(*) from ${trackGenres} tg join ${tracks} t on t.id = tg.track_id and t.status = 'published' where tg.genre_id = g.id)
       where g.id in (${sql.join(
         genreIds.map((id) => sql`${id}`),
         sql`, `,

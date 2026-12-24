@@ -223,7 +223,8 @@ async function genreSize(db: DbOrTx, wanted: string[]) {
  */
 async function shuffledGenre(db: DbOrTx, wanted: string[], seed: string, offset: number, limit: number) {
   const need = offset + limit + 1;
-  const take = need + 60;
+  // Із запасом: пісні без вокалу приховано, і в джазі чи класиці їх багато.
+  const take = need * 3 + 60;
   const key = shuffleKey(trackGenres.trackId, seed);
   const pool = await db
     .select({ id: trackGenres.trackId })

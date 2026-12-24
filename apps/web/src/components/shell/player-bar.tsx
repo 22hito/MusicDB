@@ -359,7 +359,13 @@ export function Volume({ className }: { className?: string }) {
   const shown = muted ? 0 : volume;
   const Icon = shown === 0 ? VolumeX : shown < 0.5 ? Volume1 : Volume2;
   return (
-    <div className={cn("flex w-[140px] items-center gap-1", className)}>
+    <div
+      className={cn("flex w-[140px] items-center gap-1", className)}
+      onWheel={(e) => {
+        const { volume: now, muted: off, setVolume } = playerStore.getState();
+        setVolume(Math.max(0, Math.min(1, (off ? 0 : now) - Math.sign(e.deltaY) * 0.05)));
+      }}
+    >
       <IconButton
         label={muted ? t("player.unmute") : t("player.mute")}
         size="sm"
