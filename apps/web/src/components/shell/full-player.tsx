@@ -156,7 +156,7 @@ export function FullPlayer() {
               aria-hidden
             />
 
-            <div className="safe-top relative flex items-center gap-3 px-4 pt-4 md:px-8">
+            <div className="relative flex items-center gap-3 px-4 pt-[calc(16px+env(safe-area-inset-top,0px))] md:px-8 low:pt-2">
               <button
                 type="button"
                 onClick={() => setFull(false)}
@@ -188,9 +188,9 @@ export function FullPlayer() {
             </div>
 
             {stage === "art" || !FEATURES.lyrics ? (
-              <div className="relative mx-auto flex min-h-0 w-full max-w-[1500px] flex-1 flex-col gap-6 px-5 pt-4 pb-4 md:flex-row md:items-center md:gap-14 md:px-10 md:pb-10">
+              <div className="relative mx-auto flex min-h-0 w-full max-w-[1500px] flex-1 flex-col gap-6 px-5 pt-4 pb-4 md:px-10 md:pb-10 md:landscape:flex-row md:landscape:items-center md:landscape:gap-14 low:pb-4 md:landscape:low:gap-8 wide:max-w-[1900px]">
                 <BigStage isVideo={isVideo} />
-                <div className="w-full shrink-0 md:w-[400px]">
+                <div className="mx-auto w-full max-w-[600px] shrink-0 md:landscape:w-[400px] md:landscape:low:w-[350px]">
                   <NowInfo onNavigate={() => setFull(false)} />
                   <Transport onNavigate={() => setFull(false)} />
                 </div>
@@ -249,8 +249,10 @@ export function FullPlayer() {
               </div>
             )}
 
-            <div className="safe-bottom relative flex justify-center pb-4 md:hidden">{switcher}</div>
-            <p className="pointer-events-none absolute inset-x-0 bottom-3 hidden text-center text-[11px] text-subtle lg:block">
+            <div className="relative flex justify-center pb-[calc(16px+env(safe-area-inset-bottom,0px))] md:hidden">
+              {switcher}
+            </div>
+            <p className="pointer-events-none absolute inset-x-0 bottom-3 hidden text-center text-[11px] text-subtle lg:[@media(hover:hover)]:block">
               {FEATURES.lyrics ? t("player.hotkeys") : t("player.hotkeysBasic")}
             </p>
           </motion.div>
