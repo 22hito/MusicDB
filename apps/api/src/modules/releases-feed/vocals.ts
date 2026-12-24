@@ -8,9 +8,12 @@ import { and, eq, sql } from "drizzle-orm";
 import type { DeezerAlbum, DeezerTrack } from "./sources";
 import { getJson } from "./sources";
 
-/** Назва сама каже, що голосу немає. */
+/**
+ * Назва сама каже, що голосу немає. Лише примітка в дужках, після тире чи в кінці: «Karaoke» Дрейка та «The
+ * Instrumental» Лупе Фіаско — пісні зі словами, а «Piano Version» зазвичай зі співом.
+ */
 const NO_VOICE =
-  /\binstrumentals?\b|\binstr\.|karaoke|\bbacking track|\bdrumless|\bbeat tape\b|\borchestral version\b|\bpiano version\b|інструментал|минус(овка)?\b|мінус(івка)?(?!\p{L})/iu;
+  /(?:[([]|\s[-–/]\s)[^()[\]]*(?:\binstrumentals?\b|\binstr\.|\bkaraoke\b|\bbacking track|\bdrumless\b|\bbeat tape\b|інструментал|(?<!\p{L})(?:минус(?:овка)?|мінус(?:івка)?)(?!\p{L}))|(?<!^the)\s(?:instrumentals?|karaoke version)$|інструментал\p{L}*$/iu;
 export const isInstrumentalTitle = (title: string) => NO_VOICE.test(title);
 
 /** Жанри, де музика без слів — звична річ: тут мовчання LRCLIB означає «не беремо». */

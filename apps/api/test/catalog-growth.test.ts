@@ -181,7 +181,14 @@ describe("наповнення каталогу", () => {
   it("назва без вокалу й варіанти тієї самої пісні", () => {
     for (const x of ["Numb (Instrumental)", "Time - Instrumentals", "Обійми (мінус)", "Hello (Karaoke)"])
       expect(isInstrumentalTitle(x), x).toBe(true);
-    for (const x of ["Numb", "Instrument of Love", "Мінусова температура", "Minus One Kiss"])
+    for (const x of [
+      "Numb",
+      "Karaoke",
+      "The Instrumental",
+      "Hello (Piano Version)",
+      "Instrument of Love",
+      "Мінусова температура",
+    ])
       expect(isInstrumentalTitle(x), x).toBe(false);
     expect(songKey("Numb (Live) [2003 Remaster]")).toBe(songKey("Numb - Radio Edit"));
   });
