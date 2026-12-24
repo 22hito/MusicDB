@@ -1,25 +1,19 @@
 /**
  * Пошуковий індекс search_documents і денормалізовані лічильники — прямо в SQL, одним проходом.
- * Вага полів: назва (A) важливіша за підзаголовок (B). Популярність — логарифм прослуховувань/підписників.
+ * У рядку — лише текст для пошуку (назва, за нею виконавці) і популярність: логарифм прослуховувань/підписників.
+ * Назву окремо й вагу слів пошук рахує сам для кількох десятків знайдених (modules/discover у api).
  */
 import { type SQL, sql } from "drizzle-orm";
 import type { DbOrTx } from "./client";
 
 const norm = (expr: SQL) => sql`lower(immutable_unaccent(${expr}))`;
-const doc = (title: SQL, subtitle: SQL) =>
-  sql`setweight(to_tsvector('simple', ${norm(title)}), 'A') || setweight(to_tsvector('simple', ${norm(subtitle)}), 'B')`;
 
 export type SearchEntity = "track" | "artist" | "release" | "playlist" | "user" | "genre";
 
 const trackArtistNames = sql`coalesce((select string_agg(a.name, ', ' order by ta.position) from track_artists ta join artists a on a.id = ta.artist_id where ta.track_id = t.id), '')`;
 const releaseArtistNames = sql`coalesce((select string_agg(a.name, ', ' order by ra.position) from release_artists ra join artists a on a.id = ra.artist_id where ra.release_id = r.id), '')`;
 
-// subtitle і image_url лишаються порожніми: пошук читає лише id, а дублі тексту й посилань забирали б десяту
-// частину бази.
-const onConflict = sql`on conflict (entity_type, entity_id) do update set title = excluded.title, subtitle = null, image_url = null,
-  normalized = excluded.normalized, document = excluded.document, popularity = excluded.popularity`;
-
-const columns = sql`insert into search_documents (entity_type, entity_id, title, normalized, document, popularity)`;
+const columns = sql`insert into search_documents (entity_type, entity_id, normalized, popularity)`;
 
 function idFilter(column: SQL, ids?: string[]) {
   if (!ids) return sql``;
@@ -29,56 +23,49 @@ function idFilter(column: SQL, ids?: string[]) {
   )})`;
 }
 
-function upsertSql(entity: SearchEntity, ids?: string[]): SQL {
+function insertSql(entity: SearchEntity, ids?: string[]): SQL {
   switch (entity) {
     case "track":
       return sql`${columns}
-        select 'track', t.id, t.title,
+        select 'track', t.id,
           ${norm(sql`t.title || ' ' || ${trackArtistNames}`)},
-          ${doc(sql`t.title`, trackArtistNames)},
           least(1, ln(1 + t.play_count) / 12)
         from tracks t
-        where t.status = 'published' ${idFilter(sql`t.id`, ids)}
-        ${onConflict}`;
+        where t.status = 'published' ${idFilter(sql`t.id`, ids)} on conflict do nothing`;
     case "artist":
       return sql`${columns}
-        select 'artist', a.id, a.name, ${norm(sql`a.name`)}, ${doc(sql`a.name`, sql`''`)},
+        select 'artist', a.id, ${norm(sql`a.name`)},
           least(1, ln(1 + a.follower_count * 5 + a.track_count) / 10)
-        from artists a where true ${idFilter(sql`a.id`, ids)}
-        ${onConflict}`;
+        from artists a where true ${idFilter(sql`a.id`, ids)} on conflict do nothing`;
     case "release":
       return sql`${columns}
-        select 'release', r.id, r.title,
-          ${norm(sql`r.title || ' ' || ${releaseArtistNames}`)}, ${doc(sql`r.title`, releaseArtistNames)},
+        select 'release', r.id,
+          ${norm(sql`r.title || ' ' || ${releaseArtistNames}`)},
           least(1, ln(1 + r.track_count) / 8)
-        from releases r where true ${idFilter(sql`r.id`, ids)}
-        ${onConflict}`;
+        from releases r where true ${idFilter(sql`r.id`, ids)} on conflict do nothing`;
     case "playlist":
       return sql`${columns}
-        select 'playlist', p.id, p.title, ${norm(sql`p.title`)},
-          ${doc(sql`p.title`, sql`coalesce(p.description, '')`)},
+        select 'playlist', p.id, ${norm(sql`p.title || ' ' || left(coalesce(p.description, ''), 200)`)},
           least(1, ln(1 + p.follower_count * 3 + p.track_count) / 10)
         from playlists p join users u on u.id = p.owner_id
-        where p.visibility = 'public' ${idFilter(sql`p.id`, ids)}
-        ${onConflict}`;
+        where p.visibility = 'public' ${idFilter(sql`p.id`, ids)} on conflict do nothing`;
     case "user":
       return sql`${columns}
-        select 'user', u.id, u.name, ${norm(sql`u.name || ' ' || coalesce(u.username, '')`)},
-          ${doc(sql`u.name`, sql`coalesce(u.username, '')`)}, least(1, ln(1 + u.follower_count) / 8)
-        from users u where u.deleted_at is null and coalesce(u.banned, false) = false ${idFilter(sql`u.id`, ids)}
-        ${onConflict}`;
+        select 'user', u.id, ${norm(sql`u.name || ' ' || coalesce(u.username, '')`)}, least(1, ln(1 + u.follower_count) / 8)
+        from users u where u.deleted_at is null and coalesce(u.banned, false) = false ${idFilter(sql`u.id`, ids)} on conflict do nothing`;
     case "genre":
       return sql`${columns}
-        select 'genre', g.id, g.name, ${norm(sql`g.name`)}, ${doc(sql`g.name`, sql`''`)},
+        select 'genre', g.id, ${norm(sql`g.name`)},
           least(1, ln(1 + g.track_count) / 9)
-        from genres g where true ${idFilter(sql`g.id`, ids)}
-        ${onConflict}`;
+        from genres g where true ${idFilter(sql`g.id`, ids)} on conflict do nothing`;
   }
 }
 
 export async function indexEntities(db: DbOrTx, entity: SearchEntity, ids: string[]) {
   if (ids.length === 0) return;
-  await db.execute(upsertSql(entity, ids));
+  // Спершу прибрати: приховане чи видалене само зникає з пошуку.
+  await removeFromIndex(db, entity, ids);
+  await db.execute(insertSql(entity, ids));
 }
 
 export async function removeFromIndex(db: DbOrTx, entity: SearchEntity, ids: string[]) {
@@ -91,7 +78,7 @@ export async function removeFromIndex(db: DbOrTx, entity: SearchEntity, ids: str
 export async function rebuildSearchIndex(db: DbOrTx) {
   await db.execute(sql`truncate search_documents`);
   for (const entity of ["artist", "release", "track", "genre", "playlist", "user"] as const) {
-    await db.execute(upsertSql(entity));
+    await db.execute(insertSql(entity));
   }
 }
 
