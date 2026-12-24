@@ -146,8 +146,8 @@ export function FreshHero({ fresh, upcoming }: { fresh: Release[]; upcoming: Ann
   const date = hero.releaseDate ? dayParts(hero.releaseDate, locale) : null;
   const context = { type: "album" as const, id: hero.id, name: hero.title };
   return (
-    <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <div className="group relative isolate overflow-hidden rounded-[26px] border border-line/70">
+    <section className="grid gap-4 @min-[56rem]/page:grid-cols-[minmax(0,1fr)_minmax(270px,340px)]">
+      <div className="group @container relative isolate overflow-hidden rounded-[26px] border border-line/70">
         {backdrop ? (
           <div className="duotone absolute inset-0 -z-10" aria-hidden>
             <img src={backdrop} alt="" className="size-full scale-125 object-cover blur-[1px]" />
@@ -161,7 +161,7 @@ export function FreshHero({ fresh, upcoming }: { fresh: Release[]; upcoming: Ann
           aria-hidden
         />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-bg/95 via-bg/70 to-bg/10" aria-hidden />
-        <div className="grain grid h-full items-center gap-6 p-5 sm:p-8 md:grid-cols-[1fr_auto]">
+        <div className="grain grid h-full items-center gap-6 p-5 sm:p-8 @min-[30rem]:grid-cols-[minmax(0,1fr)_auto] wide:px-12 wide:py-11">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <span className="onair-dot" aria-hidden />
@@ -169,7 +169,7 @@ export function FreshHero({ fresh, upcoming }: { fresh: Release[]; upcoming: Ann
                 {t("releases.releaseOfWeek")}, {t(`release.${hero.type}`)}
               </span>
             </div>
-            <h1 className="serif-title mt-3 line-clamp-3 text-[36px] leading-[1.02] text-balance sm:text-[58px]">
+            <h1 className="serif-title mt-3 line-clamp-3 text-[min(36px,12cqw)] leading-[1.04] text-balance sm:text-[clamp(36px,6.4cqw,76px)]">
               {hero.title}
             </h1>
             <div className="mt-3 text-[17px] font-semibold text-fg-2">
@@ -207,7 +207,7 @@ export function FreshHero({ fresh, upcoming }: { fresh: Release[]; upcoming: Ann
           </div>
           <Link
             href={`/album/${hero.id}`}
-            className="relative mx-auto hidden w-[260px] md:block"
+            className="relative mx-auto hidden w-[clamp(190px,24cqw,330px)] @min-[30rem]:block"
             aria-label={hero.title}
           >
             <Vinyl
@@ -222,7 +222,7 @@ export function FreshHero({ fresh, upcoming }: { fresh: Release[]; upcoming: Ann
               alt={hero.title}
               size={300}
               seed={hero.id}
-              className="relative w-[230px] rotate-[-3deg] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.95)] transition-transform duration-700 ease-[var(--ease-out-expo)] group-hover:rotate-0"
+              className="relative w-[88%] rotate-[-3deg] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.95)] transition-transform duration-700 ease-[var(--ease-out-expo)] group-hover:rotate-0"
             />
           </Link>
         </div>
@@ -284,8 +284,8 @@ export function UpcomingStrip({ upcoming }: { upcoming: Announcement[] }) {
         href="/releases/upcoming"
         action={t("releases.allUpcoming")}
       />
-      <div className="-mx-2 sm:-mx-4">
-        {upcoming.slice(0, 5).map((a, i) => (
+      <div className="-mx-2 grid-cols-2 gap-x-8 sm:-mx-4 wide:grid">
+        {upcoming.slice(0, 6).map((a, i) => (
           <DateRow key={a.id} a={a} index={i} />
         ))}
       </div>

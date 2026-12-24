@@ -280,7 +280,7 @@ export function CatalogView() {
       {/* Заголовок і є фільтром: кожне підкреслене слово можна змінити. */}
       <header className="px-4 pt-6 sm:px-6 sm:pt-9">
         <h1 className="sr-only">{title}</h1>
-        <div className="serif-title flex flex-wrap items-baseline gap-x-[0.3em] text-[33px] leading-[1.22] sm:text-[clamp(48px,5.4vw,88px)] sm:leading-[1.1]">
+        <div className="serif-title flex flex-wrap items-baseline gap-x-[0.3em] text-[clamp(27px,8.6vw,33px)] leading-[1.22] sm:text-[clamp(48px,5.4vw,88px)] sm:leading-[1.1]">
           <Picker
             tone="headline"
             label={t("catalog.what")}
@@ -390,13 +390,15 @@ export function CatalogView() {
                   onSort={toggleSort}
                   className="hidden w-[12%] xl:table-cell"
                 />
-                <th className="hidden w-[14%] px-3 py-2.5 lg:table-cell">{t("catalog.genres")}</th>
+                <th className="hidden w-[14%] px-3 py-2.5 @min-[56rem]/page:table-cell">
+                  {t("catalog.genres")}
+                </th>
                 <SortTh
                   label={t("catalog.release")}
                   column="release"
                   sort={sort}
                   onSort={toggleSort}
-                  className="hidden w-28 2xl:table-cell"
+                  className="hidden w-28 xxl:table-cell"
                 />
                 <SortTh
                   label={t("catalog.plays")}
@@ -415,7 +417,9 @@ export function CatalogView() {
                   align="right"
                 />
                 {source === "community" ? (
-                  <th className="hidden w-[13%] px-3 py-2.5 lg:table-cell">{t("catalog.submittedBy")}</th>
+                  <th className="hidden w-[13%] px-3 py-2.5 @min-[56rem]/page:table-cell">
+                    {t("catalog.submittedBy")}
+                  </th>
                 ) : null}
                 <SortTh
                   label={t("catalog.duration")}
@@ -454,7 +458,7 @@ export function CatalogView() {
           </table>
         </div>
       ) : (
-        <div className="wall grid-cols-2 gap-x-3 gap-y-6 px-4 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-7 sm:px-6 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+        <div className="wall grid-cols-2 gap-x-3 gap-y-6 px-4 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-7 sm:px-6 md:grid-cols-4 xl:grid-cols-5 xxl:grid-cols-6 wide:grid-cols-7 ultra:grid-cols-9">
           <Tiles tracks={tracks} contextId={source} onHover={setHovered} onPlay={playAt} />
           {list.isLoading || waiting || list.isFetchingNextPage
             ? Array.from({ length: 10 }, (_, i) => (
@@ -739,7 +743,7 @@ function CatalogRow({
             <span className="text-subtle">—</span>
           )}
         </td>
-        <td className="hidden px-3 py-1.5 lg:table-cell">
+        <td className="hidden px-3 py-1.5 @min-[56rem]/page:table-cell">
           <div className="flex gap-1 overflow-hidden">
             {track.genres.slice(0, 1).map((g) => (
               <button
@@ -756,7 +760,7 @@ function CatalogRow({
             ) : null}
           </div>
         </td>
-        <td className="hidden px-3 py-1.5 text-muted tabular-nums 2xl:table-cell">
+        <td className="hidden px-3 py-1.5 text-muted tabular-nums xxl:table-cell">
           {track.releaseDate
             ? localDate(track.releaseDate).toLocaleDateString(locale === "en" ? "en-GB" : "uk-UA")
             : "—"}
@@ -768,7 +772,7 @@ function CatalogRow({
           <RatingChip value={track.rating.average} count={track.rating.count} />
         </td>
         {showUploader ? (
-          <td className="hidden max-w-0 px-3 py-1.5 lg:table-cell">
+          <td className="hidden max-w-0 px-3 py-1.5 @min-[56rem]/page:table-cell">
             {track.uploader ? (
               <Link
                 href={`/user/${track.uploader.username ?? track.uploader.id}`}

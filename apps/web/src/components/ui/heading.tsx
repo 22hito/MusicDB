@@ -70,7 +70,7 @@ export function Segmented<T extends string>({
     <div
       ref={root}
       className={cn(
-        "relative isolate inline-flex rounded-full border border-line bg-surface-2/70 p-1",
+        "no-scrollbar relative isolate inline-flex max-w-full overflow-x-auto rounded-full border border-line bg-surface-2/70 p-1",
         className,
       )}
       role="tablist"
@@ -89,7 +89,7 @@ export function Segmented<T extends string>({
           disabled={disabled}
           onClick={() => !disabled && onChange(o.value)}
           className={cn(
-            "relative inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold whitespace-nowrap transition-colors duration-200",
+            "relative inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold whitespace-nowrap transition-colors duration-200",
             value === o.value ? "text-accent" : "text-muted hover:text-fg",
           )}
         >

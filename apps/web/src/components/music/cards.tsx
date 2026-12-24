@@ -328,7 +328,7 @@ export function Shelf({ title, href, children }: { title: string; href?: string;
       <div className="relative -mx-2.5 sm:-mx-3">
         <div
           ref={ref}
-          className="no-scrollbar grid snap-x snap-mandatory auto-cols-[minmax(150px,1fr)] grid-flow-col overflow-x-auto scroll-smooth sm:auto-cols-[minmax(170px,1fr)] lg:auto-cols-[calc((100%-0px)/5)] xl:auto-cols-[calc((100%-0px)/6)] 2xl:auto-cols-[calc((100%-0px)/7)]"
+          className="no-scrollbar grid snap-x snap-mandatory auto-cols-[minmax(150px,1fr)] grid-flow-col overflow-x-auto scroll-smooth sm:auto-cols-[minmax(170px,1fr)] lg:auto-cols-[calc((100%-0px)/5)] xl:auto-cols-[calc((100%-0px)/6)] xxl:auto-cols-[calc((100%-0px)/7)] wide:auto-cols-[calc((100%-0px)/8)] ultra:auto-cols-[calc((100%-0px)/10)]"
         >
           {children}
         </div>

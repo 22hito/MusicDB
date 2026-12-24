@@ -28,7 +28,7 @@ import { Slider } from "@/components/ui/slider";
 import { Vinyl } from "@/components/ui/vinyl";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n";
-import { useUi } from "@/lib/ui-store";
+import { useRightPanel, useUi } from "@/lib/ui-store";
 import { playerStore, usePlayer } from "@/player/store";
 import { enterVideoFullscreen, usePlayingSource } from "@/player/video-slot";
 import { SleepTimerButton } from "./sleep-timer";
@@ -42,7 +42,7 @@ export function PlayerDock() {
   const current = usePlayer((s) => s.current);
   const playing = usePlayer((s) => s.status === "playing");
   const track = current?.track;
-  const rightPanel = useUi((s) => s.rightPanel);
+  const { panel: rightPanel } = useRightPanel();
   const toggleRight = useUi((s) => s.toggleRightPanel);
   const setFull = useUi((s) => s.setFullPlayer);
   const source = usePlayingSource((s) => s.kind);
@@ -57,12 +57,12 @@ export function PlayerDock() {
 
   return (
     <section
-      className="pointer-events-none fixed right-[calc(var(--right-eff)+16px)] bottom-4 left-[calc(var(--sidebar-w)+16px)] z-30 flex animate-dock-in justify-center [--right-eff:0px] xl:[--right-eff:var(--right-w)]"
+      className="@container/page pointer-events-none fixed right-[calc(var(--right-w)+env(safe-area-inset-right,0px)+16px)] bottom-4 left-[calc(var(--sidebar-w)+env(safe-area-inset-left,0px)+16px)] z-30 flex animate-dock-in justify-center low:bottom-2"
       aria-label={t("player.nowPlaying")}
     >
       <div className="pointer-events-auto relative w-full max-w-[1080px] overflow-hidden rounded-[22px] border border-line/80 bg-elevated/97 shadow-[0_22px_60px_-24px_rgba(0,0,0,0.85)] backdrop-blur-xl">
         <Scrubber />
-        <div className="grid h-[72px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 pr-3 pl-2.5">
+        <div className="grid h-[72px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 pr-3 pl-2.5 max-lg:grid-cols-[minmax(0,1fr)_auto_auto] max-lg:gap-2 low:h-16">
           <div className="flex min-w-0 items-center gap-3">
             {track ? (
               <>
@@ -144,7 +144,7 @@ export function PlayerDock() {
               <ListMusic className="size-[18px]" />
             </IconButton>
             <SleepTimerButton />
-            <Volume />
+            <Volume className="max-lg:hidden" />
             {hasVideo ? (
               <IconButton
                 label={videoHidden || !isVideo ? t("player.showVideo") : t("player.hideVideo")}
@@ -193,7 +193,7 @@ function TimeLabel({ kind }: { kind: "position" | "duration" }) {
   const value = usePlayer((s) => (kind === "position" ? s.positionMs : s.durationMs));
   const has = usePlayer((s) => !!s.current);
   return (
-    <span className="w-10 text-center text-[11px] text-muted tabular-nums">
+    <span className="w-10 text-center text-[11px] text-muted tabular-nums max-lg:hidden">
       {has ? formatDuration(value) : "–:––"}
     </span>
   );

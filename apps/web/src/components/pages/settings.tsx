@@ -59,7 +59,7 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
         <div className="text-[15px] font-medium">{label}</div>
         {hint ? <div className="text-sm text-muted">{hint}</div> : null}
       </div>
-      <div className="shrink-0">{children}</div>
+      <div className="max-w-full shrink-0">{children}</div>
     </div>
   );
 }
@@ -235,14 +235,14 @@ export function SettingsView() {
 
       <Section title={t("settings.appearance")}>
         <Row label={t("settings.theme")}>
-          <div className="flex rounded-full bg-surface-2 p-1">
+          <div className="no-scrollbar flex max-w-full overflow-x-auto rounded-full bg-surface-2 p-1">
             {(["dark", "gray", "light", "system"] as ThemeSetting[]).map((th) => (
               <button
                 key={th}
                 type="button"
                 onClick={() => settings.setTheme(th)}
                 className={cn(
-                  "h-8 rounded-full px-3 text-sm font-semibold transition-colors",
+                  "h-8 shrink-0 rounded-full px-3 text-sm font-semibold whitespace-nowrap transition-colors max-[359px]:px-2.5 max-[359px]:text-[12.5px]",
                   settings.theme === th ? "bg-accent text-on-accent" : "text-muted hover:text-fg",
                 )}
               >
@@ -288,7 +288,7 @@ export function SettingsView() {
           <span className="text-[15px] text-fg-2">{now === null ? "" : zoneLabel(deviceZone(), locale)}</span>
         </Row>
         <Row label={t("settings.language")}>
-          <div className="flex rounded-full bg-surface-2 p-1">
+          <div className="no-scrollbar flex max-w-full overflow-x-auto rounded-full bg-surface-2 p-1">
             {(["uk", "en"] as Locale[]).map((l) => (
               <button
                 key={l}

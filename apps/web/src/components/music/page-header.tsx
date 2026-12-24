@@ -47,7 +47,7 @@ export function PageHeader({
   return (
     <div className="relative">
       <div
-        className="pointer-events-none absolute inset-x-0 -top-16 h-[calc(100%+200px)] transition-[background] duration-700"
+        className="pointer-events-none absolute inset-x-0 -top-topbar h-[calc(100%+200px)] transition-[background] duration-700"
         style={{
           background: `radial-gradient(60% 75% at 12% 0%, color-mix(in srgb, ${color} 55%, transparent), transparent 70%), radial-gradient(40% 50% at 85% 10%, color-mix(in srgb, ${color} 18%, transparent), transparent 70%)`,
         }}

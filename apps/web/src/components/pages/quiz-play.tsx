@@ -31,7 +31,7 @@ export function QuizStage({ id, bar, children }: { id: QuizId; bar?: ReactNode; 
   return (
     <div
       style={quizStyle(id)}
-      className="quiz-stage relative isolate -mt-16 -mb-40 min-h-dvh overflow-hidden pt-20 pb-44 text-white md:-mb-32"
+      className="quiz-stage relative isolate -mt-topbar -mb-dock min-h-dvh overflow-hidden pt-[calc(var(--topbar)+16px)] pb-[calc(var(--dock)+16px)] text-white"
     >
       <div className="mx-auto flex w-full max-w-[620px] flex-col items-center px-4">
         <div className="flex w-full items-center gap-3">
@@ -162,7 +162,7 @@ function Rounds({ id }: { id: Exclude<QuizId, "song" | "older"> }) {
       </h1>
 
       {id === "cover" ? (
-        <div className="mt-5 aspect-square w-[min(56vw,290px)] overflow-hidden rounded-2xl bg-white/10">
+        <div className="mt-5 aspect-square w-[min(56vw,clamp(170px,34dvh,400px))] overflow-hidden rounded-2xl bg-white/10">
           {media?.coverUrl ? (
             <img
               key={media.id}
@@ -176,7 +176,7 @@ function Rounds({ id }: { id: Exclude<QuizId, "song" | "older"> }) {
       ) : null}
 
       {sound ? (
-        <div className="relative mt-5 aspect-square w-[min(43vw,230px)]">
+        <div className="relative mt-5 aspect-square w-[min(43vw,clamp(130px,27dvh,330px))]">
           <div className="daily-disc absolute inset-0 rounded-full" data-playing={clip.playing || undefined}>
             {said && media?.coverUrl ? (
               <img

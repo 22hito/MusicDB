@@ -144,7 +144,7 @@ export function FullPlayer() {
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0, bottom: 0.6 }}
             onDragEnd={(_, info) => info.offset.y > 140 && setFull(false)}
-            className="fixed inset-0 z-30 flex flex-col overflow-hidden bg-bg"
+            className="@container/page fixed inset-0 z-30 flex flex-col overflow-hidden bg-bg"
             role="dialog"
             aria-label={t("player.nowPlaying")}
           >
@@ -282,10 +282,9 @@ function BigStage({ isVideo }: { isVideo: boolean }) {
             playing={playing}
             imageSize={1000}
             className={cn(
-              "absolute top-[3%] left-0 transition-transform duration-700 ease-[var(--ease-out-expo)]",
+              "absolute top-[3%] left-0 aspect-square h-[94%] transition-transform duration-700 ease-[var(--ease-out-expo)]",
               playing ? "translate-x-[24%]" : "translate-x-[6%]",
             )}
-            size={Math.round(size.h * 0.94)}
           />
           <div className="relative" style={{ width: size.h, height: size.h }}>
             <Cover

@@ -6,7 +6,9 @@
     display: flex;
     flex-direction: column;
     height: 100%;
-    min-height: 216px;
+    /* Плитки ділять між собою висоту екрана: на великому моніторі не лишається порожнього низу. */
+    min-height: max(216px, min(26dvh, 22vw));
+    container-type: inline-size;
     overflow: hidden;
     border-radius: 24px;
     padding: 16px;

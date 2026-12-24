@@ -2,29 +2,26 @@
 @layer components {
   .wheel-page:not([data-won]) {
     /* Під колесом нічого немає: відступ сторінки під плеєр тут зайвий. */
-    margin-bottom: -10rem;
+    margin-bottom: calc(var(--dock) * -1);
   }
   .wheel-stage {
     position: relative;
     isolation: isolate;
     /* clip, а не hidden: сцену не можна прокрутити навіть фокусом на кнопці під краєм. */
     overflow: clip;
-    height: calc(100dvh - 64px - var(--desktop-titlebar, 0px) - 66px - env(safe-area-inset-bottom));
-    min-height: 420px;
+    height: calc(100dvh - var(--topbar) - var(--desktop-titlebar, 0px) - 66px - env(safe-area-inset-bottom));
+    min-height: min(420px, 100dvh);
     container-type: size;
   }
   .wheel-stage[data-dock] {
-    height: calc(100dvh - 64px - var(--desktop-titlebar, 0px) - 132px - env(safe-area-inset-bottom));
+    height: calc(100dvh - var(--topbar) - var(--desktop-titlebar, 0px) - 132px - env(safe-area-inset-bottom));
   }
   @media (min-width: 768px) {
-    .wheel-page:not([data-won]) {
-      margin-bottom: -8rem;
-    }
     .wheel-stage {
-      height: calc(100dvh - 64px - var(--desktop-titlebar, 0px));
+      height: calc(100dvh - var(--topbar) - var(--desktop-titlebar, 0px));
     }
     .wheel-stage[data-dock] {
-      height: calc(100dvh - 64px - var(--desktop-titlebar, 0px) - 100px);
+      height: calc(100dvh - var(--topbar) - var(--desktop-titlebar, 0px) - 100px);
     }
   }
 
@@ -202,7 +199,7 @@
   }
 
   .wheel-hub {
-    --d: min(calc(var(--R) * 0.46), 210px);
+    --d: min(calc(var(--R) * 0.46), 260px);
     position: absolute;
     top: calc(100% - var(--hub) - var(--d) / 2);
     left: calc(50% - var(--d) / 2);
@@ -266,8 +263,10 @@
     background: color-mix(in srgb, var(--n-surface-2) 88%, transparent);
     color: var(--n-text);
   }
-  .wheel-chip:hover {
-    background: var(--n-surface-3);
+  @media (hover: hover) {
+    .wheel-chip:hover {
+      background: var(--n-surface-3);
+    }
   }
   /* На афіші заголовок — назва жанру; ім'я сторінки лишається для читачів екрана. */
   .wheel-page[data-won] .wheel-bar h1 {
@@ -394,8 +393,10 @@
       font-size: 17px;
     }
   }
-  .wheel-ink:hover {
-    background: rgb(11 11 16 / 0.1);
+  @media (hover: hover) {
+    .wheel-ink:hover {
+      background: rgb(11 11 16 / 0.1);
+    }
   }
   .wheel-ink:active {
     scale: 0.97;

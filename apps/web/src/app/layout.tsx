@@ -1,4 +1,4 @@
-import { normalizeAccent, themeCss } from "@musicdb/tokens";
+import { normalizeAccent, palette, themeCss } from "@musicdb/tokens";
 import type { Metadata, Viewport } from "next";
 import { Inter, Oswald, Playfair_Display } from "next/font/google";
 import { cookies } from "next/headers";
@@ -50,12 +50,26 @@ export async function generateMetadata(): Promise<Metadata> {
   return { ...base, description: (await getT())("meta.description") };
 }
 
-export const viewport: Viewport = {
-  themeColor: "#090c14",
-  width: "device-width",
-  initialScale: 1,
-  viewportFit: "cover",
-};
+/** Смуга стану телефона — у тон фону обраної теми. */
+export async function generateViewport(): Promise<Viewport> {
+  const theme = (await cookies()).get("nowl-theme")?.value;
+  const dark = palette("dark").bg;
+  const light = palette("light").bg;
+  return {
+    themeColor:
+      theme === "system"
+        ? [
+            { media: "(prefers-color-scheme: light)", color: light },
+            { media: "(prefers-color-scheme: dark)", color: dark },
+          ]
+        : theme === "light" || theme === "gray"
+          ? palette(theme).bg
+          : dark,
+    width: "device-width",
+    initialScale: 1,
+    viewportFit: "cover",
+  };
+}
 
 const css = themeCss();
 

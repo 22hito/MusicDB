@@ -49,7 +49,7 @@ export function ArtistsView() {
       {!list.isLoading && items.length === 0 ? (
         <p className="px-6 py-16 text-center text-muted">{t("artists.empty")}</p>
       ) : (
-        <div className="grid grid-cols-2 px-2.5 sm:grid-cols-3 sm:px-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7">
+        <div className="grid grid-cols-2 px-2.5 sm:grid-cols-3 sm:px-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 xxl:grid-cols-7 wide:grid-cols-8 ultra:grid-cols-10">
           {items.map((a) => (
             <ArtistCard key={a.id} artist={a} />
           ))}

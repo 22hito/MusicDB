@@ -78,7 +78,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
       aria-label={label}
       aria-pressed={active}
       className={cn(
-        "relative inline-flex shrink-0 items-center justify-center rounded-full text-muted transition-[color,transform,background-color] duration-150 hover:text-fg active:scale-90 disabled:pointer-events-none disabled:opacity-40",
+        "tap relative inline-flex shrink-0 items-center justify-center rounded-full text-muted transition-[color,transform,background-color] duration-150 hover:text-fg active:scale-90 disabled:pointer-events-none disabled:opacity-40",
         iconSizes[size],
         active && "text-accent hover:text-accent-strong",
         className,

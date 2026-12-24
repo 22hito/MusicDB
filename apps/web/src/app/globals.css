@@ -1,7 +1,62 @@
 @import "tailwindcss";
 
+/*
+ * Великі сітки зважають на ширину вмісту, а не вікна: бічна панель і панель черги забирають до 630px, і на тому
+ * самому моніторі місця буває вдвічі менше. `page` — область сторінки (<main>), док і повноекранний плеєр.
+ * lg, xl і xxl (замість стандартного 2xl) — ті самі межі, що були з відкритою бічною панеллю; wide — від 1920px,
+ * ultra — надширокі монітори. У rem, тож ростуть разом з інтерфейсом. sm і md, як і раніше, — від вікна.
+ */
+@custom-variant lg {
+  @container page (min-width: 47rem) {
+    @slot;
+  }
+}
+@custom-variant max-lg {
+  @container page (max-width: 46.99rem) {
+    @slot;
+  }
+}
+@custom-variant xl {
+  @container page (min-width: 63rem) {
+    @slot;
+  }
+}
+@custom-variant xxl {
+  @container page (min-width: 79rem) {
+    @slot;
+  }
+}
+@custom-variant wide {
+  @container page (min-width: 98rem) {
+    @slot;
+  }
+}
+@custom-variant ultra {
+  @container page (min-width: 130rem) {
+    @slot;
+  }
+}
+/* Бічна панель, згорнута до іконок (людиною або тому, що екран вузький). */
+@custom-variant rail {
+  @container side (max-width: 8rem) {
+    @slot;
+  }
+}
+/* Невисоке вікно ноутбука; телефон, покладений набік. */
+@custom-variant short {
+  @media (max-height: 760px) {
+    @slot;
+  }
+}
+@custom-variant low {
+  @media (max-height: 500px) {
+    @slot;
+  }
+}
+
 /* Сирі токени (--n-*) вставляються в <head> з @musicdb/tokens; тут — лише відображення в утиліти Tailwind. */
 @theme inline {
+  --breakpoint-2xl: initial;
   --color-bg: var(--n-bg);
   --color-surface-1: var(--n-surface-1);
   --color-surface-2: var(--n-surface-2);
@@ -36,6 +91,9 @@
   --color-moon: var(--n-moon);
   --color-moon-deep: oklch(0.42 0.12 275);
 
+  --spacing-topbar: var(--topbar);
+  --spacing-dock: var(--dock);
+
   --radius-xs: 4px;
   --radius-sm: 8px;
   --radius-md: 12px;
@@ -53,6 +111,7 @@
   --animate-rise: rise 420ms var(--ease-out-expo) both;
   --animate-page: page-in 360ms var(--ease-out-expo) both;
   --animate-dock-in: dock-in 320ms var(--ease-out-expo) both;
+  --animate-drawer: drawer 280ms var(--ease-out-expo) both;
   --animate-pop: pop 320ms var(--ease-spring) both;
   --animate-like: like 320ms var(--ease-spring);
   --animate-shimmer: shimmer 1.6s linear infinite;
@@ -84,6 +143,12 @@
   from {
     opacity: 0;
     transform: translate3d(0, 10px, 0);
+  }
+}
+
+@keyframes drawer {
+  from {
+    transform: translateX(100%);
   }
 }
 
@@ -177,7 +242,26 @@
 }
 
 @layer base {
+  :root {
+    /* Верхня смуга (на iPhone — разом зі смугою стану) і місце під плеєр та навігацію внизу сторінки. */
+    --topbar: calc(64px + env(safe-area-inset-top, 0px));
+    --dock: 160px;
+  }
+  @media (min-width: 768px) {
+    :root {
+      --dock: 128px;
+    }
+  }
+  @media (max-height: 500px) {
+    :root {
+      --topbar: calc(52px + env(safe-area-inset-top, 0px));
+    }
+  }
+
   html {
+    /* До 1920 × 1080 — звичайний розмір, далі інтерфейс плавно росте: 2K ≈ 113%, 4K ≈ 142%. Рахуємо й від
+       висоти, щоб на надширокому моніторі не було величезних літер у низькому вікні. */
+    font-size: clamp(100%, calc(100% + (min(100vw, 195vh) - 1920px) * 0.0035), 150%);
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
@@ -215,6 +299,14 @@
 
   button:disabled {
     cursor: default;
+  }
+
+  /* Без очікування другого дотику: натискання спрацьовує одразу. */
+  a,
+  button,
+  label,
+  [role="button"] {
+    touch-action: manipulation;
   }
 
   img {
@@ -338,13 +430,17 @@
       opacity 200ms var(--ease-standard);
     pointer-events: none;
   }
-  .accent-grad:hover::after,
-  .group:hover .accent-grad::after {
-    opacity: 1;
-    background-position: -30% 0;
+  @media (hover: hover) {
+    .accent-grad:hover::after,
+    .group:hover .accent-grad::after {
+      opacity: 1;
+      background-position: -30% 0;
+    }
   }
-  .accent-grad:hover {
-    box-shadow: 0 10px 26px -10px color-mix(in srgb, var(--n-accent-lo) 90%, transparent);
+  @media (hover: hover) {
+    .accent-grad:hover {
+      box-shadow: 0 10px 26px -10px color-mix(in srgb, var(--n-accent-lo) 90%, transparent);
+    }
   }
 
   /* Великі числа статистики — серифні, акцентні. */
@@ -393,9 +489,11 @@
       transform 300ms var(--ease-out-expo),
       box-shadow 300ms var(--ease-out-expo);
   }
-  .group:hover .lift {
-    transform: translate3d(0, -4px, 0);
-    box-shadow: 0 18px 34px -16px rgba(0, 0, 0, 0.7);
+  @media (hover: hover) {
+    .group:hover .lift {
+      transform: translate3d(0, -4px, 0);
+      box-shadow: 0 18px 34px -16px rgba(0, 0, 0, 0.7);
+    }
   }
 
   /* Системний список лишився тільки в адмінці й лабораторії: явні кольори, інакше чорне на чорному. */
@@ -441,7 +539,7 @@
   }
   @media (min-width: 640px) {
     .bracket {
-      --h: clamp(380px, calc(100dvh - 400px), 560px);
+      --h: clamp(300px, calc(100dvh - 400px), 720px);
     }
   }
   .bracket-cover {
@@ -593,8 +691,10 @@
     transform-origin: 50% 90%;
     animation: owl-tilt 11s var(--ease-standard) infinite;
   }
-  .owl-logo:hover .owl-head {
-    animation-duration: 1.4s;
+  @media (hover: hover) {
+    .owl-logo:hover .owl-head {
+      animation-duration: 1.4s;
+    }
   }
 
   /* П'єдестал: медалі. */
@@ -608,8 +708,54 @@
     color: #d08c5a;
   }
 
+  @media (pointer: coarse) {
+    /* Дрібну кнопку видно дрібною, а влучити можна й поруч: область дотику щонайменше 40px. */
+    .tap {
+      position: relative;
+    }
+    .tap::before {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 40px);
+      height: max(100%, 40px);
+      transform: translate(-50%, -50%);
+      content: "";
+    }
+  }
+
   .safe-bottom {
     padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* Каркас: ширина бічної й правої панелей. Вузьким екранам бічна лишає самі іконки. */
+  .shell {
+    --sidebar-w: 268px;
+    --right-w: 0px;
+    padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+  }
+  .shell[data-collapsed] {
+    --sidebar-w: 76px;
+  }
+  @media (max-width: 1099px) {
+    .shell {
+      --sidebar-w: 76px;
+    }
+  }
+  @media (min-width: 1280px) {
+    .shell[data-right] {
+      --right-w: 360px;
+    }
+  }
+}
+
+/* iPhone наближає сторінку, коли фокус у полі з літерами, дрібнішими за 16px, і назад не повертає.
+   Поза шарами, щоб перемогти розмір, заданий класом. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"]),
+  textarea,
+  select {
+    font-size: 16px;
   }
 }
 
@@ -792,9 +938,11 @@
     width: max-content;
     animation: ticker var(--ticker-dur, 70s) linear infinite;
   }
-  .ticker:hover .ticker-track,
-  .ticker:focus-within .ticker-track {
-    animation-play-state: paused;
+  @media (hover: hover) {
+    .ticker:hover .ticker-track,
+    .ticker:focus-within .ticker-track {
+      animation-play-state: paused;
+    }
   }
   @keyframes ticker {
     to {
@@ -876,14 +1024,18 @@
       transform 420ms var(--ease-out-expo),
       color 240ms var(--ease-standard);
   }
-  .date-row:hover .date-num {
-    transform: translate3d(4px, 0, 0);
-    color: var(--color-moon);
+  @media (hover: hover) {
+    .date-row:hover .date-num {
+      transform: translate3d(4px, 0, 0);
+      color: var(--color-moon);
+    }
   }
   .date-row .date-cover {
     transition: transform 520ms var(--ease-out-expo);
   }
-  .date-row:hover .date-cover {
-    transform: rotate(-4deg) scale(1.06);
+  @media (hover: hover) {
+    .date-row:hover .date-cover {
+      transform: rotate(-4deg) scale(1.06);
+    }
   }
 }

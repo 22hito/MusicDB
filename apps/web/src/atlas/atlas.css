@@ -79,9 +79,11 @@
 [data-live="true"] .spectrum-bar[data-free="true"] {
   animation: free-beat 2.7s steps(7, jump-none) infinite;
 }
-.spectrum-col:hover .spectrum-bar,
-.spectrum-col:focus-visible .spectrum-bar {
-  filter: brightness(1.18) saturate(1.2);
+@media (hover: hover) {
+  .spectrum-col:hover .spectrum-bar,
+  .spectrum-col:focus-visible .spectrum-bar {
+    filter: brightness(1.18) saturate(1.2);
+  }
 }
 @keyframes beat {
   0% {
@@ -215,8 +217,10 @@
 .develop img {
   transition: transform 900ms var(--ease-out-expo);
 }
-.group:hover .develop img {
-  transform: scale(1.06);
+@media (hover: hover) {
+  .group:hover .develop img {
+    transform: scale(1.06);
+  }
 }
 .develop-edge {
   opacity: 0;
@@ -234,8 +238,10 @@
   opacity: 0;
   transition: opacity 400ms var(--ease-standard);
 }
-.group:hover .spotlight {
-  opacity: 1;
+@media (hover: hover) {
+  .group:hover .spotlight {
+    opacity: 1;
+  }
 }
 
 /* Пульс-кільце біля назви родини. */
@@ -250,8 +256,10 @@
   border: 2px solid var(--c);
   opacity: 0;
 }
-.group:hover .pulse-ring::after {
-  animation: ring calc(60s / var(--bpm)) ease-out infinite;
+@media (hover: hover) {
+  .group:hover .pulse-ring::after {
+    animation: ring calc(60s / var(--bpm)) ease-out infinite;
+  }
 }
 @keyframes ring {
   from {
@@ -430,8 +438,10 @@
 .marquee[data-reverse="true"] .marquee-track {
   animation-direction: reverse;
 }
-.marquee:hover .marquee-track {
-  animation-play-state: paused;
+@media (hover: hover) {
+  .marquee:hover .marquee-track {
+    animation-play-state: paused;
+  }
 }
 @keyframes marquee {
   to {

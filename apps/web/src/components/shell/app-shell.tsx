@@ -9,9 +9,8 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { type ReactNode, Suspense, useEffect, useState } from "react";
 import { SiteBackground, useHasSiteBackground } from "@/components/cosmetics";
-import { cn } from "@/lib/cn";
 import { createScrollBox, ScrollProvider } from "@/lib/scroll";
-import { useUi } from "@/lib/ui-store";
+import { useRightPanel, useUi } from "@/lib/ui-store";
 import { PlayerEngine } from "@/player/engine";
 import { usePlayer } from "@/player/store";
 import { Aurora } from "./aurora";
@@ -29,9 +28,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
   const collapsed = useUi((s) => s.sidebarCollapsed);
-  const rightPanel = useUi((s) => s.rightPanel);
+  const { panel, beside } = useRightPanel();
   const hasTrack = usePlayer((s) => !!s.current);
-  const showRight = !!rightPanel && (hasTrack || rightPanel === "queue");
+  const showRight = !!panel && (hasTrack || panel === "queue");
   const siteBg = useHasSiteBackground();
 
   useEffect(() => {
@@ -46,22 +45,19 @@ export function AppShell({ children }: { children: ReactNode }) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: реагуємо саме на зміну шляху
   useEffect(() => {
     scroll.get()?.scrollTo({ top: 0 });
+    useUi.getState().setDrawer(null);
   }, [pathname]);
 
   return (
     <div
-      className="fixed inset-0 flex bg-bg"
-      style={
-        {
-          "--sidebar-w": collapsed ? "76px" : "268px",
-          "--right-w": showRight ? "360px" : "0px",
-        } as React.CSSProperties
-      }
+      className="shell fixed inset-0 flex bg-bg"
+      data-collapsed={collapsed ? "" : undefined}
+      data-right={showRight && beside ? "" : undefined}
     >
-      <div className="hidden w-[var(--sidebar-w)] shrink-0 border-r border-line/70 bg-surface-1/50 transition-[width] duration-300 ease-[var(--ease-out-expo)] md:block">
+      <div className="hidden @container/side w-(--sidebar-w) shrink-0 border-r border-line/70 bg-surface-1/50 transition-[width] duration-300 ease-[var(--ease-out-expo)] md:block">
         <Sidebar />
       </div>
-      <main className="relative isolate min-w-0 flex-1 overflow-hidden">
+      <main className="@container/page relative isolate min-w-0 flex-1 overflow-hidden">
         {siteBg ? <SiteBackground /> : <Aurora />}
         <div className="absolute inset-x-0 top-0 z-20">
           <Suspense>
@@ -75,20 +71,27 @@ export function AppShell({ children }: { children: ReactNode }) {
         >
           <ScrollProvider box={scroll}>
             {/* Новий шлях — нова сторінка з'являється з легким підйомом. */}
-            <div key={pathname} className="page-enter min-h-full pt-16 pb-40 md:pb-32">
+            <div key={pathname} className="page-enter min-h-full pt-topbar pb-dock">
               {children}
             </div>
           </ScrollProvider>
         </div>
       </main>
-      <div
-        className={cn(
-          "hidden shrink-0 border-l border-line/70 bg-surface-1/50 xl:block",
-          showRight ? "w-[var(--right-w)]" : "w-0 border-l-0",
-        )}
-      >
-        {showRight ? <RightPanel panel={rightPanel} /> : null}
-      </div>
+      {/* Поруч зі сторінкою, а на планшеті чи у вузькому вікні, де місця немає, — поверх неї. */}
+      {showRight ? (
+        <div
+          className={
+            beside
+              ? "w-(--right-w) shrink-0 border-l border-line/70 bg-surface-1/50"
+              : "fixed top-[var(--desktop-titlebar,0px)] right-0 bottom-0 z-40 w-[min(360px,100vw)] animate-drawer border-l border-line bg-elevated pt-[env(safe-area-inset-top)] shadow-2xl shadow-black/60"
+          }
+        >
+          <RightPanel
+            panel={panel}
+            {...(beside ? {} : { onClose: () => useUi.getState().setDrawer(null) })}
+          />
+        </div>
+      ) : null}
 
       <div className="hidden md:block">
         <PlayerDock />

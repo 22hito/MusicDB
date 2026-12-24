@@ -215,7 +215,7 @@ export function WeeklyBand() {
           {stageName(t, battle.stage)}, <StageEnds battle={battle} />
         </p>
       </div>
-      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] items-center gap-4 lg:grid-cols-[minmax(0,620px)_1fr] lg:gap-8">
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] items-center gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(240px,1fr)] lg:gap-8 xl:grid-cols-[minmax(0,620px)_minmax(0,1fr)] wide:grid-cols-[minmax(0,760px)_minmax(0,1fr)]">
         <WeeklyDuel
           key={current}
           match={current}

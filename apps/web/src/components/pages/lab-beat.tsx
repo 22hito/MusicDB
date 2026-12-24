@@ -145,7 +145,7 @@ export function LabBeatView({ initial, sound }: { initial: Groove | null; sound:
               {t(playing ? "lab.stop" : "lab.play")}
             </Button>
             <label className="order-first flex min-w-0 basis-full items-center gap-2.5 text-sm text-muted sm:order-none sm:basis-auto">
-              <span className="hidden 2xl:inline">{t("lab.preset")}</span>
+              <span className="hidden xxl:inline">{t("lab.preset")}</span>
               <select
                 value={base}
                 onChange={(e) => load(e.target.value as GenreId)}

@@ -191,7 +191,7 @@ export function NewReleasesView() {
       />
       {list.isLoading ? <CardGridSkeleton /> : null}
       {!list.isLoading && items.length === 0 ? <Empty text={t("releases.emptyNew")} /> : null}
-      <div className="-mx-2.5 grid grid-cols-2 gap-y-3 px-4 sm:-mx-3 sm:grid-cols-3 sm:px-6 lg:grid-cols-5 2xl:grid-cols-7">
+      <div className="grid grid-cols-2 gap-y-3 px-1.5 sm:grid-cols-3 sm:px-3 lg:grid-cols-5 xxl:grid-cols-7 wide:grid-cols-8 ultra:grid-cols-10">
         {items.map((r, i) => (
           <Fragment key={r.id}>
             {r.releaseDate && r.releaseDate !== items[i - 1]?.releaseDate ? (
@@ -316,13 +316,13 @@ export function UpcomingView() {
       <div className="space-y-10 px-2 pt-4 sm:px-4">
         {months.map(([month, anns]) => (
           <section key={month}>
-            <header className="sticky top-14 z-10 flex items-baseline gap-3 bg-bg/90 px-2 py-2 backdrop-blur sm:px-4">
+            <header className="sticky top-[calc(var(--topbar)-8px)] z-10 flex items-baseline gap-3 bg-bg/90 px-2 py-2 backdrop-blur sm:px-4">
               <h2 className="serif-title text-[24px] capitalize sm:text-[28px]">
                 {new Intl.DateTimeFormat(locale, { month: "long" }).format(localDate(`${month}-01`))}
               </h2>
               <span className="serif-title text-[24px] text-subtle sm:text-[28px]">{month.slice(0, 4)}</span>
             </header>
-            <div>
+            <div className="grid-cols-2 gap-x-8 wide:grid">
               {anns.map((a, i) => (
                 <DateRow key={a.id} a={a} index={i} />
               ))}
@@ -430,7 +430,7 @@ export function CalendarView() {
           ) : null}
         </section>
 
-        <aside className="min-w-0 xl:sticky xl:top-20 xl:self-start">
+        <aside className="min-w-0 xl:sticky xl:top-[calc(var(--topbar)+16px)] xl:self-start">
           {selected ? (
             <>
               <div className="flex items-baseline gap-3 pb-2">
@@ -672,7 +672,7 @@ export function AnnouncementView({ id }: { id: string }) {
       {a.moreUpcoming.length ? (
         <section className="px-4 pt-10 sm:px-6">
           <h2 className="serif-title mb-3 text-[24px]">{t("releases.moreFromArtist")}</h2>
-          <div className="-mx-2.5 grid grid-cols-2 sm:-mx-3 sm:grid-cols-3 lg:grid-cols-5">
+          <div className="-mx-2.5 grid grid-cols-2 sm:-mx-3 sm:grid-cols-3 lg:grid-cols-5 wide:grid-cols-7 ultra:grid-cols-9">
             {a.moreUpcoming.map((m) => (
               <AnnouncementCard key={m.id} a={m} />
             ))}

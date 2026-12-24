@@ -26,7 +26,7 @@ export function FamilyCard({ family, wide }: { family: Family; wide?: boolean })
     >
       <div
         className={cn(
-          "atlas-grain relative overflow-hidden rounded-[22px] bg-surface-2",
+          "atlas-grain @container relative overflow-hidden rounded-[22px] bg-surface-2",
           wide ? "aspect-[16/10] sm:aspect-auto sm:h-full" : "aspect-[3/4] sm:aspect-auto sm:h-full",
         )}
       >
@@ -46,8 +46,8 @@ export function FamilyCard({ family, wide }: { family: Family; wide?: boolean })
           <ViewTransition name={`atlas-title-${family.slug}`} share="atlas-text" default="none">
             <h3
               className={cn(
-                "serif-title leading-[1.05] text-balance text-white sm:text-[34px]",
-                wide ? "text-[28px]" : "text-[21px]",
+                "serif-title leading-[1.05] text-balance text-white sm:text-[min(34px,11.5cqw)]",
+                wide ? "text-[28px]" : "text-[min(21px,12.5cqw)]",
               )}
             >
               {family.name}
@@ -87,7 +87,7 @@ export function FamilyCard({ family, wide }: { family: Family; wide?: boolean })
 export function FamilyGrid() {
   const { families } = useAtlas();
   return (
-    <div className="grid grid-cols-2 gap-2.5 sm:gap-4 sm:auto-rows-[400px] sm:grid-cols-2 lg:auto-rows-[440px] lg:grid-cols-3">
+    <div className="grid grid-cols-2 gap-2.5 sm:gap-4 sm:auto-rows-[400px] sm:grid-cols-2 lg:auto-rows-[440px] lg:grid-cols-3 ultra:grid-cols-5">
       {families.map((f, i) => (
         <FamilyCard key={f.slug} family={f} wide={i % 5 === 0 || i === families.length - 1} />
       ))}

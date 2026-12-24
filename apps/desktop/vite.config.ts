@@ -7,6 +7,7 @@ import { dirname, resolve } from "node:path";
 import tailwind from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import pxToRem from "../web/postcss-rem.mjs";
 
 const here = import.meta.dirname;
 const web = resolve(here, "../web");
@@ -19,6 +20,8 @@ export default defineConfig({
   base: "./",
   publicDir: resolve(web, "public"),
   plugins: [react(), tailwind()],
+  // Як на сайті: пікселі → rem, щоб на великому моніторі інтерфейс ріс.
+  css: { postcss: { plugins: [pxToRem()] } },
   resolve: {
     alias: [
       { find: /^@\/lib\/auth-client$/, replacement: resolve(here, "src/renderer/shims/auth-client.ts") },

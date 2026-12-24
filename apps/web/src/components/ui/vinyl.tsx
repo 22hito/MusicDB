@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
+import { rem } from "@/lib/rem";
 import { Cover } from "./cover";
 
 /**
@@ -40,7 +41,7 @@ export function Vinyl({
       ref={ref}
       className={cn("vinyl relative block shrink-0 rounded-full", className)}
       data-playing={playing}
-      style={size ? { width: size, height: size } : undefined}
+      style={size ? { width: rem(size), height: rem(size) } : undefined}
       aria-hidden
     >
       <span className="absolute inset-[22%] overflow-hidden rounded-full ring-1 ring-black/40">

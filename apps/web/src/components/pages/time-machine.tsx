@@ -21,6 +21,7 @@ import { cn } from "@/lib/cn";
 import { GenreName } from "@/lib/genre-name";
 import { useI18n, useT } from "@/lib/i18n";
 import { sized } from "@/lib/image";
+import { rem } from "@/lib/rem";
 import { playerStore, usePlayer } from "@/player/store";
 
 export function TimeMachineView() {
@@ -184,7 +185,7 @@ function TimeMachine() {
         <p className="px-6 py-14 text-center text-muted">{t("timeMachine.empty")}</p>
       ) : null}
 
-      <div className="grid gap-x-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:px-0">
+      <div className="grid gap-x-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:px-0 wide:gap-x-16 wide:grid-cols-[minmax(0,1500px)_minmax(320px,440px)]">
         {info?.tracks.length ? (
           <section className="mt-8 min-w-0 px-2 sm:px-4">
             <h2 className="serif-title mb-2 flex flex-wrap items-baseline gap-x-3 px-2 text-[24px]">
@@ -212,7 +213,7 @@ function TimeMachine() {
                     <span
                       className="serif-title min-w-0 truncate leading-tight group-hover:text-accent"
                       style={{
-                        fontSize: 15 + Math.sqrt(g.tracks / Math.max(1, info.genres[0]!.tracks)) * 17,
+                        fontSize: rem(15 + Math.sqrt(g.tracks / Math.max(1, info.genres[0]!.tracks)) * 17),
                       }}
                     >
                       <GenreName name={g.name} />
@@ -232,7 +233,7 @@ function TimeMachine() {
       {info?.releases.length ? (
         <section className="mt-10">
           <h2 className="serif-title mb-1 px-4 text-[24px] sm:px-6">{t("timeMachine.albums")}</h2>
-          <div className="grid grid-cols-2 px-2.5 sm:grid-cols-3 sm:px-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+          <div className="grid grid-cols-2 px-2.5 sm:grid-cols-3 sm:px-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 wide:grid-cols-8 ultra:grid-cols-10">
             {info.releases.map((r) => (
               <ReleaseCard key={r.id} release={r} />
             ))}
@@ -243,7 +244,7 @@ function TimeMachine() {
       {info?.artists.length ? (
         <section className="mt-8">
           <h2 className="serif-title mb-1 px-4 text-[24px] sm:px-6">{t("timeMachine.artists")}</h2>
-          <div className="grid grid-cols-2 px-2.5 sm:grid-cols-3 sm:px-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+          <div className="grid grid-cols-2 px-2.5 sm:grid-cols-3 sm:px-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 wide:grid-cols-8 ultra:grid-cols-10">
             {info.artists.slice(0, 6).map((a) => (
               <ArtistCard key={a.id} artist={a} />
             ))}

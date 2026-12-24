@@ -55,11 +55,11 @@ function Hero() {
       </div>
       <div className="pointer-events-none absolute -top-40 -left-40 -z-10 size-[520px] rounded-full bg-accent/15 blur-3xl" />
 
-      <div className="grid items-center gap-8 md:grid-cols-[1.25fr_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-8 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <div className="sd-fade-out">
           <KineticTitle
             text={t("atlas.title")}
-            className="serif-title text-[46px] leading-[0.98] text-balance sm:text-[72px] lg:text-[88px]"
+            className="serif-title text-[46px] leading-[0.98] text-balance sm:text-[72px] lg:text-[88px] low:text-[52px]"
           />
           <p className="mt-5 max-w-xl text-[16px] text-muted sm:text-lg">
             {t("atlas.intro", {
@@ -81,8 +81,12 @@ function Hero() {
         <div className="relative mx-auto w-full max-w-md">
           {/* Сова сидить на краю «пульта», а репліка — як чат-бульбашка */}
           <div className="relative z-10 flex items-end justify-center gap-3">
-            <Owl level={level} size={190} className="-mb-6 drop-shadow-[0_24px_34px_rgba(0,0,0,0.5)]" />
-            <div className="mb-14 max-w-[13rem] rounded-2xl rounded-bl-sm bg-accent px-3.5 py-2.5 text-[13px] leading-snug font-semibold text-on-accent shadow-lg">
+            <Owl
+              level={level}
+              size={190}
+              className="-mb-6 min-w-0 shrink drop-shadow-[0_24px_34px_rgba(0,0,0,0.5)]"
+            />
+            <div className="mb-14 max-w-[13rem] min-w-[7.5rem] rounded-2xl rounded-bl-sm bg-accent px-3.5 py-2.5 text-[13px] leading-snug font-semibold text-on-accent shadow-lg">
               {levelInfo[level].who}
               <div className="mt-1 text-[11px] font-bold opacity-75">— {levelInfo[level].owl}</div>
             </div>

@@ -160,7 +160,7 @@ export function LikeButton({
       aria-label={liked ? t("track.unlike") : t("track.like")}
       aria-pressed={liked}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-full transition-[color,scale] duration-150 active:scale-[0.8]",
+        "tap inline-flex shrink-0 items-center justify-center rounded-full transition-[color,scale] duration-150 active:scale-[0.8]",
         liked ? "text-accent" : "text-muted hover:text-fg",
         size === "sm" ? "size-7" : "size-8",
         className,

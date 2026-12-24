@@ -32,7 +32,6 @@ export function Sidebar() {
   const t = useT();
   const me = useMe().data;
   const library = useLibrary().data;
-  const collapsed = useUi((s) => s.sidebarCollapsed);
   const toggle = useUi((s) => s.toggleSidebar);
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
@@ -99,33 +98,33 @@ export function Sidebar() {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    // Згорнутий вигляд — класами `rail:`: панель вузька або з волі людини, або тому, що вузький екран.
+    // На невисокому екрані (`short`) розділи й бібліотека гортаються разом, інакше бібліотеці лишалась би щілина.
+    <div className="scroll-area flex h-full min-h-0 flex-col short:overflow-y-auto short:[scrollbar-gutter:auto]">
       {/* Логотип і згортання панелі */}
-      <div className={cn("flex h-16 shrink-0 items-center gap-2 px-5", collapsed && "justify-center px-0")}>
+      <div className="flex h-topbar shrink-0 items-center gap-2 px-5 pt-[env(safe-area-inset-top)] rail:justify-center rail:px-0">
         <Link href="/" aria-label="N'Owl" className="min-w-0">
-          <Logo className="h-8" withText={!collapsed} />
+          <Logo className="h-8 rail:hidden" />
+          <Logo className="hidden h-8 rail:block" withText={false} />
         </Link>
-        {!collapsed ? (
-          <IconButton
-            label={t("nav.collapse")}
-            size="sm"
-            onClick={toggle}
-            className="ml-auto text-subtle hover:text-fg"
-          >
-            <PanelLeftClose className="size-[18px]" />
-          </IconButton>
-        ) : null}
-      </div>
-      {collapsed ? (
         <IconButton
-          label={t("nav.expand")}
+          label={t("nav.collapse")}
           size="sm"
           onClick={toggle}
-          className="mx-auto mb-2 text-subtle hover:text-fg"
+          className="ml-auto text-subtle hover:text-fg rail:hidden"
         >
-          <PanelLeftOpen className="size-[18px]" />
+          <PanelLeftClose className="size-[18px]" />
         </IconButton>
-      ) : null}
+      </div>
+      {/* На вузькому екрані розгорнути нікуди. */}
+      <IconButton
+        label={t("nav.expand")}
+        size="sm"
+        onClick={toggle}
+        className="mx-auto mb-2 hidden text-subtle hover:text-fg min-[1100px]:rail:flex"
+      >
+        <PanelLeftOpen className="size-[18px]" />
+      </IconButton>
 
       <nav className="shrink-0 px-3" aria-label="N'Owl">
         <ul className="space-y-0.5">
@@ -135,11 +134,11 @@ export function Sidebar() {
               <li key={item.href}>
                 <Link
                   href={item.href}
-                  title={collapsed ? item.label : undefined}
+                  aria-label={item.label}
+                  title={item.label}
                   className={cn(
-                    "relative flex h-10 items-center gap-3.5 rounded-lg px-3 text-[14.5px] font-medium transition-colors",
+                    "relative flex h-10 items-center gap-3.5 rounded-lg px-3 text-[14.5px] font-medium transition-colors rail:justify-center rail:px-0",
                     active ? "bg-accent-soft text-fg" : "text-muted hover:bg-surface-2/70 hover:text-fg",
-                    collapsed && "justify-center px-0",
                   )}
                 >
                   {active ? (
@@ -152,7 +151,7 @@ export function Sidebar() {
                     className={cn("size-[19px] shrink-0 transition-colors", active && "text-accent")}
                     strokeWidth={active ? 2.3 : 1.9}
                   />
-                  {!collapsed ? <span className="truncate">{item.label}</span> : null}
+                  <span className="truncate rail:hidden">{item.label}</span>
                 </Link>
               </li>
             );
@@ -161,23 +160,21 @@ export function Sidebar() {
       </nav>
 
       <aside
-        className="mt-4 flex min-h-0 flex-1 flex-col border-t border-line/70 pt-3"
+        className="mt-4 flex min-h-0 flex-1 flex-col border-t border-line/70 pt-3 short:flex-none"
         aria-label={t("library.title")}
       >
-        <div className={cn("flex items-center gap-2 px-5 pb-1", collapsed && "justify-center px-0")}>
-          {!collapsed ? (
-            <span className="flex-1 text-[13px] font-semibold text-subtle">{t("library.title")}</span>
-          ) : null}
-          {collapsed ? null : (
-            <IconButton
-              label={t("importer.title")}
-              onClick={() => router.push("/import")}
-              size="sm"
-              className="text-muted hover:text-accent"
-            >
-              <Import className="size-[17px]" />
-            </IconButton>
-          )}
+        <div className="flex items-center gap-2 px-5 pb-1 rail:justify-center rail:px-0">
+          <span className="flex-1 text-[13px] font-semibold text-subtle rail:hidden">
+            {t("library.title")}
+          </span>
+          <IconButton
+            label={t("importer.title")}
+            onClick={() => router.push("/import")}
+            size="sm"
+            className="text-muted hover:text-accent rail:hidden"
+          >
+            <Import className="size-[17px]" />
+          </IconButton>
           <IconButton
             label={t("nav.createPlaylist")}
             onClick={createPlaylist}
@@ -188,8 +185,8 @@ export function Sidebar() {
           </IconButton>
         </div>
 
-        {!collapsed && me ? (
-          <div className="flex gap-3 px-5 pb-1.5 text-[12.5px]" role="tablist">
+        {me ? (
+          <div className="flex gap-3 px-5 pb-1.5 text-[12.5px] rail:hidden" role="tablist">
             {(["all", "playlists", "artists", "albums"] as const).map((f) => (
               <button
                 key={f}
@@ -214,44 +211,39 @@ export function Sidebar() {
           </div>
         ) : null}
 
-        <div className="scroll-area min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+        <div className="scroll-area min-h-0 flex-1 overflow-y-auto px-2 pb-2 short:overflow-visible">
           {!me ? (
-            collapsed ? null : (
-              <div className="m-2 rounded-lg bg-surface-2 p-5">
-                <p className="font-bold">{t("library.emptyTitle")}</p>
-                <p className="mt-1 mb-5 text-sm text-muted">{t("library.emptyText")}</p>
-                <Button size="sm" onClick={() => router.push("/login")}>
-                  {t("common.signIn")}
-                </Button>
-              </div>
-            )
+            <div className="m-2 rounded-lg bg-surface-2 p-5 rail:hidden">
+              <p className="font-bold">{t("library.emptyTitle")}</p>
+              <p className="mt-1 mb-5 text-sm text-muted">{t("library.emptyText")}</p>
+              <Button size="sm" onClick={() => router.push("/login")}>
+                {t("common.signIn")}
+              </Button>
+            </div>
           ) : (
             <>
-              {!collapsed ? (
-                <div className="flex items-center justify-between px-2 py-1">
-                  {searching ? (
-                    <input
-                      ref={(el) => el?.focus()}
-                      value={query}
-                      onChange={(e) => setQuery(e.target.value)}
-                      onBlur={() => !query && setSearching(false)}
-                      placeholder={t("library.filter")}
-                      className="h-8 w-full rounded-sm bg-surface-3 px-3 text-[13px] outline-none"
-                    />
-                  ) : (
-                    <IconButton label={t("library.filter")} size="sm" onClick={() => setSearching(true)}>
-                      <Search className="size-4" />
-                    </IconButton>
-                  )}
-                </div>
-              ) : null}
+              <div className="flex items-center justify-between px-2 py-1 rail:hidden">
+                {searching ? (
+                  <input
+                    ref={(el) => el?.focus()}
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    onBlur={() => !query && setSearching(false)}
+                    placeholder={t("library.filter")}
+                    className="h-8 w-full rounded-sm bg-surface-3 px-3 text-[13px] outline-none"
+                  />
+                ) : (
+                  <IconButton label={t("library.filter")} size="sm" onClick={() => setSearching(true)}>
+                    <Search className="size-4" />
+                  </IconButton>
+                )}
+              </div>
               <ul className="space-y-0.5">
                 {(filter === "all" || filter === "playlists") && !query ? (
                   <li>
                     <SidebarRow
                       href="/collection/tracks"
                       active={pathname === "/collection/tracks"}
-                      collapsed={collapsed}
                       title={t("nav.likedSongs")}
                       subtitle={
                         <>
@@ -273,7 +265,6 @@ export function Sidebar() {
                     <SidebarRow
                       href={e.href}
                       active={pathname === e.href}
-                      collapsed={collapsed}
                       title={e.title}
                       subtitle={e.subtitle}
                       playing={playing?.type === e.context.type && playing?.id === e.context.id}
@@ -306,7 +297,6 @@ function SidebarRow({
   subtitle,
   cover,
   active,
-  collapsed,
   playing,
 }: {
   href: string;
@@ -314,27 +304,23 @@ function SidebarRow({
   subtitle: React.ReactNode;
   cover: React.ReactNode;
   active: boolean;
-  collapsed: boolean;
   playing: boolean;
 }) {
   return (
     <Link
       href={href}
-      title={collapsed ? title : undefined}
+      title={title}
       className={cn(
-        "group flex items-center gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-surface-2/70",
+        "group flex items-center gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-surface-2/70 rail:justify-center",
         active && "bg-surface-2 hover:bg-surface-3",
-        collapsed && "justify-center",
       )}
     >
       <div className="w-10 shrink-0">{cover}</div>
-      {!collapsed ? (
-        <div className="min-w-0 flex-1">
-          <div className={cn("truncate text-[14px] font-medium", playing && "text-accent")}>{title}</div>
-          <div className="truncate text-[12.5px] text-muted">{subtitle}</div>
-        </div>
-      ) : null}
-      {!collapsed && playing ? <Volume2 className="size-4 shrink-0 text-accent" /> : null}
+      <div className="min-w-0 flex-1 rail:hidden">
+        <div className={cn("truncate text-[14px] font-medium", playing && "text-accent")}>{title}</div>
+        <div className="truncate text-[12.5px] text-muted">{subtitle}</div>
+      </div>
+      {playing ? <Volume2 className="size-4 shrink-0 text-accent rail:hidden" /> : null}
     </Link>
   );
 }

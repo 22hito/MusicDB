@@ -85,7 +85,7 @@ export function SearchView() {
         />
       ) : null}
       {data && filter !== "all" && filter !== "track" ? (
-        <div className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
+        <div className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6 wide:grid-cols-8 ultra:grid-cols-10">
           {filter === "artist" && data.artists.map((a) => <ArtistCard key={a.id} artist={a} />)}
           {filter === "release" && data.releases.map((r) => <ReleaseCard key={r.id} release={r} />)}
           {filter === "playlist" && data.playlists.map((p) => <PlaylistCard key={p.id} playlist={p} />)}
@@ -283,7 +283,7 @@ function BrowseAll() {
   return (
     <div className="px-4 pt-4 sm:px-6">
       <h1 className="serif-title mb-5 text-[32px] leading-tight sm:text-[40px]">{t("search.browseAll")}</h1>
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-5 wide:grid-cols-7">
         {families.map((f, i) => (
           <FamilyTile key={f.slug} family={f} href={`/atlas/${f.slug}`} priority={i < 6} />
         ))}
@@ -301,7 +301,7 @@ function BrowseAll() {
           />
         </label>
       </div>
-      <ul className="mt-4 grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <ul className="mt-4 grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 wide:grid-cols-5 ultra:grid-cols-6">
         {shown.map((g) => (
           <li key={g.id} className="border-b border-line/50">
             <Link

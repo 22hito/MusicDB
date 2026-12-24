@@ -71,7 +71,7 @@ export function Record({
   }, [clip.playing, clip.at]);
 
   return (
-    <div className="relative mt-5 aspect-square w-[min(78vw,340px)]">
+    <div className="relative mt-5 aspect-square w-[min(78vw,clamp(220px,38dvh,440px))]">
       <svg viewBox="0 0 320 320" className="absolute inset-0 -rotate-90" aria-hidden>
         {SEGMENTS.map((s, i) => (
           <g key={s.t1} fill="none" strokeWidth={9} strokeLinecap="round">
