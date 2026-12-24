@@ -3,6 +3,7 @@ import {
   artistFollows,
   artists,
   assets,
+  type DbOrTx,
   genres,
   plays,
   releaseArtists,
@@ -199,6 +200,80 @@ const columnExpr = {
   added: sql`${tracks.createdAt}`,
 } as const;
 
+/** Чи звужено таблицю чимось, крім жанру й джерела: тоді рядків мало й звичайне сортування швидке. */
+const narrowed = (q: { q?: string; decade?: number; ids?: string[]; playable?: string }) =>
+  !!q.q || q.decade !== undefined || !!q.ids?.length || q.playable === "audio";
+
+/** Порядок «випадково», однаковий для того самого зерна: сторінки списку не перетинаються. */
+const shuffleKey = (id: AnyPgColumn, seed: string) => sql`md5(${id} || ${seed})`;
+
+const ofGenres = (wanted: string[]) => or(inArray(genres.slug, wanted), inArray(genres.id, wanted));
+
+async function genreSize(db: DbOrTx, wanted: string[]) {
+  const [row] = await db
+    .select({ n: sql<number>`coalesce(sum(${genres.trackCount}), 0)::int` })
+    .from(genres)
+    .where(ofGenres(wanted));
+  return row?.n ?? 0;
+}
+
+/**
+ * Перемішані пісні жанру. У «хіп-хопі» їх сто тисяч: тасуємо лише id з таблиці жанрів, а самі пісні читаємо
+ * тільки для потрібної сторінки. null — якщо забагато прихованих пісень і треба рахувати звичайним запитом.
+ */
+async function shuffledGenre(db: DbOrTx, wanted: string[], seed: string, offset: number, limit: number) {
+  const need = offset + limit + 1;
+  const take = need + 60;
+  const key = shuffleKey(trackGenres.trackId, seed);
+  const pool = await db
+    .select({ id: trackGenres.trackId })
+    .from(trackGenres)
+    .where(inArray(trackGenres.genreId, db.select({ id: genres.id }).from(genres).where(ofGenres(wanted))))
+    // Пісня з двома з обраних жанрів має бути в списку один раз.
+    .groupBy(trackGenres.trackId)
+    .orderBy(key)
+    .limit(take);
+  const ids = pool.map((r) => r.id);
+  if (!ids.length) return [];
+  const shown = new Set(
+    (
+      await db
+        .select({ id: tracks.id })
+        .from(tracks)
+        .where(and(inArray(tracks.id, ids), publishedTracks))
+    ).map((r) => r.id),
+  );
+  const list = ids.filter((id) => shown.has(id));
+  if (list.length < need && ids.length === take) return null;
+  return list.slice(offset, need);
+}
+
+/**
+ * «Популярне» для всього каталогу чи великого жанру. Слухали кількасот пісень із пів мільйона, решта має нуль
+ * прослуховувань, і сортувати їх усі задорого: спершу йдуть прослухані, далі — решта за id (індекс є).
+ */
+async function popularFirst(db: DbOrTx, where: SQL, offset: number, limit: number) {
+  const need = limit + 1;
+  const played = and(where, sql`${tracks.playCount} > 0`);
+  const rows = await selectTracks(db)
+    .where(played)
+    .orderBy(...sortOrder.popular)
+    .limit(need)
+    .offset(offset);
+  if (rows.length === need) return rows;
+  let before = rows.length + offset;
+  if (offset && !rows.length) {
+    const [row] = await db.select({ n: sql<number>`count(*)::int` }).from(tracks).where(played);
+    before = row?.n ?? 0;
+  }
+  const rest = await selectTracks(db)
+    .where(and(where, sql`${tracks.playCount} = 0`))
+    .orderBy(asc(tracks.id))
+    .limit(need - rows.length)
+    .offset(Math.max(0, offset - before));
+  return [...rows, ...rest];
+}
+
 /** Екранування % і _ для LIKE. */
 export const likePattern = (word: string) => `%${word.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
 
@@ -262,10 +337,31 @@ export const catalogRoutes = [
         nextCursor: page.nextCursor,
       };
     }
+    if (!query.column && query.genre && query.sort === "random" && !query.source && !narrowed(query)) {
+      const items = await shuffledGenre(
+        deps.db,
+        query.genre.split(","),
+        query.seed ?? "0",
+        offset,
+        query.limit,
+      );
+      if (items) {
+        const page = offsetPage(items, offset, query.limit);
+        return { items: await loadTracks(deps.db, page.items), nextCursor: page.nextCursor };
+      }
+    }
+    if (!query.column && query.sort === "popular" && query.source !== "community" && !narrowed(query)) {
+      const wide = !query.genre || (await genreSize(deps.db, query.genre.split(","))) > 5000;
+      if (wide) {
+        const rows = await popularFirst(deps.db, and(...filters)!, offset, query.limit);
+        const page = offsetPage(rows, offset, query.limit);
+        return { items: await hydrateTracks(deps.db, page.items), nextCursor: page.nextCursor };
+      }
+    }
     const order = query.column
       ? [sql`${columnExpr[query.column]} ${sql.raw(query.dir)} nulls last`, asc(tracks.id)]
       : query.sort === "random"
-        ? [sql`md5(${tracks.id} || ${query.seed ?? "0"})`]
+        ? [shuffleKey(tracks.id, query.seed ?? "0")]
         : sortOrder[query.sort];
     const rows = await selectTracks(deps.db)
       .where(and(...filters))

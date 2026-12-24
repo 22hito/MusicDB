@@ -193,7 +193,7 @@ const tracks = {
     path: "/v1/tracks",
     summary: "Перегляд каталогу з фільтрами",
     tag: "catalog",
-    auth: "optional",
+    auth: "public",
     query: PageQuery.extend({
       source: TrackSource.optional(),
       /** Жанр (slug або id); кілька — через кому: пісні будь-якого з них. */
@@ -212,6 +212,7 @@ const tracks = {
       ids: csv.optional(),
     }),
     response: page(Track),
+    edgeSeconds: 120,
   }),
   get: endpoint({
     method: "GET",
@@ -266,6 +267,7 @@ const artists = {
       sort: z.enum(["popular", "tracks", "followers", "name", "name_desc", "newest"]).default("popular"),
     }),
     response: page(Artist),
+    edgeSeconds: 300,
   }),
   get: endpoint({
     method: "GET",
@@ -285,6 +287,7 @@ const artists = {
     params: IdParam,
     query: PageQuery.extend({ sort: TrackSort.default("popular") }),
     response: page(Track),
+    edgeSeconds: 300,
   }),
 };
 
@@ -390,6 +393,7 @@ const genres = {
     auth: "public",
     params: IdParam,
     response: Genre.extend({ topArtists: z.array(Artist), related: z.array(Genre) }),
+    edgeSeconds: 300,
   }),
 };
 
@@ -401,6 +405,7 @@ const discover = {
     tag: "discover",
     auth: "public",
     response: z.object({ items: z.array(Artist) }),
+    edgeSeconds: 3600,
   }),
   home: endpoint({
     method: "GET",
@@ -460,20 +465,21 @@ const discover = {
     auth: "public",
     query: z.object({ source: TrackSource.optional(), playable: z.enum(["any", "audio"]).default("any") }),
     response: CatalogStats,
-    cacheSeconds: 120,
+    cacheSeconds: 600,
   }),
   search: endpoint({
     method: "GET",
     path: "/v1/search",
     summary: "Пошук по всьому",
     tag: "discover",
-    auth: "optional",
+    auth: "public",
     query: z.object({
       q: z.string().trim().min(1).max(200),
       types: csv.pipe(z.array(SearchType)).optional(),
       limit: z.coerce.number().int().min(1).max(50).default(10),
     }),
     response: SearchResults,
+    edgeSeconds: 120,
   }),
   recommendations: endpoint({
     method: "GET",
