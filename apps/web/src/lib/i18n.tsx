@@ -20,7 +20,9 @@ export function I18nProvider({ initialLocale, children }: { initialLocale: Local
   const [extra, setExtra] = useState<Dictionaries>({});
   const stored = useSettings((s) => s.locale);
   // На сервері сховище налаштувань спільне для всіх і мови відвідувача не знає — її дає лише initialLocale.
-  const wanted = typeof window === "undefined" ? initialLocale : stored;
+  const asked = typeof window === "undefined" ? initialLocale : stored;
+  // Сторінка 404 всередині оболонки отримує порожню мову.
+  const wanted: Locale = asked === "en" ? "en" : "uk";
   const dicts = useMemo(() => ({ ...given, ...extra }), [given, extra]);
   // Мову щойно змінили в налаштуваннях: доки словник вантажиться, сайт лишається попередньою.
   const locale = dicts[wanted] ? wanted : ((Object.keys(given)[0] as Locale | undefined) ?? "uk");
@@ -28,7 +30,7 @@ export function I18nProvider({ initialLocale, children }: { initialLocale: Local
   useEffect(() => {
     if (!missing) return;
     let live = true;
-    void load[wanted === "en" ? "en" : "uk"]().then((dict) => live && setExtra({ [wanted]: dict }));
+    void load[wanted]().then((dict) => live && setExtra({ [wanted]: dict }));
     return () => {
       live = false;
     };

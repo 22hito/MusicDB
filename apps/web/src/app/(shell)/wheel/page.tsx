@@ -9,6 +9,6 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function Page() {
   // Жанри знадобляться одразу після запуску скриптів: браузер бере їх паралельно зі скриптами.
-  preload("/v1/genres", { as: "fetch", crossOrigin: "use-credentials" });
+  preload("/v1/genres", { as: "fetch", crossOrigin: "anonymous" });
   return <WheelView />;
 }
