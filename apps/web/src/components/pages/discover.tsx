@@ -10,6 +10,7 @@ import { TrackList } from "@/components/music/track-list";
 import { Button } from "@/components/ui/button";
 import { PageTitle } from "@/components/ui/heading";
 import Link from "@/components/ui/link";
+import { Near } from "@/components/ui/near";
 import { Picker } from "@/components/ui/picker";
 import { useI18n, useT } from "@/lib/i18n";
 
@@ -50,8 +51,10 @@ export function ArtistsView() {
         <p className="px-6 py-16 text-center text-muted">{t("artists.empty")}</p>
       ) : (
         <div className="grid grid-cols-2 px-2.5 sm:grid-cols-3 sm:px-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 xxl:grid-cols-7 wide:grid-cols-8 ultra:grid-cols-10">
-          {items.map((a) => (
-            <ArtistCard key={a.id} artist={a} />
+          {items.map((a, i) => (
+            <Near key={a.id} initially={i < 24}>
+              <ArtistCard artist={a} />
+            </Near>
           ))}
         </div>
       )}

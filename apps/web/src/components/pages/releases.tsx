@@ -30,9 +30,11 @@ import { Button, Spinner } from "@/components/ui/button";
 import { Cover } from "@/components/ui/cover";
 import { Segmented } from "@/components/ui/heading";
 import Link from "@/components/ui/link";
+import { Near } from "@/components/ui/near";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 import { sized } from "@/lib/image";
+import { useScrollElement } from "@/lib/scroll";
 import { useToday } from "@/lib/use-now";
 
 // ─── Шапка розділу з вкладками ─────────────────────────────────────────────
@@ -99,13 +101,17 @@ export function ReleasesHeader({
 
 function LoadMore({ onMore, loading }: { onMore: () => void; loading: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
+  const root = useScrollElement();
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const io = new IntersectionObserver((e) => e[0]?.isIntersecting && onMore(), { rootMargin: "600px" });
+    const io = new IntersectionObserver((e) => e[0]?.isIntersecting && onMore(), {
+      root,
+      rootMargin: "600px",
+    });
     io.observe(el);
     return () => io.disconnect();
-  }, [onMore]);
+  }, [onMore, root]);
   return (
     <div ref={ref} className="flex h-16 items-center justify-center">
       {loading ? <Spinner /> : null}
@@ -197,7 +203,9 @@ export function NewReleasesView() {
             {r.releaseDate && r.releaseDate !== items[i - 1]?.releaseDate ? (
               <DayLeaf iso={r.releaseDate} today={today} />
             ) : null}
-            <ReleaseCard release={r} dated={false} />
+            <Near initially={i < 20}>
+              <ReleaseCard release={r} dated={false} />
+            </Near>
           </Fragment>
         ))}
       </div>

@@ -14,19 +14,22 @@ import { Avatar } from "@/components/ui/cover";
 import Link from "@/components/ui/link";
 import { GenreName } from "@/lib/genre-name";
 import { useT } from "@/lib/i18n";
+import { useScrollElement } from "@/lib/scroll";
 import { playerStore } from "@/player/store";
 
 function InfiniteSentinel({ onVisible, enabled }: { onVisible: () => void; enabled: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
+  const root = useScrollElement();
   useEffect(() => {
     const el = ref.current;
     if (!el || !enabled) return;
     const io = new IntersectionObserver((entries) => entries[0]?.isIntersecting && onVisible(), {
+      root,
       rootMargin: "800px",
     });
     io.observe(el);
     return () => io.disconnect();
-  }, [onVisible, enabled]);
+  }, [onVisible, enabled, root]);
   return <div ref={ref} className="h-px" />;
 }
 

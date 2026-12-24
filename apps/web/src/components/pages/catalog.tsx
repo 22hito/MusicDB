@@ -41,6 +41,7 @@ import { IconButton } from "@/components/ui/button";
 import { Avatar, Cover } from "@/components/ui/cover";
 import Link from "@/components/ui/link";
 import { ContextMenu, DropdownMenu } from "@/components/ui/menu";
+import { Near } from "@/components/ui/near";
 import { Picker } from "@/components/ui/picker";
 import { Vinyl } from "@/components/ui/vinyl";
 import { api } from "@/lib/api";
@@ -62,6 +63,9 @@ const columns: Column[] = ["title", "artist", "release", "duration", "album", "p
 function filtersFor(source: Source) {
   return source === "background" ? ({ playable: "audio" } as const) : ({ source, playable: "any" } as const);
 }
+
+/** Скільки рядків таблиці з'являється й зникає разом. */
+const ROWS = 25;
 
 export function CatalogView() {
   const { t, locale } = useI18n();
@@ -432,19 +436,26 @@ export function CatalogView() {
                 <th className="w-[76px] px-1 sm:w-20 sm:px-2" />
               </tr>
             </thead>
+            {Array.from({ length: Math.ceil(tracks.length / ROWS) }, (_, part) => (
+              <Near key={part} as="tbody" initially={part === 0}>
+                {tracks.slice(part * ROWS, (part + 1) * ROWS).map((track, k) => {
+                  const i = part * ROWS + k;
+                  return (
+                    <CatalogRow
+                      key={track.id}
+                      track={track}
+                      index={i}
+                      context={context}
+                      showUploader={source === "community"}
+                      showBackground={touch}
+                      onGenre={setGenre}
+                      onPlay={() => playerStore.getState().playContext(tracks, i, context)}
+                    />
+                  );
+                })}
+              </Near>
+            ))}
             <tbody>
-              {tracks.map((track, i) => (
-                <CatalogRow
-                  key={track.id}
-                  track={track}
-                  index={i}
-                  context={context}
-                  showUploader={source === "community"}
-                  showBackground={touch}
-                  onGenre={setGenre}
-                  onPlay={() => playerStore.getState().playContext(tracks, i, context)}
-                />
-              ))}
               {list.isLoading
                 ? Array.from({ length: 8 }, (_, i) => (
                     <tr key={i}>
@@ -488,17 +499,19 @@ const Tiles = memo(function Tiles({
   onPlay: (i: number) => void;
 }) {
   return tracks.map((track, i) => (
-    // Кожна плитка оживає окремо, тож сторінка відгукується, не чекаючи всієї стіни.
-    <Suspense key={track.id}>
-      <TrackTile
-        track={track}
-        index={i}
-        big={i % 18 === 0 || i % 18 === 10}
-        contextId={contextId}
-        onHover={onHover}
-        onPlay={onPlay}
-      />
-    </Suspense>
+    <Near key={track.id} initially={i < 24}>
+      {/* Кожна плитка оживає окремо, тож сторінка відгукується, не чекаючи всієї стіни. */}
+      <Suspense>
+        <TrackTile
+          track={track}
+          index={i}
+          big={i % 18 === 0 || i % 18 === 10}
+          contextId={contextId}
+          onHover={onHover}
+          onPlay={onPlay}
+        />
+      </Suspense>
+    </Near>
   ));
 });
 
@@ -688,7 +701,7 @@ function CatalogRow({
   return (
     <ContextMenu items={menu}>
       <tr
-        className="group border-b border-line/60 transition-colors last:border-0 hover:bg-surface-2/70"
+        className="group border-b border-line/60 transition-colors hover:bg-surface-2/70"
         onDoubleClick={onPlay}
       >
         <td className="px-2 py-1.5 text-center text-muted tabular-nums sm:px-3">
