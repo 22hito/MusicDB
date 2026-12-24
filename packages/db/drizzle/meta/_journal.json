@@ -99,6 +99,13 @@
       "when": 1798154538907,
       "tag": "0013_search_words",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798154677257,
+      "tag": "0014_slim_search",
+      "breakpoints": true
     }
   ]
 }
