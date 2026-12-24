@@ -1,5 +1,5 @@
 /** Доби хронології: усе до 1900 року разом (там лише кілька стилів), далі по десятиліттях. */
-import type { Locale } from "@musicdb/i18n";
+import type { Locale } from "@musicdb/i18n/core";
 
 export const ERAS: { start: number; text: Record<Locale, string> }[] = [
   {

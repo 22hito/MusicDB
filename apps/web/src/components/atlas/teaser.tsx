@@ -1,8 +1,8 @@
 "use client";
 import { ArrowRight } from "lucide-react";
-import Link from "next/link";
 import { families } from "@/atlas/data";
 import { useLevel } from "@/atlas/hooks";
+import Link from "@/components/ui/link";
 import { useT } from "@/lib/i18n";
 import { Owl } from "./owl";
 import { Spectrum } from "./spectrum";

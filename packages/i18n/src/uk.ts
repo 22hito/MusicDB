@@ -883,6 +883,7 @@ export const uk = {
     history: "Що випадало",
     headingPre: "Колесо",
     headingAccent: "фортуни",
+    again: "Ще раз",
     spin: "Крутити",
     play: "Слухати",
     result: "Випав жанр:",

@@ -4,7 +4,7 @@
  */
 import { endpoints } from "@musicdb/contracts/client";
 import { decodeGroove, decodeQuiz, presetById } from "@musicdb/groove";
-import type { Locale } from "@musicdb/i18n";
+import { dictionaries, type Locale } from "@musicdb/i18n";
 import { useEndpoint } from "@musicdb/sdk/react";
 import type { ReactNode } from "react";
 import { StrictMode } from "react";
@@ -56,7 +56,7 @@ import { Providers } from "@/components/providers";
 import { AppShell } from "@/components/shell/app-shell";
 import { RightPanel } from "@/components/shell/right-panel";
 import { LabOnly } from "@/lab/access";
-import { useT } from "@/lib/i18n";
+import { MessagesContext, useT } from "@/lib/i18n";
 import { isQuiz } from "@/lib/quiz";
 import { DesktopBridge } from "./bridge";
 import { TitleBar } from "./title-bar";
@@ -133,123 +133,131 @@ function LabBeat() {
 
 function App({ locale }: { locale: Locale }) {
   return (
-    <Providers locale={locale}>
-      <TitleBar />
-      <DesktopBridge />
-      <Routes>
-        <Route path="/login" element={<AuthForm mode="login" />} />
-        <Route path="/signup" element={<AuthForm mode="signup" />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
-        <Route element={<Shell />}>
-          <Route index element={<HomeView />} />
-          <Route path="search" element={<SearchView />} />
-          <Route path="atlas" element={<AtlasView />} />
-          <Route path="atlas/credits" element={<AtlasCreditsPage />} />
-          <Route path="atlas/:id" element={<Id>{(id) => <AtlasFamilyView key={id} slug={id} />}</Id>} />
-          <Route path="lab" element={<Lab />} />
-          <Route path="lab/beat" element={<LabBeat />} />
-          <Route path="releases" element={<NewReleasesView />} />
-          <Route path="releases/upcoming" element={<UpcomingView />} />
-          <Route path="releases/upcoming/:id" element={<Id>{(id) => <AnnouncementView id={id} />}</Id>} />
-          <Route path="releases/calendar" element={<CalendarView />} />
-          <Route path="explore" element={<ExploreView />} />
-          <Route path="top" element={<TopView />} />
-          <Route path="artists" element={<ArtistsView />} />
-          <Route path="recommendations" element={<RecommendationsView />} />
-          <Route path="catalog" element={<CatalogView />} />
-          <Route path="library" element={<LibraryView />} />
-          <Route path="collection/tracks" element={<LikedSongsView />} />
-          <Route path="community" element={<CommunityView />} />
-          <Route path="community/:id" element={<Id>{(id) => <ThreadView id={id} />}</Id>} />
-          <Route path="messages" element={<MessagesView />} />
-          <Route path="messages/:id" element={<Id>{(id) => <MessagesView conversationId={id} />}</Id>} />
-          <Route path="notifications" element={<NotificationsView />} />
-          <Route path="settings" element={<SettingsView />} />
-          <Route path="stats" element={<StatsView />} />
-          <Route path="taste" element={<TasteView />} />
-          <Route path="time-machine" element={<TimeMachineView />} />
-          <Route path="upload" element={<UploadView />} />
-          <Route path="wheel" element={<WheelView />} />
-          <Route path="battle" element={<BattleView />} />
-          <Route path="battle/week" element={<WeeklyView />} />
-          <Route path="daily" element={<DailyView />} />
-          <Route path="daily/ua" element={<DailyView mode="ua" />} />
-          <Route path="quiz" element={<QuizHubView />} />
-          <Route
-            path="quiz/:id"
-            element={<Id>{(id) => (isQuiz(id) ? <QuizView id={id} /> : <QuizHubView />)}</Id>}
-          />
-          <Route path="import" element={<ImportView />} />
-          <Route path="about" element={<AboutView />} />
-          <Route path="welcome" element={<WelcomeView />} />
-          <Route path="battle/new" element={<BattleNewView />} />
-          <Route
-            path="battle/:id"
-            element={
-              <Detail
-                load={useBattle}
-                render={(id, d) => <BattleSharedView key={id} id={id} initial={d} />}
-              />
-            }
-          />
-          <Route path="admin" element={<AdminView />} />
-          <Route path="premium" element={<PremiumView />} />
-          <Route
-            path="queue"
-            element={
-              <div className="h-[calc(100dvh-200px)] px-2">
-                <RightPanel panel="queue" />
-              </div>
-            }
-          />
-          <Route
-            path="track/:id"
-            element={
-              <Detail load={useTrack} render={(id, d) => <TrackView key={id} id={id} initial={d} />} />
-            }
-          />
-          <Route
-            path="artist/:id"
-            element={
-              <Detail load={useArtist} render={(id, d) => <ArtistView key={id} id={id} initial={d} />} />
-            }
-          />
-          <Route
-            path="album/:id"
-            element={
-              <Detail load={useRelease} render={(id, d) => <AlbumView key={id} id={id} initial={d} />} />
-            }
-          />
-          <Route
-            path="playlist/:id"
-            element={
-              <Detail load={usePlaylist} render={(id, d) => <PlaylistView key={id} id={id} initial={d} />} />
-            }
-          />
-          <Route
-            path="genre/:id"
-            element={
-              <Detail load={useGenre} render={(id, d) => <GenreView key={id} slug={d.slug} initial={d} />} />
-            }
-          />
-          <Route
-            path="user/:id"
-            element={
-              <Detail load={useProfile} render={(id, d) => <ProfileView key={id} id={id} initial={d} />} />
-            }
-          />
-          <Route
-            path="user/:id/followers"
-            element={<Id>{(id) => <FollowList id={id} kind="followers" />}</Id>}
-          />
-          <Route
-            path="user/:id/following"
-            element={<Id>{(id) => <FollowList id={id} kind="following" />}</Id>}
-          />
-          <Route path="*" element={<Missing />} />
-        </Route>
-      </Routes>
-    </Providers>
+    <MessagesContext.Provider value={dictionaries}>
+      <Providers locale={locale}>
+        <TitleBar />
+        <DesktopBridge />
+        <Routes>
+          <Route path="/login" element={<AuthForm mode="login" />} />
+          <Route path="/signup" element={<AuthForm mode="signup" />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route element={<Shell />}>
+            <Route index element={<HomeView />} />
+            <Route path="search" element={<SearchView />} />
+            <Route path="atlas" element={<AtlasView />} />
+            <Route path="atlas/credits" element={<AtlasCreditsPage />} />
+            <Route path="atlas/:id" element={<Id>{(id) => <AtlasFamilyView key={id} slug={id} />}</Id>} />
+            <Route path="lab" element={<Lab />} />
+            <Route path="lab/beat" element={<LabBeat />} />
+            <Route path="releases" element={<NewReleasesView />} />
+            <Route path="releases/upcoming" element={<UpcomingView />} />
+            <Route path="releases/upcoming/:id" element={<Id>{(id) => <AnnouncementView id={id} />}</Id>} />
+            <Route path="releases/calendar" element={<CalendarView />} />
+            <Route path="explore" element={<ExploreView />} />
+            <Route path="top" element={<TopView />} />
+            <Route path="artists" element={<ArtistsView />} />
+            <Route path="recommendations" element={<RecommendationsView />} />
+            <Route path="catalog" element={<CatalogView />} />
+            <Route path="library" element={<LibraryView />} />
+            <Route path="collection/tracks" element={<LikedSongsView />} />
+            <Route path="community" element={<CommunityView />} />
+            <Route path="community/:id" element={<Id>{(id) => <ThreadView id={id} />}</Id>} />
+            <Route path="messages" element={<MessagesView />} />
+            <Route path="messages/:id" element={<Id>{(id) => <MessagesView conversationId={id} />}</Id>} />
+            <Route path="notifications" element={<NotificationsView />} />
+            <Route path="settings" element={<SettingsView />} />
+            <Route path="stats" element={<StatsView />} />
+            <Route path="taste" element={<TasteView />} />
+            <Route path="time-machine" element={<TimeMachineView />} />
+            <Route path="upload" element={<UploadView />} />
+            <Route path="wheel" element={<WheelView />} />
+            <Route path="battle" element={<BattleView />} />
+            <Route path="battle/week" element={<WeeklyView />} />
+            <Route path="daily" element={<DailyView />} />
+            <Route path="daily/ua" element={<DailyView mode="ua" />} />
+            <Route path="quiz" element={<QuizHubView />} />
+            <Route
+              path="quiz/:id"
+              element={<Id>{(id) => (isQuiz(id) ? <QuizView id={id} /> : <QuizHubView />)}</Id>}
+            />
+            <Route path="import" element={<ImportView />} />
+            <Route path="about" element={<AboutView />} />
+            <Route path="welcome" element={<WelcomeView />} />
+            <Route path="battle/new" element={<BattleNewView />} />
+            <Route
+              path="battle/:id"
+              element={
+                <Detail
+                  load={useBattle}
+                  render={(id, d) => <BattleSharedView key={id} id={id} initial={d} />}
+                />
+              }
+            />
+            <Route path="admin" element={<AdminView />} />
+            <Route path="premium" element={<PremiumView />} />
+            <Route
+              path="queue"
+              element={
+                <div className="h-[calc(100dvh-200px)] px-2">
+                  <RightPanel panel="queue" />
+                </div>
+              }
+            />
+            <Route
+              path="track/:id"
+              element={
+                <Detail load={useTrack} render={(id, d) => <TrackView key={id} id={id} initial={d} />} />
+              }
+            />
+            <Route
+              path="artist/:id"
+              element={
+                <Detail load={useArtist} render={(id, d) => <ArtistView key={id} id={id} initial={d} />} />
+              }
+            />
+            <Route
+              path="album/:id"
+              element={
+                <Detail load={useRelease} render={(id, d) => <AlbumView key={id} id={id} initial={d} />} />
+              }
+            />
+            <Route
+              path="playlist/:id"
+              element={
+                <Detail
+                  load={usePlaylist}
+                  render={(id, d) => <PlaylistView key={id} id={id} initial={d} />}
+                />
+              }
+            />
+            <Route
+              path="genre/:id"
+              element={
+                <Detail
+                  load={useGenre}
+                  render={(id, d) => <GenreView key={id} slug={d.slug} initial={d} />}
+                />
+              }
+            />
+            <Route
+              path="user/:id"
+              element={
+                <Detail load={useProfile} render={(id, d) => <ProfileView key={id} id={id} initial={d} />} />
+              }
+            />
+            <Route
+              path="user/:id/followers"
+              element={<Id>{(id) => <FollowList id={id} kind="followers" />}</Id>}
+            />
+            <Route
+              path="user/:id/following"
+              element={<Id>{(id) => <FollowList id={id} kind="following" />}</Id>}
+            />
+            <Route path="*" element={<Missing />} />
+          </Route>
+        </Routes>
+      </Providers>
+    </MessagesContext.Provider>
   );
 }
 

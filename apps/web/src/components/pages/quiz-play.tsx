@@ -1,12 +1,12 @@
 "use client";
 /** Гра на десять питань: звук, обкладинка або текст — і чотири варіанти. */
 import { ArrowRight, Pause, Play, X } from "lucide-react";
-import Link from "next/link";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAtlas } from "@/atlas/hooks";
 import { useClip } from "@/components/games/clip";
 import { useClips } from "@/components/games/use-clips";
 import { Button } from "@/components/ui/button";
+import Link from "@/components/ui/link";
 import { cn } from "@/lib/cn";
 import { focusOnMount } from "@/lib/focus";
 import { useT } from "@/lib/i18n";

@@ -1,0 +1,415 @@
+/* Колесо фортуни: півколо афіш на всю ширину, сова-вказівник згори, вісь-кнопка внизу. */
+@layer components {
+  .wheel-page:not([data-won]) {
+    /* Під колесом нічого немає: відступ сторінки під плеєр тут зайвий. */
+    margin-bottom: -10rem;
+  }
+  .wheel-stage {
+    position: relative;
+    isolation: isolate;
+    /* clip, а не hidden: сцену не можна прокрутити навіть фокусом на кнопці під краєм. */
+    overflow: clip;
+    height: calc(100dvh - 64px - var(--desktop-titlebar, 0px) - 66px - env(safe-area-inset-bottom));
+    min-height: 420px;
+    container-type: size;
+  }
+  .wheel-stage[data-dock] {
+    height: calc(100dvh - 64px - var(--desktop-titlebar, 0px) - 132px - env(safe-area-inset-bottom));
+  }
+  @media (min-width: 768px) {
+    .wheel-page:not([data-won]) {
+      margin-bottom: -8rem;
+    }
+    .wheel-stage {
+      height: calc(100dvh - 64px - var(--desktop-titlebar, 0px));
+    }
+    .wheel-stage[data-dock] {
+      height: calc(100dvh - 64px - var(--desktop-titlebar, 0px) - 100px);
+    }
+  }
+
+  .wheel-scene {
+    --hub: clamp(68px, 13cqh, 118px);
+    --bar: 64px;
+    --owl: clamp(66px, 11cqh, 104px);
+    /* Радіус: від осі до місця під совою; на вузькому екрані колесо може бути ширшим за нього. */
+    --R: min(calc(100cqh - var(--hub) - var(--bar) - var(--owl) * 0.86), 150cqw);
+    --tint: var(--n-accent);
+    position: absolute;
+    inset: 0;
+  }
+  @media (min-width: 768px) {
+    .wheel-scene {
+      --bar: 14px;
+    }
+  }
+  /* Світло за колесом — у фарбі афіші під дзьобом. */
+  .wheel-glow {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+      circle at 50% calc(100% - var(--hub)),
+      color-mix(in oklab, var(--tint) 46%, transparent),
+      transparent calc(var(--R) * 1.45)
+    );
+    opacity: 0.75;
+    transition: opacity 400ms ease;
+  }
+  .wheel-scene[data-state="spin"] .wheel-glow {
+    opacity: 0.35;
+  }
+  .wheel-disc,
+  .wheel-grab {
+    position: absolute;
+    top: calc(100% - var(--hub));
+    left: 50%;
+  }
+  .wheel-disc {
+    width: 0;
+    /* Висота нічого не малює: з неї скрипт читає радіус у пікселях. */
+    height: var(--R);
+    pointer-events: none;
+  }
+  .wheel-grab {
+    width: calc(var(--R) * 2);
+    height: calc(var(--R) * 2);
+    margin: calc(var(--R) * -1) 0 0 calc(var(--R) * -1);
+    border-radius: 50%;
+    touch-action: pan-y;
+  }
+  .wheel-sector {
+    position: absolute;
+    top: calc(var(--R) * -1);
+    left: calc(var(--R) * var(--sw) / -2);
+    width: calc(var(--R) * var(--sw));
+    height: calc(var(--R) * var(--sh));
+    transform-origin: 50% var(--R);
+    will-change: transform;
+  }
+  .wheel-sector[hidden] {
+    display: none;
+  }
+  .wheel-disc[data-gliding] .wheel-sector {
+    transition: transform 420ms cubic-bezier(0.3, 0, 0, 1);
+  }
+  .wheel-face {
+    position: absolute;
+    inset: 0;
+    isolation: isolate;
+    background-color: var(--n-surface-2);
+    clip-path: var(--sector);
+    transform-origin: 50% var(--R);
+    transition:
+      transform 180ms cubic-bezier(0.23, 1, 0.32, 1),
+      background-color 300ms ease;
+  }
+  /* Афіша під дзьобом трохи виступає з кола. */
+  .wheel-sector[data-on] .wheel-face {
+    transform: scale(1.035);
+  }
+  .wheel-sector[data-on] {
+    z-index: 1;
+  }
+  /* Друк однією чорною фарбою: темне на фото — фарба, світле — папір. */
+  .wheel-photo,
+  .wheel-poster-photo {
+    object-fit: cover;
+    filter: grayscale(1) contrast(1.25) brightness(1.35);
+    mix-blend-mode: multiply;
+  }
+  .wheel-photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    mask-image: linear-gradient(transparent 26%, #000 66%);
+  }
+  .wheel-photo[data-flip],
+  .wheel-poster-photo[data-flip] {
+    transform: scaleX(-1);
+  }
+  .wheel-name {
+    position: absolute;
+    top: calc(var(--R) * 0.062);
+    left: 6%;
+    right: 6%;
+    color: #0b0b10;
+    font-family: var(--font-cond);
+    font-size: calc(var(--R) * var(--fit));
+    font-weight: 700;
+    line-height: 1.06;
+    letter-spacing: -0.01em;
+    text-align: center;
+    text-transform: uppercase;
+  }
+  /* Вибув: афіша вицвітає й провалюється до осі. */
+  .wheel-sector[data-leaving] .wheel-face {
+    animation: wheel-out 900ms cubic-bezier(0.6, 0, 0.8, 0.2) both;
+  }
+  @keyframes wheel-out {
+    0% {
+      transform: scale(1.035);
+      filter: none;
+    }
+    45% {
+      transform: scale(1.035);
+      filter: grayscale(1) brightness(0.7);
+      opacity: 1;
+    }
+    100% {
+      transform: scale(0.2);
+      filter: grayscale(1) brightness(0.5);
+      opacity: 0;
+    }
+  }
+
+  .wheel-owl {
+    position: absolute;
+    top: calc(100% - var(--hub) - var(--R) - var(--owl) * 0.86);
+    left: 50%;
+    z-index: 2;
+    width: calc(var(--owl) * 0.9);
+    height: var(--owl);
+    margin-left: calc(var(--owl) * -0.45);
+    transform-origin: 50% 20%;
+    filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.35));
+    pointer-events: none;
+  }
+  .wheel-pupil {
+    transition: translate 260ms ease;
+  }
+  .wheel-scene[data-state="spin"] .wheel-pupil {
+    translate: 0 6px;
+  }
+  .wheel-lid {
+    transform: scaleY(0);
+    transform-box: fill-box;
+    transform-origin: top;
+    animation: wheel-blink 5.2s 1.4s infinite;
+  }
+  .wheel-scene[data-state="spin"] .wheel-lid {
+    animation: none;
+  }
+  @keyframes wheel-blink {
+    0%,
+    3.6%,
+    100% {
+      transform: scaleY(0);
+    }
+    1.8% {
+      transform: scaleY(1);
+    }
+  }
+
+  .wheel-hub {
+    --d: min(calc(var(--R) * 0.46), 210px);
+    position: absolute;
+    top: calc(100% - var(--hub) - var(--d) / 2);
+    left: calc(50% - var(--d) / 2);
+    z-index: 3;
+    width: var(--d);
+    height: var(--d);
+    border-radius: 50%;
+    outline-offset: 5px;
+    background: linear-gradient(160deg, #ffcf66, #f0a92c);
+    box-shadow:
+      0 0 0 calc(var(--R) * 0.022) var(--n-bg),
+      inset 0 2px 0 rgb(255 255 255 / 0.5);
+    color: #150d02;
+    font-size: calc(var(--d) * 0.185);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    transition:
+      scale 150ms ease-out,
+      filter 200ms ease;
+  }
+  .wheel-hub:focus-visible {
+    border-radius: 50%;
+  }
+  .wheel-hub:active {
+    scale: 0.95;
+  }
+  .wheel-hub:disabled {
+    filter: saturate(0.6) brightness(0.82);
+  }
+  @media (hover: hover) {
+    .wheel-hub:not(:disabled):hover {
+      scale: 1.04;
+    }
+  }
+
+  .wheel-bar {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    z-index: 6;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 16px;
+    pointer-events: none;
+  }
+  .wheel-bar h1 {
+    transition: opacity 200ms ease;
+  }
+  .wheel-bar button {
+    pointer-events: auto;
+  }
+  @media (min-width: 640px) {
+    .wheel-bar {
+      padding: 14px 24px;
+    }
+  }
+  .wheel-chip {
+    background: color-mix(in srgb, var(--n-surface-2) 88%, transparent);
+    color: var(--n-text);
+  }
+  .wheel-chip:hover {
+    background: var(--n-surface-3);
+  }
+  /* На афіші заголовок — назва жанру; ім'я сторінки лишається для читачів екрана. */
+  .wheel-page[data-won] .wheel-bar h1 {
+    opacity: 0;
+  }
+
+  /* ── Афіша, що випала ─────────────────────────────────────────────────── */
+  .wheel-poster {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    isolation: isolate;
+    overflow: hidden;
+    color: #0b0b10;
+  }
+  .wheel-poster-photo {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: -1;
+    width: 100%;
+    /* Під назвою, кнопками й обкладинками папір чистий. */
+    height: calc(100% - 330px);
+    mask-image: linear-gradient(#000 55%, transparent);
+  }
+  .wheel-poster-body {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    height: 100%;
+    padding: 72px 16px 18px;
+  }
+  .wheel-poster-body > * {
+    animation: wheel-up 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .wheel-poster-body > :nth-child(1) {
+    animation-delay: 280ms;
+  }
+  .wheel-poster-body > :nth-child(2) {
+    animation-delay: 340ms;
+  }
+  .wheel-poster-body > :nth-child(3) {
+    animation-delay: 390ms;
+  }
+  .wheel-poster-body > :nth-child(4) {
+    animation-delay: 450ms;
+  }
+  @keyframes wheel-up {
+    from {
+      opacity: 0;
+      transform: translateY(28px);
+    }
+  }
+  /* Кегль — за найдовшим рядком і за висотою, що лишилась. Обвідка кольору паперу «вирізає» назву з фото. */
+  .wheel-poster-name {
+    font-family: var(--font-cond);
+    font-size: min(
+      max(44px, calc((100cqh - 400px) / var(--lines))),
+      34cqw,
+      calc(90cqw / (var(--chars) * 0.56))
+    );
+    font-weight: 700;
+    line-height: 1.04;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+    -webkit-text-stroke: 0.11em var(--paper);
+    paint-order: stroke fill;
+  }
+  .wheel-covers {
+    display: grid;
+    grid-auto-columns: 124px;
+    grid-auto-flow: column;
+    gap: 12px;
+    margin: 22px -16px 0;
+    padding: 8px 16px 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  @media (min-width: 768px) {
+    .wheel-poster-photo {
+      width: 64%;
+      height: 100%;
+      /* Ліворуч і внизу папір чистий: там назва й підписи пісень. */
+      mask-image: linear-gradient(90deg, transparent, #000 55%), linear-gradient(#000 38%, transparent 74%);
+      mask-composite: intersect;
+    }
+    .wheel-poster-body {
+      padding: 84px 32px 32px;
+    }
+    .wheel-poster-name {
+      font-size: min(
+        max(48px, calc((100cqh - 500px) / var(--lines))),
+        25cqh,
+        calc(80cqw / (var(--chars) * 0.56))
+      );
+    }
+    .wheel-covers {
+      grid-template-columns: repeat(5, minmax(0, 172px));
+      grid-auto-flow: row;
+      gap: 18px;
+      margin: 30px 0 0;
+      padding: 8px 0 0;
+      overflow: visible;
+    }
+  }
+  .wheel-ink {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 48px;
+    padding: 0 18px;
+    border: 2px solid #0b0b10;
+    border-radius: 99px;
+    font-size: 16px;
+    font-weight: 700;
+    transition:
+      scale 150ms ease-out,
+      background-color 150ms ease;
+  }
+  @media (min-width: 640px) {
+    .wheel-ink {
+      height: 52px;
+      padding: 0 26px;
+      font-size: 17px;
+    }
+  }
+  .wheel-ink:hover {
+    background: rgb(11 11 16 / 0.1);
+  }
+  .wheel-ink:active {
+    scale: 0.97;
+  }
+  .wheel-ink-solid,
+  .wheel-ink-solid:hover {
+    background: #0b0b10;
+    color: var(--paper);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wheel-lid,
+  .wheel-poster-body > * {
+    animation: none;
+  }
+}

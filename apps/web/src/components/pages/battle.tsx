@@ -6,16 +6,15 @@
 import { type Battle, endpoints, type Playlist } from "@musicdb/contracts/client";
 import { useEndpoint, useInfiniteEndpoint, useLibrary, useMe } from "@musicdb/sdk/react";
 import { ChevronDown, Crown, Plus, Swords } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import type { Family } from "@/atlas/data";
-import { useAtlas } from "@/atlas/hooks";
+import { type FamilyLite, useFamilyList } from "@/atlas/family-list";
 import { familyGenres } from "@/atlas/play";
 import { FamilyTile } from "@/components/atlas/family-tile";
 import { Button } from "@/components/ui/button";
 import { confirm } from "@/components/ui/confirm";
 import { Avatar, Cover } from "@/components/ui/cover";
 import { Dialog } from "@/components/ui/dialog";
+import Link from "@/components/ui/link";
 import { Picker } from "@/components/ui/picker";
 import {
   type BattleWinner,
@@ -42,13 +41,13 @@ export function BattleView() {
         .sort((a, b) => b.trackCount - a.trackCount || a.name.localeCompare(b.name)),
     [genres.data],
   );
-  const { families } = useAtlas();
+  const families = useFamilyList();
   const genreLabel = useGenreName();
   const anywhere: Pool = useMemo(
     () => ({ key: "all", title: t("battle.anyGenre"), count: 1024, load: anyTracks }),
     [t],
   );
-  const arenas = useMemo<{ family: Family; pool: Pool }[]>(
+  const arenas = useMemo<{ family: FamilyLite; pool: Pool }[]>(
     () =>
       families
         .map((family) => {

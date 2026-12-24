@@ -1,4 +1,4 @@
-/* Сцени чотирьох вкладок: полиця «Топ 100», заголовок-речення каталогу, обід колеса й арена батлу. */
+/* Сцени трьох вкладок: полиця «Топ 100», заголовок-речення каталогу, арена батлу. */
 
 @property --cover {
   syntax: "<color>";
@@ -145,93 +145,6 @@
 }
 
 @layer components {
-  /* ── Колесо ───────────────────────────────────────────────────────────── */
-  /* Промені з-за колеса: у спокої ледь видні, під час гри обертаються. */
-  .wheel-rays {
-    position: absolute;
-    top: var(--y);
-    left: var(--x);
-    width: 2200px;
-    aspect-ratio: 1;
-    margin: -1100px 0 0 -1100px;
-    border-radius: 50%;
-    background: repeating-conic-gradient(var(--c) 0 7deg, transparent 7deg 20deg);
-    opacity: 0.09;
-    mask-image: radial-gradient(#000 12%, transparent 62%);
-    transition: opacity 500ms ease;
-    animation: wheel-rays 60s linear infinite;
-    animation-play-state: paused;
-    pointer-events: none;
-  }
-  /* Центр променів — центр колеса; до низу сцени вони згасають. */
-  .wheel-sky {
-    --x: 50%;
-    --y: 62%;
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    overflow: hidden;
-    mask-image: linear-gradient(#000 62%, transparent);
-    pointer-events: none;
-  }
-  @media (min-width: 1024px) {
-    .wheel-sky {
-      --x: calc(100% - 48px - min(26%, (100dvh - 220px) / 2, 310px));
-      --y: 50%;
-    }
-  }
-  .wheel-rays[data-state="spin"] {
-    opacity: 0.2;
-    animation-play-state: running;
-  }
-  .wheel-rays[data-state="won"] {
-    opacity: 0.34;
-    animation-play-state: running;
-  }
-  @keyframes wheel-rays {
-    to {
-      rotate: 360deg;
-    }
-  }
-  /* Обід із лампами: світять через одну, під час обертання біжать, на перемозі блимають усі. */
-  .bulb {
-    fill: #fff3d0;
-    opacity: 0.32;
-  }
-  .bulb[data-odd] {
-    opacity: 1;
-    filter: drop-shadow(0 0 2.4px #ffc24d);
-  }
-  .wheel-rim[data-state="spin"] .bulb {
-    animation: bulb-run 640ms linear infinite;
-    animation-delay: calc(var(--i) * -160ms);
-  }
-  .wheel-rim[data-state="won"] .bulb {
-    animation: bulb-win 420ms steps(2, jump-none) 9 alternate both;
-  }
-  @keyframes bulb-run {
-    0%,
-    30% {
-      opacity: 1;
-      filter: drop-shadow(0 0 2.8px #ffc24d);
-    }
-    60%,
-    100% {
-      opacity: 0.25;
-      filter: none;
-    }
-  }
-  @keyframes bulb-win {
-    from {
-      opacity: 0.3;
-      filter: none;
-    }
-    to {
-      opacity: 1;
-      filter: drop-shadow(0 0 3px #ffc24d);
-    }
-  }
-
   /* ── Батл: арена ──────────────────────────────────────────────────────── */
   /* Два кути рингу: червоний і синій. Ті самі кольори — у сітці, парі й картках батлів. */
   .arena {
@@ -308,6 +221,11 @@
     }
   }
   /* Золоті промені за переможцем. */
+  @keyframes champion-rays {
+    to {
+      rotate: 360deg;
+    }
+  }
   .champion-rays {
     position: absolute;
     top: 200px;
@@ -317,7 +235,7 @@
     margin: -650px 0 0 -650px;
     background: repeating-conic-gradient(var(--n-accent) 0 6deg, transparent 6deg 18deg);
     mask-image: radial-gradient(rgb(0 0 0 / 0.32) 10%, transparent 60%);
-    animation: wheel-rays 90s linear infinite;
+    animation: champion-rays 90s linear infinite;
     pointer-events: none;
   }
   .vs-mark {
@@ -336,8 +254,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wheel-rays,
-  .bulb,
   .duel-a,
   .duel-b,
   .champion-rays,

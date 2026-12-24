@@ -105,6 +105,12 @@ export function register(app: Hono<AppEnv>, deps: Deps, impls: Implementation[])
           "cache-control",
           `public, max-age=${e.cacheSeconds}, stale-while-revalidate=${e.cacheSeconds * 5}`,
         );
+      } else if (e.edgeSeconds && e.method === "GET") {
+        c.header("cache-control", "public, max-age=0, must-revalidate");
+        c.header(
+          "vercel-cdn-cache-control",
+          `public, max-age=${e.edgeSeconds}, stale-while-revalidate=${e.edgeSeconds * 10}`,
+        );
       } else if (e.method === "GET") {
         c.header("cache-control", "private, no-cache");
       }

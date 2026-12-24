@@ -1,5 +1,5 @@
 "use client";
-import type { Translate } from "@musicdb/i18n";
+import type { Translate } from "@musicdb/i18n/core";
 import { Headphones } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";

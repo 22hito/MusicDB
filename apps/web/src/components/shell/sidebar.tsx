@@ -1,12 +1,12 @@
 "use client";
 import { useLibrary, useMe, usePlaylistActions } from "@musicdb/sdk/react";
 import { Heart, Import, PanelLeftClose, PanelLeftOpen, Pin, Plus, Search, Volume2 } from "lucide-react";
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Button, IconButton } from "@/components/ui/button";
 import { Cover } from "@/components/ui/cover";
+import Link from "@/components/ui/link";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n";
 import { mainNav } from "@/lib/nav";

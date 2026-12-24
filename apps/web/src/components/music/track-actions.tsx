@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { openTrackEditor } from "@/components/admin/track-editor";
+import { openTrackEditor } from "@/components/admin/track-editor-store";
 import type { MenuItem } from "@/components/ui/menu";
 import { useT } from "@/lib/i18n";
 import { useAuthGate } from "@/lib/use-auth-gate";

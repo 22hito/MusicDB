@@ -1,6 +1,6 @@
 "use client";
-import Link from "next/link";
 import { openBugDialog } from "@/components/bug-dialog";
+import Link from "@/components/ui/link";
 import { useT } from "@/lib/i18n";
 
 /** Службові посилання внизу головної та сторінки «Про N'Owl». */

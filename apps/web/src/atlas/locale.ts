@@ -1,5 +1,5 @@
 /** Атлас мовою сайту: спільна структура з data.ts і photos.ts, англійські слова — з data.en.ts. */
-import type { Locale } from "@musicdb/i18n";
+import type { Locale } from "@musicdb/i18n/core";
 import {
   allSubgenres as allSubgenresUk,
   type Family,

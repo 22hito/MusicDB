@@ -6,12 +6,11 @@ import {
   type Report,
   type Submission,
 } from "@musicdb/contracts/client";
-import { formatRelative } from "@musicdb/i18n";
+import { formatRelative } from "@musicdb/i18n/core";
 import { ApiError } from "@musicdb/sdk";
 import { invalidate, useApi, useEndpoint, useInfiniteEndpoint, useMe } from "@musicdb/sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Activity, Bug, ClipboardList, Flag, LayoutDashboard, Music, Users } from "lucide-react";
-import Link from "next/link";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { CatalogGrowthCard } from "@/components/admin/catalog-growth";
@@ -19,6 +18,7 @@ import { TracksAdmin } from "@/components/admin/tracks-admin";
 import { Button } from "@/components/ui/button";
 import { confirm } from "@/components/ui/confirm";
 import { Avatar } from "@/components/ui/cover";
+import Link from "@/components/ui/link";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 

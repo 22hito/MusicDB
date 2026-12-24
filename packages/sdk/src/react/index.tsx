@@ -20,8 +20,9 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { createContext, type ReactNode, useContext, useMemo } from "react";
+import { createContext, type ReactNode, useContext } from "react";
 import { type Api, ApiError, type Client } from "../client";
+import { infiniteKey, keyOf, queryKey } from "../keys";
 
 const ApiContext = createContext<Client | null>(null);
 
@@ -41,11 +42,7 @@ export function useApi(): Api {
 
 // ─── Ключі кешу ───────────────────────────────────────────────────────────
 
-export const keyOf = (e: EndpointDef) => `${e.method} ${e.path}`;
-
-export function queryKey<E extends EndpointDef>(e: E, input?: EndpointInput<E>) {
-  return [keyOf(e), input?.params ?? null, input?.query ?? null] as const;
-}
+export { keyOf, queryKey } from "../keys";
 
 /** Інвалідує всі запити до ендпоінта (з будь-якими параметрами). */
 export function invalidate(qc: QueryClient, ...defs: EndpointDef[]) {
@@ -78,7 +75,7 @@ export function useInfiniteEndpoint<E extends EndpointDef>(
   const { call } = useClient();
   type Out = EndpointOutput<E> & Page<unknown>;
   return useInfiniteQuery<Out, ApiError, InfiniteData<Out>, readonly unknown[], string | null>({
-    queryKey: [...queryKey(e, input), "infinite"],
+    queryKey: infiniteKey(e, input),
     initialPageParam: null,
     queryFn: ({ pageParam, signal }) =>
       call(
@@ -136,11 +133,22 @@ export function useLibrary() {
 
 // ─── Вподобання (миттєво, з відкатом при помилці) ─────────────────────────
 
+/** Один набір на весь список: рядків на сторінці сотня, і кожен питає, чи пісня вподобана. */
+const likedSets = new WeakMap<string[], Set<string>>();
+const NONE: string[] = [];
+function setOf(ids: string[]) {
+  let set = likedSets.get(ids);
+  if (!set) {
+    set = new Set(ids);
+    likedSets.set(ids, set);
+  }
+  return set;
+}
+
 export function useLikedIds() {
   const signedIn = useIsSignedIn();
   const q = useEndpoint(endpoints.library.likedIds, undefined, { enabled: signedIn, staleTime: 5 * 60_000 });
-  const set = useMemo(() => new Set(q.data?.ids ?? []), [q.data]);
-  return set;
+  return setOf(q.data?.ids ?? NONE);
 }
 
 export function useToggleLike() {

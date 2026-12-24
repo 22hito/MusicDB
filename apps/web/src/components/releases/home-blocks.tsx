@@ -7,11 +7,11 @@
 import { type Announcement, endpoints, type Release } from "@musicdb/contracts/client";
 import { useEndpoint } from "@musicdb/sdk/react";
 import { ArrowRight, CalendarDays } from "lucide-react";
-import Link from "next/link";
 import { Fragment, useMemo } from "react";
 import { PlayContextButton } from "@/components/music/common";
 import { Button } from "@/components/ui/button";
 import { Cover } from "@/components/ui/cover";
+import Link from "@/components/ui/link";
 import { Vinyl } from "@/components/ui/vinyl";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
@@ -141,7 +141,8 @@ export function FreshHero({ fresh, upcoming }: { fresh: Release[]; upcoming: Ann
   const next =
     upcoming.find((a) => a.datePrecision === "day" && (a.coverUrl || a.artistImage)) ?? upcoming[0];
   if (!hero) return null;
-  const backdrop = sized(hero.coverUrl, 600);
+  // Під затемненням і розмиттям деталей не видно: малої картинки досить.
+  const backdrop = sized(hero.coverUrl, 250);
   const date = hero.releaseDate ? dayParts(hero.releaseDate, locale) : null;
   const context = { type: "album" as const, id: hero.id, name: hero.title };
   return (

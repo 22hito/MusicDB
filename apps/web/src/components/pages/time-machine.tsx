@@ -8,7 +8,6 @@
 import { type Era, endpoints, type Timeline, type Track } from "@musicdb/contracts/client";
 import { useEndpoint } from "@musicdb/sdk/react";
 import { ChevronLeft, ChevronRight, Pause, Play, Radio } from "lucide-react";
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type CSSProperties, Suspense, useMemo, useState } from "react";
 import { ArtistCard, ReleaseCard } from "@/components/music/cards";
@@ -16,6 +15,7 @@ import { TrackList } from "@/components/music/track-list";
 import { Device } from "@/components/time-machine/device";
 import { eraText, lookOf } from "@/components/time-machine/eras";
 import { Ruler } from "@/components/time-machine/ruler";
+import Link from "@/components/ui/link";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { GenreName } from "@/lib/genre-name";

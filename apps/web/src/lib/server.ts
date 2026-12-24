@@ -25,13 +25,26 @@ async function embeddedFetch(): Promise<typeof fetch | undefined> {
     handleApiRequest(new Request(input, init))) as typeof fetch;
 }
 
+const apiBase = (embedded: boolean) =>
+  embedded ? "http://embedded.local" : (process.env.API_INTERNAL_URL ?? "http://localhost:8787");
+
+/** Запит до API без особи відвідувача (без cookie): для відповідей, однакових для всіх. */
+export async function apiFetch(path: string, headers: Record<string, string>): Promise<Response> {
+  const inProcess = await embeddedFetch();
+  return (inProcess ?? fetch)(`${apiBase(!!inProcess)}${path}`, { headers, cache: "no-store" });
+}
+
+/** Чи є в запиті cookie сесії (сама сесія може бути вже недійсною — це вирішує API). */
+export const hasSession = (jar: { has(name: string): boolean }) =>
+  jar.has("nowl.session_token") || jar.has("__Secure-nowl.session_token");
+
 /** Клієнт API для серверних компонентів: напряму до API, з cookie користувача. */
 export const serverApi = cache(async () => {
   const jar = await cookies();
   const locale = await getLocale();
   const inProcess = await embeddedFetch();
   return createClient({
-    baseUrl: inProcess ? "http://embedded.local" : (process.env.API_INTERNAL_URL ?? "http://localhost:8787"),
+    baseUrl: apiBase(!!inProcess),
     ...(inProcess ? { fetch: inProcess } : {}),
     headers: () => ({ cookie: jar.toString(), "accept-language": locale }),
   }).api;

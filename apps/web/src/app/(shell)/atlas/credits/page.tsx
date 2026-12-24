@@ -1,6 +1,6 @@
 import Image from "next/image";
-import Link from "next/link";
 import { atlasFor } from "@/atlas/locale";
+import Link from "@/components/ui/link";
 import { pageMeta } from "@/lib/page-meta";
 import { getLocale, getT } from "@/lib/server";
 

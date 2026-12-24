@@ -1,10 +1,10 @@
 "use client";
 import { endpoints, type UserCard } from "@musicdb/contracts/client";
 import { useFollowUser, useInfiniteEndpoint, useMe } from "@musicdb/sdk/react";
-import Link from "next/link";
 import { useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/cover";
+import Link from "@/components/ui/link";
 import { useT } from "@/lib/i18n";
 
 export function FollowList({ id, kind }: { id: string; kind: "followers" | "following" }) {

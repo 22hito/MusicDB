@@ -1,9 +1,9 @@
 "use client";
 /** «Пісня дня» на головній: чи зіграно сьогодні й серія — видно без переходу. */
-import { DAILY_SECONDS, dailyNumber } from "@musicdb/groove";
+import { DAILY_SECONDS, dailyNumber } from "@musicdb/groove/clock";
 import { Play } from "lucide-react";
-import Link from "next/link";
 import { useEffect } from "react";
+import Link from "@/components/ui/link";
 import { cn } from "@/lib/cn";
 import { dailyStats, hydrateDaily, isDone, useDaily } from "@/lib/daily";
 import { useT } from "@/lib/i18n";

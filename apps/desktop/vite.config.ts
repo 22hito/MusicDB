@@ -23,6 +23,7 @@ export default defineConfig({
     alias: [
       { find: /^@\/lib\/auth-client$/, replacement: resolve(here, "src/renderer/shims/auth-client.ts") },
       { find: /^@\//, replacement: `${resolve(web, "src")}/` },
+      { find: /^next\/dynamic$/, replacement: resolve(here, "src/renderer/shims/next-dynamic.tsx") },
       { find: /^next\/image$/, replacement: resolve(here, "src/renderer/shims/next-image.tsx") },
       { find: /^next\/link$/, replacement: resolve(here, "src/renderer/shims/next-link.tsx") },
       { find: /^next\/navigation$/, replacement: resolve(here, "src/renderer/shims/next-navigation.ts") },

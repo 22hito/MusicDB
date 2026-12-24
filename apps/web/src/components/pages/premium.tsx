@@ -3,12 +3,12 @@ import { endpoints } from "@musicdb/contracts/client";
 import { invalidate, useApi, useEndpoint, useMe } from "@musicdb/sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { EyeOff, Heart, ImagePlay, MonitorPlay, UserRound } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Logo } from "@/components/shell/logo";
 import { Button } from "@/components/ui/button";
 import { confirm } from "@/components/ui/confirm";
+import Link from "@/components/ui/link";
 import { useI18n } from "@/lib/i18n";
 
 /** preview — сторінку приховано від користувачів (FEATURES.premium), її відкрив адмін. */

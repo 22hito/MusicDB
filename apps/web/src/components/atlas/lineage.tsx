@@ -5,7 +5,6 @@
  */
 import { ArrowDown, ArrowRight, ExternalLink, Play } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useAtlas } from "@/atlas/hooks";
@@ -13,6 +12,7 @@ import type { Song } from "@/atlas/lineage";
 import type { AtlasLink } from "@/atlas/locale";
 import { findExample } from "@/atlas/play";
 import { Button } from "@/components/ui/button";
+import Link from "@/components/ui/link";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n";
 import { playerStore } from "@/player/store";

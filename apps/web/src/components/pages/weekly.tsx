@@ -1,10 +1,10 @@
 "use client";
 /** Сторінка «Батлу тижня»: усі пари етапу й сітка до фіналу. */
 import { Share2, Trophy } from "lucide-react";
-import Link from "next/link";
 import { toast } from "sonner";
 import { StageEnds, stageName, stageOf, useWeekly, WeeklyDuel } from "@/components/games/weekly";
 import { Button } from "@/components/ui/button";
+import Link from "@/components/ui/link";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n";
 import { shareLink } from "@/lib/share";

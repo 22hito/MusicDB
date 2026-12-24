@@ -5,23 +5,27 @@
  * На телефоні — нижня навігація, міні-плеєр і повноекранний плеєр. Плеєр і відео живуть тут,
  * тож переходи між сторінками не переривають музику.
  */
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { type ReactNode, Suspense, useEffect, useState } from "react";
 import { SiteBackground, useHasSiteBackground } from "@/components/cosmetics";
 import { cn } from "@/lib/cn";
-import { ScrollProvider } from "@/lib/scroll";
+import { createScrollBox, ScrollProvider } from "@/lib/scroll";
 import { useUi } from "@/lib/ui-store";
 import { PlayerEngine } from "@/player/engine";
 import { usePlayer } from "@/player/store";
 import { Aurora } from "./aurora";
-import { FullPlayer, MiniPlayer, MobileNav } from "./mobile";
+import { MiniPlayer, MobileNav } from "./mobile";
 import { PlayerDock } from "./player-bar";
-import { RightPanel } from "./right-panel";
 import { Sidebar } from "./sidebar";
 import { TopBar } from "./topbar";
 
+/** Великі частини плеєра потрібні лише тому, хто вже щось слухає. */
+const FullPlayer = dynamic(() => import("./full-player").then((m) => m.FullPlayer), { ssr: false });
+const RightPanel = dynamic(() => import("./right-panel").then((m) => m.RightPanel), { ssr: false });
+
 export function AppShell({ children }: { children: ReactNode }) {
-  const [scrollEl, setScrollEl] = useState<HTMLElement | null>(null);
+  const [scroll] = useState(createScrollBox);
   const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
   const collapsed = useUi((s) => s.sidebarCollapsed);
@@ -31,16 +35,17 @@ export function AppShell({ children }: { children: ReactNode }) {
   const siteBg = useHasSiteBackground();
 
   useEffect(() => {
+    const scrollEl = scroll.get();
     if (!scrollEl) return;
     const onScroll = () => setScrolled(scrollEl.scrollTop > 8);
     scrollEl.addEventListener("scroll", onScroll, { passive: true });
     return () => scrollEl.removeEventListener("scroll", onScroll);
-  }, [scrollEl]);
+  }, [scroll]);
 
   // Нова сторінка — прокрутка на початок.
   // biome-ignore lint/correctness/useExhaustiveDependencies: реагуємо саме на зміну шляху
   useEffect(() => {
-    scrollEl?.scrollTo({ top: 0 });
+    scroll.get()?.scrollTo({ top: 0 });
   }, [pathname]);
 
   return (
@@ -64,11 +69,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Suspense>
         </div>
         <div
-          ref={setScrollEl}
+          ref={scroll.set}
           className="scroll-area relative z-10 h-full overflow-x-hidden overflow-y-auto"
           id="main-scroll"
         >
-          <ScrollProvider element={scrollEl}>
+          <ScrollProvider box={scroll}>
             {/* Новий шлях — нова сторінка з'являється з легким підйомом. */}
             <div key={pathname} className="page-enter min-h-full pt-16 pb-40 md:pb-32">
               {children}
@@ -93,7 +98,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <MobileNav />
       </div>
 
-      <FullPlayer />
+      {hasTrack ? <FullPlayer /> : null}
       <PlayerEngine />
     </div>
   );

@@ -1,4 +1,5 @@
 export * from "./classify";
+export * from "./clock";
 export * from "./daily";
 export * from "./ear";
 export * from "./groove";

@@ -12,7 +12,6 @@ import {
 } from "@musicdb/contracts/client";
 import { useEndpoint, useInfiniteEndpoint, useMe } from "@musicdb/sdk/react";
 import { ChevronLeft, ChevronRight, ExternalLink, Headphones } from "lucide-react";
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { ReleaseCard } from "@/components/music/cards";
@@ -30,6 +29,7 @@ import { ReleaseMoment } from "@/components/releases/release-moment";
 import { Button, Spinner } from "@/components/ui/button";
 import { Cover } from "@/components/ui/cover";
 import { Segmented } from "@/components/ui/heading";
+import Link from "@/components/ui/link";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 import { sized } from "@/lib/image";
@@ -590,7 +590,7 @@ export function AnnouncementView({ id }: { id: string }) {
   if (error || !data) return <p className="p-10 text-center text-muted">{t("common.error")}</p>;
   const a = data;
   const released = a.status === "released";
-  const backdrop = sized(a.coverUrl ?? a.artistImage, 600);
+  const backdrop = sized(a.coverUrl ?? a.artistImage, 250);
   return (
     <div>
       <ReleasesHeader heading={false} />
@@ -607,7 +607,7 @@ export function AnnouncementView({ id }: { id: string }) {
           <div className="[container-type:inline-size] mx-auto w-full max-w-[300px] md:mx-0">
             <AnnouncementCover
               a={a}
-              size={600}
+              size={500}
               rounded="lg"
               className="w-full shadow-[0_30px_60px_-20px_rgba(0,0,0,0.9)]"
             />

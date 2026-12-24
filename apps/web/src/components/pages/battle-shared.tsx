@@ -4,13 +4,13 @@ import { type BattleDetail, type BattleEntry, endpoints } from "@musicdb/contrac
 import { invalidate, useEndpoint, useMe } from "@musicdb/sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Crown, Play, Share2, Trash2 } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { confirm } from "@/components/ui/confirm";
 import { Avatar, Cover } from "@/components/ui/cover";
+import Link from "@/components/ui/link";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n";

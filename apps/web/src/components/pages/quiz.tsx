@@ -1,8 +1,8 @@
 "use client";
-/** Розділ квізів: плитка — це гра. Великий знак на плитці каже, про що вона, без пояснень. */
-import Link from "next/link";
 import { type CSSProperties, type ReactNode, useEffect } from "react";
 import { Owl } from "@/components/atlas/owl";
+/** Розділ квізів: плитка — це гра. Великий знак на плитці каже, про що вона, без пояснень. */
+import Link from "@/components/ui/link";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n";
 import { QUIZ_LENGTH, QUIZZES, type QuizId } from "@/lib/quiz";

@@ -1,10 +1,10 @@
 "use client";
-/** Відновлення пароля: запит листа (/forgot-password) і новий пароль за посиланням з нього (/reset-password). */
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+/** Відновлення пароля: запит листа (/forgot-password) і новий пароль за посиланням з нього (/reset-password). */
+import Link from "@/components/ui/link";
 import { authClient } from "@/lib/auth-client";
 import { SUPPORT_EMAIL } from "@/lib/contact";
 import { useT } from "@/lib/i18n";

@@ -15,15 +15,14 @@ import {
   User,
   X,
 } from "lucide-react";
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { openBugDialog } from "@/components/bug-dialog";
 import { Button, IconButton } from "@/components/ui/button";
 import { confirm } from "@/components/ui/confirm";
 import { Avatar } from "@/components/ui/cover";
+import Link from "@/components/ui/link";
 import { DropdownMenu } from "@/components/ui/menu";
-import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n";
 import { disablePush } from "@/lib/push";
@@ -74,7 +73,7 @@ export function TopBar({ scrolled }: { scrolled: boolean }) {
   const signOut = async () => {
     if (!(await confirm({ title: t("confirm.signOut"), confirmLabel: t("common.signOut") }))) return;
     await disablePush();
-    await authClient.signOut();
+    await (await import("@/lib/auth-client")).authClient.signOut();
     qc.clear();
     router.push("/");
     router.refresh();

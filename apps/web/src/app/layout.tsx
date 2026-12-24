@@ -5,7 +5,8 @@ import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { Providers } from "@/components/providers";
 import { PwaHost } from "@/components/pwa";
-import { getLocale, getT, getZone } from "@/lib/server";
+import { Messages } from "@/lib/messages";
+import { getLocale, getT, getZone, hasSession } from "@/lib/server";
 import { siteUrl } from "@/lib/site";
 import "./globals.css";
 
@@ -13,7 +14,6 @@ const inter = Inter({ subsets: ["latin", "cyrillic"], variable: "--font-inter", 
 const playfair = Playfair_Display({
   subsets: ["latin", "cyrillic"],
   weight: ["500", "600", "700"],
-  style: ["normal", "italic"],
   variable: "--font-playfair",
   display: "swap",
 });
@@ -24,6 +24,8 @@ const oswald = Oswald({
   weight: ["400", "500", "600", "700"],
   variable: "--font-oswald",
   display: "swap",
+  // Дрібні підписи й афіші: завантажиться, коли трапиться на сторінці, і не затримає основний текст.
+  preload: false,
 });
 
 const base: Metadata = {
@@ -77,10 +79,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <style id="nowl-tokens" dangerouslySetInnerHTML={{ __html: css }} />
       </head>
       <body>
-        <Providers locale={locale} zone={await getZone()}>
-          {children}
-          <PwaHost />
-        </Providers>
+        <Messages locale={locale}>
+          <Providers locale={locale} zone={await getZone()} guest={!hasSession(jar)}>
+            {children}
+            <PwaHost />
+          </Providers>
+        </Messages>
       </body>
     </html>
   );

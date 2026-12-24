@@ -29,6 +29,14 @@ const itemClass =
 
 type Kit = typeof DM | typeof CM;
 
+/**
+ * Пункти меню. Окремий компонент, щоб їх складати, лише коли меню відкрили: у списку зі ста пісень закриті
+ * меню інакше коштують більше, ніж самі рядки.
+ */
+function Items({ kit, items }: { kit: Kit; items: MenuItem[] | (() => MenuItem[]) }) {
+  return renderItems(kit, typeof items === "function" ? items() : items);
+}
+
 function renderItems(kit: Kit, items: MenuItem[]) {
   return items.map((item, i) => {
     if (item.type === "separator") return <kit.Separator key={i} className="my-1 h-px bg-line" />;
@@ -105,7 +113,7 @@ export function ContextMenu({
       <CM.Trigger asChild>{children}</CM.Trigger>
       <CM.Portal>
         <CM.Content collisionPadding={12} className={contentClass}>
-          {renderItems(CM, typeof items === "function" ? items() : items)}
+          <Items kit={CM} items={items} />
         </CM.Content>
       </CM.Portal>
     </CM.Root>

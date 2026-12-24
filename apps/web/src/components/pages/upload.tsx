@@ -1,15 +1,15 @@
 "use client";
 import { endpoints, type Submission, type TrackLookupItem } from "@musicdb/contracts/client";
-import { formatRelative } from "@musicdb/i18n";
+import { formatRelative } from "@musicdb/i18n/core";
 import { ApiError } from "@musicdb/sdk";
 import { invalidate, useApi, useEndpoint, useInfiniteEndpoint, useMe } from "@musicdb/sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, CloudUpload, Loader2, Music, XCircle } from "lucide-react";
-import Link from "next/link";
 import { type DragEvent, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { SubmissionSuggestions } from "@/components/submission-suggestions";
 import { Button } from "@/components/ui/button";
+import Link from "@/components/ui/link";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 import { uploadFile } from "@/lib/upload";

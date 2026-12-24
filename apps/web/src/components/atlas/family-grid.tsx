@@ -1,9 +1,9 @@
 "use client";
 import Image from "next/image";
-import Link from "next/link";
 import type { CSSProperties } from "react";
 import type { Family } from "@/atlas/data";
 import { useAtlas } from "@/atlas/hooks";
+import Link from "@/components/ui/link";
 import { ViewTransition } from "@/components/ui/view-transition";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n";

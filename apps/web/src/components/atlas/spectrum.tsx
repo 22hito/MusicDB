@@ -1,9 +1,10 @@
 "use client";
 import { AnimatePresence, motion, useMotionValue, useSpring } from "motion/react";
 import Image from "next/image";
-import Link from "next/link";
-import { type CSSProperties, useState } from "react";
+import { type ComponentProps, type CSSProperties, useState } from "react";
 import { useAtlas, useCalm, useInView } from "@/atlas/hooks";
+import { MotionScope } from "@/components/motion-scope";
+import Link from "@/components/ui/link";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n";
 
@@ -18,7 +19,7 @@ import { useT } from "@/lib/i18n";
  */
 const forwardNav = { transitionTypes: ["nav-forward"] } as Record<string, unknown>;
 
-export function Spectrum({ compact = false }: { compact?: boolean }) {
+function SpectrumView({ compact = false }: { compact?: boolean }) {
   const [ref, live] = useInView<HTMLDivElement>();
   const calm = useCalm();
   const t = useT();
@@ -121,5 +122,13 @@ export function Spectrum({ compact = false }: { compact?: boolean }) {
         ) : null}
       </AnimatePresence>
     </div>
+  );
+}
+
+export function Spectrum(props: ComponentProps<typeof SpectrumView>) {
+  return (
+    <MotionScope>
+      <SpectrumView {...props} />
+    </MotionScope>
   );
 }

@@ -5,7 +5,7 @@
  * пісні «у фоні» (на телефоні). Усі фільтри — в адресі сторінки, тож відібраним можна поділитися.
  */
 import { endpoints, type Genre, type Track } from "@musicdb/contracts/client";
-import { formatDuration } from "@musicdb/i18n";
+import { formatDuration } from "@musicdb/i18n/core";
 import { useEndpoint, useInfiniteEndpoint } from "@musicdb/sdk/react";
 import {
   ArrowDown,
@@ -20,16 +20,26 @@ import {
   Shuffle,
   X,
 } from "lucide-react";
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { type CSSProperties, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  memo,
+  Suspense,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { useFamilyList } from "@/atlas/family-list";
 import { familyOf } from "@/atlas/family-of";
-import { useAtlas } from "@/atlas/hooks";
 import { ArtistLinks, Equalizer, ExplicitBadge, LikeButton } from "@/components/music/common";
 import { useTrackMenu } from "@/components/music/track-actions";
 import { localDate } from "@/components/releases/dates";
 import { IconButton } from "@/components/ui/button";
 import { Avatar, Cover } from "@/components/ui/cover";
+import Link from "@/components/ui/link";
 import { ContextMenu, DropdownMenu } from "@/components/ui/menu";
 import { Picker } from "@/components/ui/picker";
 import { Vinyl } from "@/components/ui/vinyl";
@@ -98,7 +108,7 @@ export function CatalogView() {
     const id = setTimeout(() => setParams({ q: query || null }), 350);
     return () => clearTimeout(id);
   }, [query, urlQ]);
-  const { families } = useAtlas();
+  const families = useFamilyList();
   const genres = useEndpoint(endpoints.genres.list);
   const genreLabel = useGenreName();
   const genreOptions = useMemo(
@@ -158,6 +168,13 @@ export function CatalogView() {
     id: source,
     name: t(`catalog.source${source[0]!.toUpperCase()}${source.slice(1)}` as "catalog.sourceCatalog"),
   };
+  // Плитки перемальовуються, лише коли змінилися самі: наведення на одну не чіпає решту.
+  const latest = useRef({ tracks, context });
+  latest.current = { tracks, context };
+  const playAt = useCallback((i: number) => {
+    const { tracks, context } = latest.current;
+    playerStore.getState().playContext(tracks, i, context);
+  }, []);
 
   const toggleSort = (column: Column) => {
     const first = column === "plays" || column === "rating" ? "desc" : "asc";
@@ -438,16 +455,7 @@ export function CatalogView() {
         </div>
       ) : (
         <div className="wall grid-cols-2 gap-x-3 gap-y-6 px-4 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-7 sm:px-6 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
-          {tracks.map((track, i) => (
-            <TrackTile
-              key={track.id}
-              track={track}
-              big={i % 18 === 0 || i % 18 === 10}
-              context={context}
-              onHover={setHovered}
-              onPlay={() => playerStore.getState().playContext(tracks, i, context)}
-            />
-          ))}
+          <Tiles tracks={tracks} contextId={source} onHover={setHovered} onPlay={playAt} />
           {list.isLoading || waiting || list.isFetchingNextPage
             ? Array.from({ length: 10 }, (_, i) => (
                 <div key={i}>
@@ -463,30 +471,56 @@ export function CatalogView() {
   );
 }
 
+/** Стіна окремо від заголовка й фільтрів: їхні зміни не перемальовують сотні плиток. */
+const Tiles = memo(function Tiles({
+  tracks,
+  contextId,
+  onHover,
+  onPlay,
+}: {
+  tracks: Track[];
+  contextId: string;
+  onHover: (t: Track | null) => void;
+  onPlay: (i: number) => void;
+}) {
+  return tracks.map((track, i) => (
+    // Кожна плитка оживає окремо, тож сторінка відгукується, не чекаючи всієї стіни.
+    <Suspense key={track.id}>
+      <TrackTile
+        track={track}
+        index={i}
+        big={i % 18 === 0 || i % 18 === 10}
+        contextId={contextId}
+        onHover={onHover}
+        onPlay={onPlay}
+      />
+    </Suspense>
+  ));
+});
+
 /** Пісня обкладинкою: натискання на обкладинку грає, на назву — відкриває. */
-function TrackTile({
+const TrackTile = memo(function TrackTile({
   track,
+  index,
   big,
-  context,
+  contextId,
   onHover,
   onPlay,
 }: {
   track: Track;
+  index: number;
   /** Подвійна плитка (розмір ставить .wall): більша картинка й назва. */
   big: boolean;
   onHover: (t: Track | null) => void;
-  context: { type: string; id?: string };
-  onPlay: () => void;
+  contextId: string;
+  onPlay: (i: number) => void;
 }) {
   const t = useT();
   const menu = useTrackMenu(track);
   const current = usePlayer(
-    (s) =>
-      s.current?.track.id === track.id &&
-      s.context?.type === context.type &&
-      (s.context?.id ?? null) === (context.id ?? null),
+    (s) => s.current?.track.id === track.id && s.context?.type === "catalog" && s.context.id === contextId,
   );
-  const playing = usePlayer((s) => s.status === "playing");
+  const playing = usePlayer((s) => current && s.status === "playing");
   return (
     <ContextMenu items={menu}>
       <div
@@ -497,7 +531,7 @@ function TrackTile({
       >
         <button
           type="button"
-          onClick={() => (current ? playerStore.getState().togglePlay() : onPlay())}
+          onClick={() => (current ? playerStore.getState().togglePlay() : onPlay(index))}
           aria-label={`${t("common.play")} ${track.title}`}
           className="relative block w-full rounded-sm outline-offset-4 transition-transform active:scale-[0.98]"
         >
@@ -505,13 +539,15 @@ function TrackTile({
             src={track.release?.coverUrl}
             seed={track.id}
             playing={current && playing}
-            imageSize={big ? 800 : 400}
+            onHover
             className="sleeve-disc absolute top-[3%] left-[3%] aspect-square w-[94%]"
           />
           <Cover
             src={track.release?.coverUrl}
             alt=""
-            size={big ? 800 : 400}
+            size={500}
+            priority={index < 3}
+            sizes="(min-width: 1536px) 17vw, (min-width: 768px) 25vw, 50vw"
             seed={track.id}
             rounded="sm"
             className="relative w-full"
@@ -550,7 +586,7 @@ function TrackTile({
       </div>
     </ContextMenu>
   );
-}
+});
 
 function SortTh({
   label,

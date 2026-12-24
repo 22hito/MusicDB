@@ -3,7 +3,7 @@ import { placeholderGradient } from "@musicdb/tokens";
 import { Music, User } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
-import { sized } from "@/lib/image";
+import { imageSet, sized } from "@/lib/image";
 
 /** Обкладинка з плавною появою й заглушкою-градієнтом (детермінованою за id), якщо картинки немає. */
 export function Cover({
@@ -14,24 +14,28 @@ export function Cover({
   rounded = "md",
   className,
   priority,
+  sizes,
   mosaic,
 }: {
   src: string | null | undefined;
   alt: string;
+  /** Скільки пікселів картинки потрібно щонайбільше (з урахуванням щільних екранів). */
   size: number;
   seed: string;
   rounded?: "none" | "sm" | "md" | "lg" | "full";
   className?: string;
+  /** Головна картинка екрана: вантажиться першою. */
   priority?: boolean;
+  /** Ширина на сторінці, як в <img sizes>. Потрібна лише з priority: решту браузер міряє сам. */
+  sizes?: string;
   mosaic?: string[];
 }) {
-  const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const radius = { none: "", sm: "rounded-sm", md: "rounded-md", lg: "rounded-lg", full: "rounded-full" }[
     rounded
   ];
   const [a, b] = placeholderGradient(seed);
-  const url = sized(src, size);
+  const { src: url, srcSet } = imageSet(src, size);
 
   if (!url && mosaic && mosaic.length >= 4) {
     return (
@@ -69,21 +73,24 @@ export function Cover({
     >
       {url && !failed ? (
         <img
-          // Картинка з серверного HTML може завантажитись до гідрації — тоді onLoad уже не спрацює.
+          // Ховаємо лише те, що справді ще вантажиться. Картинку, яка приїхала разом із HTML, видно одразу:
+          // чекати на скрипти, щоб зробити її непрозорою, було б довго.
           ref={(el) => {
-            if (el?.complete && el.naturalWidth > 0 && !loaded) setLoaded(true);
+            if (!el) return;
+            if (!el.complete) el.dataset.loading = "";
+            else if (!el.naturalWidth && el.currentSrc) setFailed(true);
           }}
+          loading={priority ? "eager" : "lazy"}
+          {...(srcSet ? { srcSet, sizes: `${priority ? "" : "auto, "}${sizes ?? `${size}px`}` } : {})}
           src={url}
           alt={alt}
-          loading={priority ? "eager" : "lazy"}
           decoding="async"
           {...(priority ? { fetchPriority: "high" as const } : {})}
-          onLoad={() => setLoaded(true)}
+          onLoad={(e) => {
+            delete e.currentTarget.dataset.loading;
+          }}
           onError={() => setFailed(true)}
-          className={cn(
-            "size-full object-cover transition-opacity duration-300",
-            loaded ? "opacity-100" : "opacity-0",
-          )}
+          className="size-full object-cover transition-opacity duration-300 data-loading:opacity-0"
         />
       ) : (
         <div className="absolute inset-0 flex items-center justify-center text-white/70">

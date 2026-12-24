@@ -5,13 +5,13 @@
  * партитурою — картки цього часу з прикладами. Назва родини ліворуч лишає в партитурі тільки її ноти.
  */
 import { ChevronLeft, ChevronRight, Play } from "lucide-react";
-import Link from "next/link";
 import { type CSSProperties, type KeyboardEvent, type PointerEvent, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ERAS, eraOf } from "@/atlas/eras";
 import { useAtlas } from "@/atlas/hooks";
 import { findExample } from "@/atlas/play";
 import { Button, IconButton } from "@/components/ui/button";
+import Link from "@/components/ui/link";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 import { playerStore } from "@/player/store";

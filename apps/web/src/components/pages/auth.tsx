@@ -1,10 +1,10 @@
 "use client";
 import { useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { Logo } from "@/components/shell/logo";
 import { Button } from "@/components/ui/button";
+import Link from "@/components/ui/link";
 import { authClient } from "@/lib/auth-client";
 import { useT } from "@/lib/i18n";
 import { safeNext } from "@/lib/safe-next";

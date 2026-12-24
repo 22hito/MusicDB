@@ -1,16 +1,16 @@
 "use client";
-import type { Locale } from "@musicdb/i18n";
-import { connectRealtime } from "@musicdb/sdk";
+import { endpoints } from "@musicdb/contracts/client";
+import type { Locale } from "@musicdb/i18n/core";
+import { connectRealtime, queryKey } from "@musicdb/sdk";
 import { ApiProvider, applyRealtimeEvent, startPolling, useMe } from "@musicdb/sdk/react";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
-import { MotionConfig } from "motion/react";
 import { Tooltip } from "radix-ui";
 import { type ReactNode, useEffect, useState } from "react";
 import { Toaster, toast } from "sonner";
-import { TrackEditorHost } from "@/components/admin/track-editor";
+import { TrackEditorHost } from "@/components/admin/track-editor-store";
 import { client, realtimeUrl } from "@/lib/api";
 import { I18nProvider, useT } from "@/lib/i18n";
-import { useSettings, writeCookie } from "@/lib/settings";
+import { writeCookie } from "@/lib/settings";
 import { ZoneContext } from "@/lib/use-now";
 import { DEFAULT_ZONE, deviceZone, ZONE_COOKIE } from "@/lib/zone";
 import { BugDialog } from "./bug-dialog";
@@ -20,60 +20,61 @@ import { ConfirmHost } from "./ui/confirm";
 export function Providers({
   locale,
   zone = DEFAULT_ZONE,
+  guest = false,
   children,
 }: {
   locale: Locale;
   zone?: string;
+  /** Сервер бачить, що cookie сесії немає: про людину можна не питати API й одразу малювати вигляд гостя. */
+  guest?: boolean;
   children: ReactNode;
 }) {
-  const [queryClient] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            staleTime: 30_000,
-            gcTime: 10 * 60_000,
-            retry: (count, err) =>
-              count < 2 &&
-              !(err && "status" in err && [401, 403, 404, 422].includes((err as { status: number }).status)),
-            refetchOnWindowFocus: false,
-          },
+  const [queryClient] = useState(() => {
+    const client = new QueryClient({
+      defaultOptions: {
+        queries: {
+          staleTime: 30_000,
+          gcTime: 10 * 60_000,
+          retry: (count, err) =>
+            count < 2 &&
+            !(err && "status" in err && [401, 403, 404, 422].includes((err as { status: number }).status)),
+          refetchOnWindowFocus: false,
         },
-      }),
-  );
-  const motion = useSettings((s) => s.motion);
+      },
+    });
+    if (guest) client.setQueryData(queryKey(endpoints.me.get), null);
+    return client;
+  });
   useEffect(() => {
     // Сервер теж має знати, котрий у людини день: «сьогодні» і «завтра» він малює до гідрації.
     if (deviceZone() !== zone) writeCookie(ZONE_COOKIE, deviceZone());
   }, [zone]);
   return (
-    <MotionConfig reducedMotion={motion === "full" ? "never" : motion === "reduced" ? "always" : "user"}>
-      <QueryClientProvider client={queryClient}>
-        <ApiProvider client={client}>
-          <I18nProvider initialLocale={locale}>
-            <ZoneContext.Provider value={zone}>
-              <Tooltip.Provider delayDuration={400} skipDelayDuration={200}>
-                {children}
-                <RealtimeSync />
-                <ReportDialog />
-                <BugDialog />
-                <ConfirmLayer />
-                <TrackEditorHost />
-                <Toaster
-                  position="bottom-center"
-                  offset={104}
-                  mobileOffset={136}
-                  toastOptions={{
-                    className:
-                      "!bg-elevated !text-fg !border !border-line !rounded-xl !font-semibold !shadow-2xl !shadow-black/50 [&_[data-button]]:!bg-accent [&_[data-button]]:!text-on-accent",
-                  }}
-                />
-              </Tooltip.Provider>
-            </ZoneContext.Provider>
-          </I18nProvider>
-        </ApiProvider>
-      </QueryClientProvider>
-    </MotionConfig>
+    <QueryClientProvider client={queryClient}>
+      <ApiProvider client={client}>
+        <I18nProvider initialLocale={locale}>
+          <ZoneContext.Provider value={zone}>
+            <Tooltip.Provider delayDuration={400} skipDelayDuration={200}>
+              {children}
+              <RealtimeSync />
+              <ReportDialog />
+              <BugDialog />
+              <ConfirmLayer />
+              <TrackEditorHost />
+              <Toaster
+                position="bottom-center"
+                offset={104}
+                mobileOffset={136}
+                toastOptions={{
+                  className:
+                    "!bg-elevated !text-fg !border !border-line !rounded-xl !font-semibold !shadow-2xl !shadow-black/50 [&_[data-button]]:!bg-accent [&_[data-button]]:!text-on-accent",
+                }}
+              />
+            </Tooltip.Provider>
+          </ZoneContext.Provider>
+        </I18nProvider>
+      </ApiProvider>
+    </QueryClientProvider>
   );
 }
 

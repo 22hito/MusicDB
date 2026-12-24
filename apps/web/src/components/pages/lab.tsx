@@ -33,13 +33,13 @@ import {
   SlidersHorizontal,
   Undo2,
 } from "lucide-react";
-import Link from "next/link";
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { OwlFace, SoundEye } from "@/components/lab/owl-eyes";
 import { SongLine } from "@/components/lab/song-line";
 import { Shelf, TrackCard } from "@/components/music/cards";
 import { Button } from "@/components/ui/button";
+import Link from "@/components/ui/link";
 import { drawCard, saveCard } from "@/lab/card";
 import { chosenSongs, clearEar, saveEar, useEar } from "@/lab/ear";
 import { loadClip, playExcerpt, stopExcerpt, useExcerpt } from "@/lab/excerpt";

@@ -1,7 +1,6 @@
 "use client";
 /** Кінець гри: рахунок, поділитися, ще раз і всі пісні, які щойно звучали. */
 import { Check, Play, RotateCcw, Share2, X } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import type { Level } from "@/atlas/data";
@@ -9,6 +8,7 @@ import { Owl } from "@/components/atlas/owl";
 import { playGameSong } from "@/components/games/play-song";
 import { Confetti } from "@/components/ui/confetti";
 import { Cover } from "@/components/ui/cover";
+import Link from "@/components/ui/link";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n";
 import type { QuizId, QuizSong } from "@/lib/quiz";

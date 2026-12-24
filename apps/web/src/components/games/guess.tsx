@@ -1,6 +1,7 @@
 "use client";
 /** Поле відповіді з підказками й перелік зроблених спроб — спільні для «Пісні дня» та вільної гри. */
-import { DAILY_SECONDS, type DailySong } from "@musicdb/groove";
+import type { DailySong } from "@musicdb/groove";
+import { DAILY_SECONDS } from "@musicdb/groove/clock";
 import { Search, X } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { cn } from "@/lib/cn";

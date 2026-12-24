@@ -3,13 +3,13 @@
 import { endpoints } from "@musicdb/contracts/client";
 import { useEndpoint } from "@musicdb/sdk/react";
 import { Download, Smartphone } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useLevel } from "@/atlas/hooks";
 import { Owl } from "@/components/atlas/owl";
 import { openBugDialog } from "@/components/bug-dialog";
 import { SiteFooter } from "@/components/shell/site-footer";
 import { Button } from "@/components/ui/button";
+import Link from "@/components/ui/link";
 import { SUPPORT_EMAIL } from "@/lib/contact";
 import { useI18n } from "@/lib/i18n";
 import { install, isIos, useInstall } from "@/lib/install";

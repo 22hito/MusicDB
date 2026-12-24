@@ -4,7 +4,6 @@ import { endpoints, type Genre, type Track } from "@musicdb/contracts/client";
 import { useEndpoint, useInfiniteEndpoint, useLibrary, useMe } from "@musicdb/sdk/react";
 import { placeholderGradient } from "@musicdb/tokens";
 import { Heart, Import, Shuffle } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useMemo, useRef } from "react";
 import { ArtistCard, PlaylistCard, ReleaseCard, Shelf } from "@/components/music/cards";
 import { PlayContextButton } from "@/components/music/common";
@@ -12,6 +11,7 @@ import { ActionBar, Dot, HeaderArt, PageHeader } from "@/components/music/page-h
 import { TrackList } from "@/components/music/track-list";
 import { Button, IconButton } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/cover";
+import Link from "@/components/ui/link";
 import { GenreName } from "@/lib/genre-name";
 import { useT } from "@/lib/i18n";
 import { playerStore } from "@/player/store";

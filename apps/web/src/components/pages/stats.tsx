@@ -6,12 +6,12 @@
 import { endpoints, type MyStats } from "@musicdb/contracts/client";
 import { useEndpoint, useMe } from "@musicdb/sdk/react";
 import { Flame, Play } from "lucide-react";
-import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ArtistLinks } from "@/components/music/common";
 import { Button } from "@/components/ui/button";
 import { Avatar, Cover } from "@/components/ui/cover";
 import { CountUp, PageTitle, Segmented } from "@/components/ui/heading";
+import Link from "@/components/ui/link";
 import { cn } from "@/lib/cn";
 import { GenreName } from "@/lib/genre-name";
 import { useI18n } from "@/lib/i18n";

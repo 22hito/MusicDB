@@ -1,6 +1,5 @@
 "use client";
-import { motion } from "motion/react";
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 
@@ -52,15 +51,35 @@ export function Segmented<T extends string>({
   className?: string;
   disabled?: boolean;
 }) {
-  const id = useId();
+  const root = useRef<HTMLDivElement>(null);
+  const pill = useRef<HTMLSpanElement>(null);
+  // Капсула стоїть за вибраною кнопкою; перший раз — одразу на місці, далі переїжджає.
+  useLayoutEffect(() => {
+    const move = () => {
+      const on = root.current?.querySelector<HTMLElement>("[aria-selected=true]");
+      if (!on || !pill.current) return;
+      pill.current.style.width = `${on.offsetWidth}px`;
+      pill.current.style.transform = `translateX(${on.offsetLeft}px)`;
+    };
+    move();
+    const ro = new ResizeObserver(move);
+    if (root.current) ro.observe(root.current);
+    return () => ro.disconnect();
+  });
   return (
     <div
+      ref={root}
       className={cn(
         "relative isolate inline-flex rounded-full border border-line bg-surface-2/70 p-1",
         className,
       )}
       role="tablist"
     >
+      <span
+        ref={pill}
+        className="absolute top-1 left-0 -z-10 h-8 rounded-full bg-accent-soft transition-[transform,width] duration-300 ease-[var(--ease-out-expo)]"
+        aria-hidden
+      />
       {options.map((o) => (
         <button
           key={o.value}
@@ -74,13 +93,6 @@ export function Segmented<T extends string>({
             value === o.value ? "text-accent" : "text-muted hover:text-fg",
           )}
         >
-          {value === o.value ? (
-            <motion.span
-              layoutId={`seg-${id}`}
-              className="absolute inset-0 -z-10 rounded-full bg-accent-soft"
-              transition={{ type: "spring", stiffness: 520, damping: 38 }}
-            />
-          ) : null}
           {o.label}
         </button>
       ))}

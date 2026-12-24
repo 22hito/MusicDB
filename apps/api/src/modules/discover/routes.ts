@@ -19,6 +19,7 @@ import {
   tracks,
 } from "@musicdb/db";
 import { and, desc, eq, gte, inArray, isNotNull, lte, type SQL, sql } from "drizzle-orm";
+import { unionAll } from "drizzle-orm/pg-core";
 import type { Context } from "hono";
 import type { AppEnv, Deps, SessionUser } from "../../context";
 import { implement } from "../../http/endpoint";
@@ -145,12 +146,36 @@ export async function topTracks(
     // Добираємо за прослуховуваннями за весь час, далі — відтворювані й нові: чарт не буває порожнім.
     const taken = ranked.map((r) => r.id);
     // Віконна функція нижче — лише по кандидатах: сортувати нею весь каталог задорого.
-    const candidates = db
+    const played = db
       .select({ id: tracks.id })
       .from(tracks)
-      .where(scope)
+      .where(and(scope, sql`${tracks.playCount} > 0`))
       .orderBy(desc(tracks.playCount), sql`${tracks.releaseDate} desc nulls last`)
       .limit(4000 + taken.length);
+    // Майже весь каталог ніхто ще не слухав. Без фільтра жанру беремо найновіші релізи за індексом дати:
+    // сортувати заради них пів мільйона пісень задорого.
+    const fresh = db
+      .select({ id: releases.id })
+      .from(releases)
+      .where(and(isNotNull(releases.releaseDate), sql`${releases.trackCount} > 0`))
+      .orderBy(desc(releases.releaseDate))
+      // Чарт бере по пісні з релізу, тож релізів досить утричі більше, ніж місць.
+      .limit(Math.max(300, opts.limit * 3));
+    const candidates =
+      opts.genre || opts.source === "community"
+        ? db
+            .select({ id: tracks.id })
+            .from(tracks)
+            .where(scope)
+            .orderBy(desc(tracks.playCount), sql`${tracks.releaseDate} desc nulls last`)
+            .limit(4000 + taken.length)
+        : unionAll(
+            played,
+            db
+              .select({ id: tracks.id })
+              .from(tracks)
+              .where(and(scope, sql`${tracks.playCount} = 0`, inArray(tracks.primaryReleaseId, fresh))),
+          );
     const rest = await db
       .select({ id: tracks.id, plays: sql<number>`${tracks.playCount}::int` })
       .from(tracks)
