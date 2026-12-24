@@ -117,12 +117,13 @@ function useWheelSound(enabled: boolean) {
   const blip = useCallback(
     (freq: number, at: number, dur: number, vol: number, type: OscillatorType = "triangle") => {
       const ac = ctx.current;
-      if (!ac) return;
+      const { volume, muted } = playerStore.getState();
+      if (!ac || muted || volume === 0) return;
       const osc = ac.createOscillator();
       const gain = ac.createGain();
       osc.type = type;
       osc.frequency.value = freq;
-      gain.gain.setValueAtTime(vol, ac.currentTime + at);
+      gain.gain.setValueAtTime(vol * volume, ac.currentTime + at);
       gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + at + dur);
       osc.connect(gain).connect(ac.destination);
       osc.start(ac.currentTime + at);
