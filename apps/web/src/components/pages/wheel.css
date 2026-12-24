@@ -324,9 +324,10 @@
   /* Кегль — за найдовшим рядком і за висотою, що лишилась. Обвідка кольору паперу «вирізає» назву з фото. */
   .wheel-poster-name {
     font-family: var(--font-cond);
-    font-size: max(
-      44px,
-      min(calc((100cqh - 400px) / var(--lines)), 34cqw, calc(92cqw / (var(--chars) * 0.56)))
+    font-size: min(
+      max(44px, calc((100cqh - 400px) / var(--lines))),
+      34cqw,
+      calc(90cqw / (var(--chars) * 0.56))
     );
     font-weight: 700;
     line-height: 1.04;
@@ -357,9 +358,10 @@
       padding: 84px 32px 32px;
     }
     .wheel-poster-name {
-      font-size: max(
-        48px,
-        min(calc((100cqh - 500px) / var(--lines)), 25cqh, calc(80cqw / (var(--chars) * 0.56)))
+      font-size: min(
+        max(48px, calc((100cqh - 500px) / var(--lines))),
+        25cqh,
+        calc(80cqw / (var(--chars) * 0.56))
       );
     }
     .wheel-covers {

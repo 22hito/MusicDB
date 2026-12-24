@@ -20,7 +20,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { createContext, type ReactNode, useContext, } from "react";
+import { createContext, type ReactNode, useContext } from "react";
 import { type Api, ApiError, type Client } from "../client";
 import { infiniteKey, keyOf, queryKey } from "../keys";
 
