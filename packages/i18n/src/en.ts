@@ -890,6 +890,7 @@ export const en: Shape<Messages> = {
     history: "Recent results",
     headingPre: "Wheel of",
     headingAccent: "fortune",
+    again: "Spin again",
     spin: "Spin",
     play: "Play",
     result: "You got:",

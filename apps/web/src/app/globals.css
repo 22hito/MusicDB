@@ -397,38 +397,7 @@
     color: var(--n-text);
   }
 
-  /* Колесо фортуни: сектори платівки. data-on ставить скрипт жанру, що зараз під голкою. */
-  .wheel-face {
-    fill: oklch(0.42 0.1 var(--h) / 0.5);
-    stroke: #050507;
-    stroke-width: 0.7;
-  }
-  .wheel-edge {
-    fill: oklch(0.74 0.16 var(--h));
-    stroke: #050507;
-    stroke-width: 0.7;
-  }
-  .wheel-label {
-    fill: rgba(255, 255, 255, 0.78);
-    font-family: var(--font-sans);
-  }
-  .wheel-seg[data-on] .wheel-face {
-    fill: oklch(0.74 0.16 var(--h));
-  }
-  .wheel-seg[data-on] .wheel-label {
-    fill: #0a0a0d;
-  }
-  /* --fit зменшує кегль для довгих слів, щоб вони не ламалися посередині. */
-  .wheel-readout {
-    min-height: 1em;
-    font-size: calc(clamp(44px, 13.5vw, 76px) * var(--fit, 1));
-    line-height: 1.02;
-  }
-  @media (min-width: 1024px) {
-    .wheel-readout {
-      font-size: calc(clamp(56px, 6.2vw, 108px) * var(--fit, 1));
-    }
-  }
+  /* Перемикач у вікні налаштувань колеса. */
   .wheel-switch {
     position: relative;
     flex: none;
@@ -457,21 +426,6 @@
   .wheel-switch:checked::before {
     transform: translateX(20px);
   }
-  .wheel-hub {
-    box-shadow:
-      0 0 0 6px #050507,
-      0 10px 30px rgb(0 0 0 / 0.5);
-    transition: scale 150ms ease-out;
-  }
-  .wheel-hub:not(:disabled):active {
-    scale: 0.95;
-  }
-  @media (hover: hover) {
-    .wheel-hub:not(:disabled):hover {
-      scale: 1.04;
-    }
-  }
-
   /* Сітка батлу: висота сцени стала, обкладинка першого раунду займає свій рядок. --n — рядків з боку. */
   .bracket {
     --h: clamp(330px, 88vw, 430px);
