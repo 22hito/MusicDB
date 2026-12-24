@@ -2,7 +2,6 @@
 import { endpoints, type SearchResults, type TopResult } from "@musicdb/contracts/client";
 import { useEndpoint } from "@musicdb/sdk/react";
 import { keepPreviousData } from "@tanstack/react-query";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useDeferredValue, useState } from "react";
 import { useFamilyList } from "@/atlas/family-list";
@@ -11,6 +10,7 @@ import { ArtistCard, GenreCard, PlaylistCard, ReleaseCard, Shelf } from "@/compo
 import { ArtistLinks, PlayContextButton, SectionHeader } from "@/components/music/common";
 import { TrackList } from "@/components/music/track-list";
 import { Avatar, Cover } from "@/components/ui/cover";
+import Link from "@/components/ui/link";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useGenreName } from "@/lib/genre-name";
@@ -284,8 +284,8 @@ function BrowseAll() {
     <div className="px-4 pt-4 sm:px-6">
       <h1 className="serif-title mb-5 text-[32px] leading-tight sm:text-[40px]">{t("search.browseAll")}</h1>
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-5">
-        {families.map((f) => (
-          <FamilyTile key={f.slug} family={f} href={`/atlas/${f.slug}`} />
+        {families.map((f, i) => (
+          <FamilyTile key={f.slug} family={f} href={`/atlas/${f.slug}`} priority={i < 6} />
         ))}
       </div>
       <div className="mt-10 flex flex-wrap items-center justify-between gap-3">

@@ -6,10 +6,10 @@
  */
 import type { ChartEntry } from "@musicdb/contracts/client";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
-import Link from "next/link";
 import { type CSSProperties, type PointerEvent, useEffect, useRef, useState } from "react";
 import { ArtistLinks, LikeButton } from "@/components/music/common";
 import { Cover } from "@/components/ui/cover";
+import Link from "@/components/ui/link";
 import { Vinyl } from "@/components/ui/vinyl";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n";

@@ -1,7 +1,7 @@
 "use client";
-import Link from "next/link";
 import type { CSSProperties } from "react";
 import { useAtlas, useInView } from "@/atlas/hooks";
+import Link from "@/components/ui/link";
 
 /**
  * Стрічка з усіма піджанрами атласу. Наведення зупиняє її, натискання веде до піджанру.

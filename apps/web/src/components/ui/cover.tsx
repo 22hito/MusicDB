@@ -1,9 +1,15 @@
 "use client";
 import { placeholderGradient } from "@musicdb/tokens";
 import { Music, User } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { cn } from "@/lib/cn";
 import { imageSet, sized } from "@/lib/image";
+
+/**
+ * Чи сторінка вже ожила. Картинки з серверного HTML видно одразу: чекати на скрипти, щоб прибрати прозорість,
+ * довго. Плавна поява — лише для тих, що з'явилися під час роботи сайту.
+ */
+let alive = false;
 
 /** Обкладинка з плавною появою й заглушкою-градієнтом (детермінованою за id), якщо картинки немає. */
 export function Cover({
@@ -30,7 +36,10 @@ export function Cover({
   sizes?: string;
   mosaic?: string[];
 }) {
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(!alive);
+  useEffect(() => {
+    alive = true;
+  }, []);
   const [failed, setFailed] = useState(false);
   const radius = { none: "", sm: "rounded-sm", md: "rounded-md", lg: "rounded-lg", full: "rounded-full" }[
     rounded

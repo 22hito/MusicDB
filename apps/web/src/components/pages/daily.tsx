@@ -9,7 +9,6 @@ import { DAILY_SECONDS, DAILY_SONGS, type DailyMode, type DailySong, UA_SONGS } 
 import { invalidate, useEndpoint, useMe } from "@musicdb/sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, Play, Share2 } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { DailyBoard } from "@/components/games/board";
@@ -18,6 +17,7 @@ import { GuessForm, Tries } from "@/components/games/guess";
 import { Record } from "@/components/games/record";
 import { Button } from "@/components/ui/button";
 import { Confetti } from "@/components/ui/confetti";
+import Link from "@/components/ui/link";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useDominantColor } from "@/lib/color";

@@ -3,13 +3,13 @@
 import { type Artist, endpoints, type Track } from "@musicdb/contracts/client";
 import { useEndpoint, useInfiniteEndpoint, useMe } from "@musicdb/sdk/react";
 import { Search } from "lucide-react";
-import Link from "next/link";
 import { useDeferredValue, useMemo, useState } from "react";
 import { ArtistCard } from "@/components/music/cards";
 import { PlayContextButton } from "@/components/music/common";
 import { TrackList } from "@/components/music/track-list";
 import { Button } from "@/components/ui/button";
 import { PageTitle } from "@/components/ui/heading";
+import Link from "@/components/ui/link";
 import { Picker } from "@/components/ui/picker";
 import { useI18n, useT } from "@/lib/i18n";
 

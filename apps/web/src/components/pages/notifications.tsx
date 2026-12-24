@@ -4,11 +4,11 @@ import { formatRelative } from "@musicdb/i18n/core";
 import { invalidate, useApi, useInfiniteEndpoint, useMe } from "@musicdb/sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Bell, CalendarClock, CheckCheck, Disc3, MessageSquareReply, UserPlus, XCircle } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useMemo } from "react";
 import { PushCard } from "@/components/push-card";
 import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/cover";
+import Link from "@/components/ui/link";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 

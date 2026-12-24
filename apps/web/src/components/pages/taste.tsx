@@ -3,13 +3,13 @@
 import { endpoints, type Taste, type TasteMatch } from "@musicdb/contracts/client";
 import { useEndpoint, useMe } from "@musicdb/sdk/react";
 import { placeholderGradient } from "@musicdb/tokens";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { PlayCommonButton, tasteTier } from "@/components/music/play-common";
 import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/cover";
 import { PageTitle, Segmented } from "@/components/ui/heading";
+import Link from "@/components/ui/link";
 import { GenreName } from "@/lib/genre-name";
 import { useT } from "@/lib/i18n";
 

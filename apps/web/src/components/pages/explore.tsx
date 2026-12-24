@@ -6,13 +6,13 @@
 import { type Announcement, type Artist, type ChartEntry, endpoints } from "@musicdb/contracts/client";
 import { useEndpoint, useMe } from "@musicdb/sdk/react";
 import Image from "next/image";
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { type PhotoId, photos } from "@/atlas/photos";
 import { OwlCountdown } from "@/components/releases/owl-countdown";
 import { ReleaseMoment } from "@/components/releases/release-moment";
 import { Cover } from "@/components/ui/cover";
 import { PageTitle } from "@/components/ui/heading";
+import Link from "@/components/ui/link";
 import { useLabAccess } from "@/lab/access";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
@@ -26,6 +26,7 @@ function Tile({
   sub,
   href,
   photo,
+  priority,
   className,
   children,
 }: {
@@ -33,6 +34,8 @@ function Tile({
   sub?: string;
   href: string;
   photo?: PhotoId;
+  /** Плитка першого екрана: фото вантажиться одразу. */
+  priority?: boolean;
   className?: string;
   children?: ReactNode;
 }) {
@@ -50,6 +53,7 @@ function Tile({
             src={photos[photo].src}
             alt=""
             fill
+            loading={priority ? "eager" : "lazy"}
             sizes="(min-width: 1024px) 50vw, 100vw"
             className="-z-20 object-cover"
           />
@@ -96,6 +100,7 @@ export function ExploreView() {
       <PageTitle pre={t("explore.headingPre")} accent={t("explore.headingAccent")} />
       <div className="grid gap-3 px-4 sm:gap-4 sm:px-6 lg:grid-cols-12">
         <Tile
+          priority
           title={t("nav.timeMachine")}
           href="/time-machine"
           photo="hero-2"

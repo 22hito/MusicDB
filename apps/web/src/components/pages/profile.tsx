@@ -2,7 +2,6 @@
 import { endpoints, type Profile } from "@musicdb/contracts/client";
 import { useApi, useEndpoint, useFollowUser, useMe } from "@musicdb/sdk/react";
 import { Flag, Lock, MessageCircle, MoreHorizontal, Pencil, ShieldBan } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { CosmeticView } from "@/components/cosmetics";
@@ -15,6 +14,7 @@ import { useReportDialog } from "@/components/report-dialog";
 import { Button, IconButton } from "@/components/ui/button";
 import { confirm } from "@/components/ui/confirm";
 import { Avatar } from "@/components/ui/cover";
+import Link from "@/components/ui/link";
 import { DropdownMenu } from "@/components/ui/menu";
 import { useDominantColor } from "@/lib/color";
 import { useT } from "@/lib/i18n";

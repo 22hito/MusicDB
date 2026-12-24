@@ -2,9 +2,9 @@
 import type { Artist, Genre, Playlist, Release, Shelf as ShelfData, Track } from "@musicdb/contracts/client";
 import { placeholderGradient } from "@musicdb/tokens";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import Link from "next/link";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Cover } from "@/components/ui/cover";
+import Link from "@/components/ui/link";
 import { ContextMenu } from "@/components/ui/menu";
 import { Vinyl } from "@/components/ui/vinyl";
 import { api } from "@/lib/api";

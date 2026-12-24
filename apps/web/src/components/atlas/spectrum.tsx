@@ -1,10 +1,10 @@
 "use client";
 import { AnimatePresence, motion, useMotionValue, useSpring } from "motion/react";
 import Image from "next/image";
-import Link from "next/link";
 import { type ComponentProps, type CSSProperties, useState } from "react";
 import { useAtlas, useCalm, useInView } from "@/atlas/hooks";
 import { MotionScope } from "@/components/motion-scope";
+import Link from "@/components/ui/link";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n";
 

@@ -3,10 +3,10 @@
 import type { Announcement } from "@musicdb/contracts/client";
 import { useRemindAnnouncement } from "@musicdb/sdk/react";
 import { BellPlus, BellRing, Disc3 } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Cover } from "@/components/ui/cover";
+import Link from "@/components/ui/link";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 import { sized } from "@/lib/image";

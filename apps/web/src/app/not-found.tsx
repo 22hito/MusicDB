@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Logo } from "@/components/shell/logo";
+import Link from "@/components/ui/link";
 import { getT } from "@/lib/server";
 
 export async function generateMetadata(): Promise<Metadata> {

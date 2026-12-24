@@ -20,10 +20,10 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
-import Link from "next/link";
 import { useState } from "react";
 import { ArtistLinks, LikeButton } from "@/components/music/common";
 import { IconButton, Spinner } from "@/components/ui/button";
+import Link from "@/components/ui/link";
 import { Slider } from "@/components/ui/slider";
 import { Vinyl } from "@/components/ui/vinyl";
 import { cn } from "@/lib/cn";

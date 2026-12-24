@@ -1,11 +1,40 @@
 "use client";
-import { createContext, type ReactNode, useContext } from "react";
+import { createContext, type ReactNode, useContext, useState, useSyncExternalStore } from "react";
 
-/** Головний прокручуваний контейнер сторінки — для віртуалізованих списків і «липких» шапок. */
-const ScrollContext = createContext<HTMLElement | null>(null);
+type ScrollBox = {
+  get(): HTMLElement | null;
+  set(el: HTMLElement | null): void;
+  subscribe(cb: () => void): () => void;
+};
 
-export function ScrollProvider({ element, children }: { element: HTMLElement | null; children: ReactNode }) {
-  return <ScrollContext.Provider value={element}>{children}</ScrollContext.Provider>;
+export function createScrollBox(): ScrollBox {
+  let element: HTMLElement | null = null;
+  const listeners = new Set<() => void>();
+  return {
+    get: () => element,
+    set: (el) => {
+      element = el;
+      for (const l of listeners) l();
+    },
+    subscribe: (cb) => {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+  };
 }
 
-export const useScrollElement = () => useContext(ScrollContext);
+/**
+ * Головний прокручуваний контейнер сторінки — для віртуалізованих списків і «липких» шапок. У контексті
+ * незмінна коробка, а не сам елемент: зміна контексту змусила б React оживити всю сторінку одним ривком.
+ */
+const ScrollContext = createContext<ScrollBox | null>(null);
+
+export function ScrollProvider({ box, children }: { box: ScrollBox; children: ReactNode }) {
+  return <ScrollContext.Provider value={box}>{children}</ScrollContext.Provider>;
+}
+
+export function useScrollElement() {
+  const [none] = useState(createScrollBox);
+  const box = useContext(ScrollContext) ?? none;
+  return useSyncExternalStore(box.subscribe, box.get, () => null);
+}

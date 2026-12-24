@@ -13,13 +13,13 @@ import {
   VideoOff,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { MotionScope } from "@/components/motion-scope";
 import { ArtistLinks, LikeButton } from "@/components/music/common";
 import { IconButton } from "@/components/ui/button";
 import { Cover } from "@/components/ui/cover";
 import { Segmented } from "@/components/ui/heading";
+import Link from "@/components/ui/link";
 import { Vinyl } from "@/components/ui/vinyl";
 import { cn } from "@/lib/cn";
 import { useDominantColor } from "@/lib/color";

@@ -2,7 +2,6 @@
 import { type Announcement, type ArtistDetail, endpoints, type Release } from "@musicdb/contracts/client";
 import { useEndpoint, useFollowArtist, useMe } from "@musicdb/sdk/react";
 import { BadgeCheck, ExternalLink, Globe, Shuffle } from "lucide-react";
-import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ArtistCard, GenreCard, ReleaseCard, Shelf } from "@/components/music/cards";
 import { PlayContextButton, SectionHeader } from "@/components/music/common";
@@ -19,6 +18,7 @@ import { formatLongDate } from "@/components/releases/dates";
 import { OwlCountdown } from "@/components/releases/owl-countdown";
 import { Button, IconButton } from "@/components/ui/button";
 import { Cover } from "@/components/ui/cover";
+import Link from "@/components/ui/link";
 import { cn } from "@/lib/cn";
 import { useDominantColor } from "@/lib/color";
 import { useI18n } from "@/lib/i18n";

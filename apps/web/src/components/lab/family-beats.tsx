@@ -2,7 +2,7 @@
 /** Атлас: типові ритми родини, які можна почути тут же (синтез, без записів). */
 import { encodeGroove, PRESETS } from "@musicdb/groove";
 import { Pause, Play, SlidersHorizontal } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useGenreName, useStopOnLeave } from "@/lab/hooks";
 import { playPreset, stopBeat, useBeat } from "@/lab/player";
 import { useT } from "@/lib/i18n";

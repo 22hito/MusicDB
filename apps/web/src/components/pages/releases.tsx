@@ -12,7 +12,6 @@ import {
 } from "@musicdb/contracts/client";
 import { useEndpoint, useInfiniteEndpoint, useMe } from "@musicdb/sdk/react";
 import { ChevronLeft, ChevronRight, ExternalLink, Headphones } from "lucide-react";
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { ReleaseCard } from "@/components/music/cards";
@@ -30,6 +29,7 @@ import { ReleaseMoment } from "@/components/releases/release-moment";
 import { Button, Spinner } from "@/components/ui/button";
 import { Cover } from "@/components/ui/cover";
 import { Segmented } from "@/components/ui/heading";
+import Link from "@/components/ui/link";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 import { sized } from "@/lib/image";

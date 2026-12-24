@@ -1,9 +1,9 @@
 "use client";
 import { useBadges, useMe } from "@musicdb/sdk/react";
 import { Compass, Home, Library, Map as MapIcon, Pause, Play, Search } from "lucide-react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LikeButton } from "@/components/music/common";
+import Link from "@/components/ui/link";
 import { Vinyl } from "@/components/ui/vinyl";
 import { cn } from "@/lib/cn";
 import { useDominantColor } from "@/lib/color";

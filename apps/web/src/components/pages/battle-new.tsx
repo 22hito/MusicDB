@@ -8,13 +8,13 @@ import { BATTLE_MAX, BATTLE_MIN, endpoints, type Playlist, type Track } from "@m
 import { invalidate, useEndpoint, useInfiniteEndpoint, useLibrary, useMe } from "@musicdb/sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Check, ListMusic, Plus, Search, X } from "lucide-react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Cover } from "@/components/ui/cover";
 import { Dialog } from "@/components/ui/dialog";
+import Link from "@/components/ui/link";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n";

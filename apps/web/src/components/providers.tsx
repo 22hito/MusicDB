@@ -1,6 +1,7 @@
 "use client";
+import { endpoints } from "@musicdb/contracts/client";
 import type { Locale } from "@musicdb/i18n/core";
-import { connectRealtime } from "@musicdb/sdk";
+import { connectRealtime, queryKey } from "@musicdb/sdk";
 import { ApiProvider, applyRealtimeEvent, startPolling, useMe } from "@musicdb/sdk/react";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { Tooltip } from "radix-ui";
@@ -19,27 +20,31 @@ import { ConfirmHost } from "./ui/confirm";
 export function Providers({
   locale,
   zone = DEFAULT_ZONE,
+  guest = false,
   children,
 }: {
   locale: Locale;
   zone?: string;
+  /** Сервер бачить, що cookie сесії немає: про людину можна не питати API й одразу малювати вигляд гостя. */
+  guest?: boolean;
   children: ReactNode;
 }) {
-  const [queryClient] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            staleTime: 30_000,
-            gcTime: 10 * 60_000,
-            retry: (count, err) =>
-              count < 2 &&
-              !(err && "status" in err && [401, 403, 404, 422].includes((err as { status: number }).status)),
-            refetchOnWindowFocus: false,
-          },
+  const [queryClient] = useState(() => {
+    const client = new QueryClient({
+      defaultOptions: {
+        queries: {
+          staleTime: 30_000,
+          gcTime: 10 * 60_000,
+          retry: (count, err) =>
+            count < 2 &&
+            !(err && "status" in err && [401, 403, 404, 422].includes((err as { status: number }).status)),
+          refetchOnWindowFocus: false,
         },
-      }),
-  );
+      },
+    });
+    if (guest) client.setQueryData(queryKey(endpoints.me.get), null);
+    return client;
+  });
   useEffect(() => {
     // Сервер теж має знати, котрий у людини день: «сьогодні» і «завтра» він малює до гідрації.
     if (deviceZone() !== zone) writeCookie(ZONE_COOKIE, deviceZone());

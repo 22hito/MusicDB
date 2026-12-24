@@ -5,7 +5,6 @@ import { invalidate, useEndpoint, useInfiniteEndpoint, useMe } from "@musicdb/sd
 import { FEATURES } from "@musicdb/tokens";
 import { useQueryClient } from "@tanstack/react-query";
 import { Clock3, MoreHorizontal, Star } from "lucide-react";
-import Link from "next/link";
 import { useState } from "react";
 import { ReleaseCard, Shelf, TrackCard } from "@/components/music/cards";
 import { LikeButton, PlayContextButton } from "@/components/music/common";
@@ -13,6 +12,7 @@ import { ActionBar, Dot, PageHeader } from "@/components/music/page-header";
 import { useTrackMenu } from "@/components/music/track-actions";
 import { Button, IconButton } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/cover";
+import Link from "@/components/ui/link";
 import { DropdownMenu } from "@/components/ui/menu";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";

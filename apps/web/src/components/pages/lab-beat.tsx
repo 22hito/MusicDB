@@ -26,7 +26,6 @@ import {
   type Row,
 } from "@musicdb/groove";
 import { ArrowRight, Eraser, Headphones, Link2, Minus, Music2, Pause, Play, Plus } from "lucide-react";
-import Link from "next/link";
 import { type CSSProperties, type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { familyBySlug } from "@/atlas/data";
@@ -34,6 +33,7 @@ import { LevelSwitch } from "@/components/atlas/levels";
 import { BeatEye } from "@/components/lab/owl-eyes";
 import { Button } from "@/components/ui/button";
 import { PageTitle, Segmented } from "@/components/ui/heading";
+import Link from "@/components/ui/link";
 import { playExcerpt, stopExcerpt, useExcerpt } from "@/lab/excerpt";
 import { genreHue, useGenreName, useStopOnLeave, useTraitText } from "@/lab/hooks";
 import { playBeat, stopBeat, updateBeat, useBeat } from "@/lab/player";

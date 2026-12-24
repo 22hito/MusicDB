@@ -1,8 +1,8 @@
 "use client";
 /** Головна: полиця «За твоїм слухом» — або запрошення пройти тест, якщо сайт ще нічого не знає про людину. */
 import { ArrowRight } from "lucide-react";
-import Link from "next/link";
 import { Shelf, TrackCard } from "@/components/music/cards";
+import Link from "@/components/ui/link";
 import { useEar } from "@/lab/ear";
 import { useGenreName } from "@/lab/hooks";
 import { useEarTracks } from "@/lab/tracks";

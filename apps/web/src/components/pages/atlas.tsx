@@ -1,6 +1,5 @@
 "use client";
 import Image from "next/image";
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { LEVELS } from "@/atlas/data";
 import { setLevel, useAtlas, useLevel } from "@/atlas/hooks";
@@ -14,6 +13,7 @@ import { Sequencer } from "@/components/atlas/sequencer";
 import { Spectrum } from "@/components/atlas/spectrum";
 import { Timeline } from "@/components/atlas/timeline";
 import { Button } from "@/components/ui/button";
+import Link from "@/components/ui/link";
 import { LabOnly } from "@/lab/access";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n";

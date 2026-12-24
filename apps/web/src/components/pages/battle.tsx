@@ -6,7 +6,6 @@
 import { type Battle, endpoints, type Playlist } from "@musicdb/contracts/client";
 import { useEndpoint, useInfiniteEndpoint, useLibrary, useMe } from "@musicdb/sdk/react";
 import { ChevronDown, Crown, Plus, Swords } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { type FamilyLite, useFamilyList } from "@/atlas/family-list";
 import { familyGenres } from "@/atlas/play";
@@ -15,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { confirm } from "@/components/ui/confirm";
 import { Avatar, Cover } from "@/components/ui/cover";
 import { Dialog } from "@/components/ui/dialog";
+import Link from "@/components/ui/link";
 import { Picker } from "@/components/ui/picker";
 import {
   type BattleWinner,

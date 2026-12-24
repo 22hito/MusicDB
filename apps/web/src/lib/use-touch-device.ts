@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { startTransition, useEffect, useState } from "react";
 
 /**
  * Телефон чи планшет (сенсор без наведення). Там важливо, що грає у фоні — з вимкненим екраном чи згорнутою
@@ -10,7 +10,8 @@ export function useTouchDevice() {
   const [touch, setTouch] = useState(false);
   useEffect(() => {
     const mq = window.matchMedia("(hover: none) and (pointer: coarse)");
-    const update = () => setTouch(mq.matches);
+    // Неспішно: інакше довгий список оживав би одним ривком.
+    const update = () => startTransition(() => setTouch(mq.matches));
     update();
     mq.addEventListener("change", update);
     return () => mq.removeEventListener("change", update);

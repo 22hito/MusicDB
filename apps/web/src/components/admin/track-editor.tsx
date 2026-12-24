@@ -18,13 +18,13 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import Link from "next/link";
 import { type KeyboardEvent, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { confirm } from "@/components/ui/confirm";
 import { Dialog } from "@/components/ui/dialog";
 import { Segmented } from "@/components/ui/heading";
+import Link from "@/components/ui/link";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 import { useEditor } from "./track-editor-store";

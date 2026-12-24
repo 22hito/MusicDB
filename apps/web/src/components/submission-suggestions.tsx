@@ -3,9 +3,9 @@
 import { endpoints, type TrackLookupItem } from "@musicdb/contracts/client";
 import { useEndpoint } from "@musicdb/sdk/react";
 import { Loader2 } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Cover } from "@/components/ui/cover";
+import Link from "@/components/ui/link";
 import { useI18n } from "@/lib/i18n";
 
 function useDebounced<T>(value: T, ms: number) {

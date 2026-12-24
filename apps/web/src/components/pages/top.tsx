@@ -7,11 +7,11 @@ import { type ChartEntry, endpoints } from "@musicdb/contracts/client";
 import { formatDuration } from "@musicdb/i18n/core";
 import { useEndpoint } from "@musicdb/sdk/react";
 import { Play } from "lucide-react";
-import Link from "next/link";
-import { type CSSProperties, useEffect, useMemo, useState } from "react";
+import { type CSSProperties, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArtistLinks, Equalizer, LikeButton } from "@/components/music/common";
 import { useTrackMenu } from "@/components/music/track-actions";
 import { Cover } from "@/components/ui/cover";
+import Link from "@/components/ui/link";
 import { ContextMenu } from "@/components/ui/menu";
 import { Picker } from "@/components/ui/picker";
 import { cn } from "@/lib/cn";
@@ -58,7 +58,13 @@ export function TopView() {
       .filter(Boolean)
       .join(", "),
   };
-  const play = (i: number) => playerStore.getState().playContext(tracks, i, context);
+  // Рядки сотні пісень перемальовуються, лише коли змінилися самі: дія й контекст для них незмінні.
+  const latest = useRef({ tracks, context });
+  latest.current = { tracks, context };
+  const play = useCallback((i: number) => {
+    const { tracks, context } = latest.current;
+    playerStore.getState().playContext(tracks, i, context);
+  }, []);
   // Яка обкладинка першої десятки зараз у центрі; новий чарт — знову з першого місця.
   const [at, setAt] = useState(0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: лише зміна чарту повертає на початок
@@ -144,16 +150,32 @@ export function TopView() {
         )}
       </section>
 
-      {tracks.length ? (
-        <ol className="mt-6 gap-x-8 px-2 sm:px-4 xl:columns-2">
-          {tracks.map((x, i) => (
-            <TopRow key={x.id} track={x} onPlay={() => play(i)} context={context} />
-          ))}
-        </ol>
-      ) : null}
+      {tracks.length ? <ChartRows tracks={tracks} onPlay={play} contextId={context.id} /> : null}
     </div>
   );
 }
+
+/** Список окремо від сцени: гортання десятки вгорі не перемальовує сотню рядків. */
+const ChartRows = memo(function ChartRows({
+  tracks,
+  onPlay,
+  contextId,
+}: {
+  tracks: ChartEntry[];
+  onPlay: (i: number) => void;
+  contextId: string;
+}) {
+  return (
+    <ol className="mt-6 gap-x-8 px-2 sm:px-4 xl:columns-2">
+      {tracks.map((x, i) => (
+        // Кожен рядок оживає окремо, тож сторінка відгукується, не чекаючи всієї сотні.
+        <Suspense key={x.id}>
+          <TopRow track={x} index={i} onPlay={onPlay} contextId={contextId} />
+        </Suspense>
+      ))}
+    </ol>
+  );
+});
 
 /** Колір сцени — з обраної обкладинки; якщо вона чорно-біла, з першої кольорової, інакше бурштин сайту. */
 function useStageColor(track: ChartEntry | undefined, tracks: ChartEntry[]) {
@@ -167,14 +189,10 @@ function useStageColor(track: ChartEntry | undefined, tracks: ChartEntry[]) {
   return colors.find((c) => saturation(c) > 0.35) ?? "rgb(150, 84, 22)";
 }
 
-function useCurrent(trackId: string, context: { type: string; id?: string }) {
-  return usePlayer(
-    (s) =>
-      s.current?.track.id === trackId &&
-      s.context?.type === context.type &&
-      (s.context?.id ?? null) === (context.id ?? null),
+const useCurrent = (trackId: string, contextId: string) =>
+  usePlayer(
+    (s) => s.current?.track.id === trackId && s.context?.type === "chart" && s.context.id === contextId,
   );
-}
 
 /** Рух у чарті відносно попереднього періоду (як у Billboard / Last.fm). */
 function Movement({ track }: { track: ChartEntry }) {
@@ -194,16 +212,26 @@ function Movement({ track }: { track: ChartEntry }) {
   );
 }
 
-function TopRow({ track, onPlay, context }: { track: ChartEntry; onPlay: () => void; context: Context }) {
+const TopRow = memo(function TopRow({
+  track,
+  index,
+  onPlay,
+  contextId,
+}: {
+  track: ChartEntry;
+  index: number;
+  onPlay: (i: number) => void;
+  contextId: string;
+}) {
   const t = useT();
-  const current = useCurrent(track.id, context);
-  const playing = usePlayer((s) => s.status === "playing");
+  const current = useCurrent(track.id, contextId);
+  const playing = usePlayer((s) => current && s.status === "playing");
   const menu = useTrackMenu(track);
   return (
     <ContextMenu items={menu}>
       <li
-        className="group grid break-inside-avoid grid-cols-[52px_64px_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-surface-2/70 sm:gap-4"
-        onDoubleClick={onPlay}
+        className="group grid break-inside-avoid grid-cols-[52px_64px_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-surface-2/70 sm:gap-4 [contain-intrinsic-size:auto_80px] [content-visibility:auto]"
+        onDoubleClick={() => onPlay(index)}
       >
         <span
           className={cn(
@@ -215,7 +243,7 @@ function TopRow({ track, onPlay, context }: { track: ChartEntry; onPlay: () => v
         </span>
         <button
           type="button"
-          onClick={onPlay}
+          onClick={() => onPlay(index)}
           className="relative"
           aria-label={`${t("common.play")} ${track.title}`}
         >
@@ -247,4 +275,4 @@ function TopRow({ track, onPlay, context }: { track: ChartEntry; onPlay: () => v
       </li>
     </ContextMenu>
   );
-}
+});

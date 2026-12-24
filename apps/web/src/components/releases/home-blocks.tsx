@@ -7,11 +7,11 @@
 import { type Announcement, endpoints, type Release } from "@musicdb/contracts/client";
 import { useEndpoint } from "@musicdb/sdk/react";
 import { ArrowRight, CalendarDays } from "lucide-react";
-import Link from "next/link";
 import { Fragment, useMemo } from "react";
 import { PlayContextButton } from "@/components/music/common";
 import { Button } from "@/components/ui/button";
 import { Cover } from "@/components/ui/cover";
+import Link from "@/components/ui/link";
 import { Vinyl } from "@/components/ui/vinyl";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";

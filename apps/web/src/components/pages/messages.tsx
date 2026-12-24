@@ -13,12 +13,12 @@ import {
   Send,
   Trash2,
 } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ArtistLinks } from "@/components/music/common";
 import { Button, IconButton } from "@/components/ui/button";
 import { Avatar, Cover } from "@/components/ui/cover";
+import Link from "@/components/ui/link";
 import { DropdownMenu } from "@/components/ui/menu";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";

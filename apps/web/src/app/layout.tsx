@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { Providers } from "@/components/providers";
 import { PwaHost } from "@/components/pwa";
 import { Messages } from "@/lib/messages";
-import { getLocale, getT, getZone } from "@/lib/server";
+import { getLocale, getT, getZone, hasSession } from "@/lib/server";
 import { siteUrl } from "@/lib/site";
 import "./globals.css";
 
@@ -80,7 +80,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       </head>
       <body>
         <Messages locale={locale}>
-          <Providers locale={locale} zone={await getZone()}>
+          <Providers locale={locale} zone={await getZone()} guest={!hasSession(jar)}>
             {children}
             <PwaHost />
           </Providers>
