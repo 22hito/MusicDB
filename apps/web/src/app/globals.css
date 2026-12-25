@@ -42,12 +42,7 @@
     @slot;
   }
 }
-/* Невисоке вікно ноутбука; телефон, покладений набік. */
-@custom-variant short {
-  @media (max-height: 760px) {
-    @slot;
-  }
-}
+/* Телефон, покладений набік. */
 @custom-variant low {
   @media (max-height: 500px) {
     @slot;
@@ -731,12 +726,95 @@
 
   /* Каркас: ширина бічної й правої панелей. Вузьким екранам бічна лишає самі іконки. */
   .shell {
-    --sidebar-w: 268px;
+    /* *-user — розмір, який людина виставила рухомою межею (resize-handle.tsx). */
+    --sidebar-w: min(var(--sidebar-user, 268px), 32vw);
     --right-w: 0px;
     padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
   }
   .shell[data-collapsed] {
     --sidebar-w: 76px;
+  }
+  /* Бібліотека під розділами: скільки місця їй лишити, коли на все не вистачає; решта розділів гортається. */
+  .library-box {
+    flex: 1 0 min(var(--library-user, clamp(96px, 26dvh, 200px)), 100% - var(--topbar) - 104px);
+  }
+
+  /* Рухома межа: тонка смужка на краю панелі, з «ручкою» посередині. */
+  .resize-handle {
+    position: absolute;
+    z-index: 5;
+    touch-action: none;
+    user-select: none;
+    outline: none;
+  }
+  .resize-handle[aria-orientation="vertical"] {
+    top: 0;
+    bottom: 0;
+    width: 10px;
+    cursor: col-resize;
+  }
+  .resize-handle[aria-orientation="horizontal"] {
+    top: -5px;
+    right: 0;
+    left: 0;
+    height: 10px;
+    cursor: row-resize;
+  }
+  .resize-handle::before,
+  .resize-handle::after {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    border-radius: 9px;
+    content: "";
+    transition:
+      opacity 150ms ease,
+      background-color 150ms ease;
+  }
+  .resize-handle::before {
+    width: 2px;
+    height: 100%;
+    background: var(--n-accent);
+    opacity: 0;
+  }
+  .resize-handle::after {
+    width: 4px;
+    height: 30px;
+    background: var(--n-border-strong);
+  }
+  .resize-handle[aria-orientation="horizontal"]::before {
+    width: 100%;
+    height: 2px;
+  }
+  .resize-handle[aria-orientation="horizontal"]::after {
+    width: 30px;
+    height: 4px;
+  }
+  @media (hover: hover) {
+    .resize-handle:hover::before {
+      opacity: 0.55;
+    }
+    .resize-handle:hover::after {
+      background: var(--n-accent);
+    }
+  }
+  .resize-handle:is(:active, :focus-visible)::before {
+    opacity: 1;
+  }
+  .resize-handle:is(:active, :focus-visible)::after {
+    background: var(--n-accent);
+  }
+  /* Пальцю треба ширше поле. */
+  @media (pointer: coarse) {
+    .resize-handle[aria-orientation="vertical"] {
+      width: 24px;
+      margin-inline: -7px;
+    }
+    .resize-handle[aria-orientation="horizontal"] {
+      top: -12px;
+      height: 24px;
+    }
   }
   @media (max-width: 1099px) {
     .shell {
@@ -745,9 +823,28 @@
   }
   @media (min-width: 1280px) {
     .shell[data-right] {
-      --right-w: 360px;
+      /* Сторінці лишаємо щонайменше 480px, хоч як широко розтягнуто панелі. */
+      --right-w: max(280px, min(var(--right-user, 360px), 100vw - var(--sidebar-w) - 480px));
     }
   }
+}
+
+/* Поки тягнуть межу панелі: без анімації ширини, без виділення тексту, а відео не перехоплює курсор.
+   Поза шарами, щоб перемогти класи. */
+html[data-resizing] .shell {
+  user-select: none;
+}
+html[data-resizing] .shell > div {
+  transition: none;
+}
+html[data-resizing] iframe {
+  pointer-events: none;
+}
+html[data-resizing="x"] body * {
+  cursor: col-resize;
+}
+html[data-resizing="y"] body * {
+  cursor: row-resize;
 }
 
 /* iPhone наближає сторінку, коли фокус у полі з літерами, дрібнішими за 16px, і назад не повертає.

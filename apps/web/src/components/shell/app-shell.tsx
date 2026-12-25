@@ -16,6 +16,7 @@ import { usePlayer } from "@/player/store";
 import { Aurora } from "./aurora";
 import { MiniPlayer, MobileNav } from "./mobile";
 import { PlayerDock } from "./player-bar";
+import { ResizeHandle } from "./resize-handle";
 import { Sidebar } from "./sidebar";
 import { TopBar } from "./topbar";
 
@@ -54,8 +55,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       data-collapsed={collapsed ? "" : undefined}
       data-right={showRight && beside ? "" : undefined}
     >
-      <div className="hidden @container/side w-(--sidebar-w) shrink-0 border-r border-line/70 bg-surface-1/50 transition-[width] duration-300 ease-[var(--ease-out-expo)] md:block">
+      <div className="relative z-10 hidden @container/side w-(--sidebar-w) shrink-0 border-r border-line/70 bg-surface-1/50 transition-[width] duration-300 ease-[var(--ease-out-expo)] md:block">
         <Sidebar />
+        <ResizeHandle panel="sidebar" />
       </div>
       <main className="@container/page relative isolate min-w-0 flex-1 overflow-hidden">
         {siteBg ? <SiteBackground /> : <Aurora />}
@@ -82,14 +84,15 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div
           className={
             beside
-              ? "w-(--right-w) shrink-0 border-l border-line/70 bg-surface-1/50"
-              : "fixed top-[var(--desktop-titlebar,0px)] right-0 bottom-0 z-40 w-[min(360px,100vw)] animate-drawer border-l border-line bg-elevated pt-[env(safe-area-inset-top)] shadow-2xl shadow-black/60"
+              ? "relative z-10 w-(--right-w) shrink-0 border-l border-line/70 bg-surface-1/50"
+              : "fixed top-[var(--desktop-titlebar,0px)] right-0 bottom-0 z-40 w-[min(var(--right-user,360px),100vw-48px)] animate-drawer border-l border-line bg-elevated pt-[env(safe-area-inset-top)] shadow-2xl shadow-black/60"
           }
         >
           <RightPanel
             panel={panel}
             {...(beside ? {} : { onClose: () => useUi.getState().setDrawer(null) })}
           />
+          <ResizeHandle panel="right" />
         </div>
       ) : null}
 
