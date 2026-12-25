@@ -6,6 +6,7 @@ import {
   Bell,
   Bug,
   Crown,
+  Languages,
   LogOut,
   MessageCircle,
   Search,
@@ -24,14 +25,18 @@ import { Avatar } from "@/components/ui/cover";
 import Link from "@/components/ui/link";
 import { DropdownMenu } from "@/components/ui/menu";
 import { cn } from "@/lib/cn";
-import { useT } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
 import { disablePush } from "@/lib/push";
+import { useChangeLocale } from "@/lib/use-change-locale";
 import { useTouchDevice } from "@/lib/use-touch-device";
+import { LANGUAGES, LanguageSwitch } from "./language-switch";
 import { Logo } from "./logo";
 import { TopVolume } from "./top-volume";
 
 export function TopBar({ scrolled }: { scrolled: boolean }) {
-  const t = useT();
+  const { t, locale } = useI18n();
+  const changeLocale = useChangeLocale();
+  const other = LANGUAGES.find((l) => l.locale !== locale)!;
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -82,7 +87,7 @@ export function TopBar({ scrolled }: { scrolled: boolean }) {
   return (
     <div
       className={cn(
-        "app-topbar flex h-topbar items-center gap-3 px-4 pt-[env(safe-area-inset-top)] transition-colors duration-300 sm:px-6",
+        "app-topbar group/bar flex h-topbar items-center gap-3 max-[359px]:gap-1.5 px-4 pt-[env(safe-area-inset-top)] transition-colors duration-300 sm:px-6",
         scrolled && "bg-bg/80 backdrop-blur-md",
       )}
     >
@@ -92,7 +97,7 @@ export function TopBar({ scrolled }: { scrolled: boolean }) {
       </Link>
 
       <div className="flex w-full max-w-[460px] min-w-0 items-center gap-2">
-        <form onSubmit={onSubmit} role="search" className="group relative min-w-0 flex-1">
+        <form onSubmit={onSubmit} role="search" className="group @container/find relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3.5 z-10 size-[18px] -translate-y-1/2 text-subtle group-focus-within:text-accent" />
           <input
             ref={inputRef}
@@ -101,10 +106,10 @@ export function TopBar({ scrolled }: { scrolled: boolean }) {
             onFocus={() => pathname !== "/search" && router.prefetch("/search")}
             placeholder={touch ? t("common.search") : t("search.placeholder")}
             aria-label={t("common.search")}
-            className="h-11 w-full rounded-xl border border-line/80 bg-surface-1/70 pr-16 pl-11 text-[14.5px] max-[359px]:placeholder:text-transparent text-fg backdrop-blur transition-colors outline-none placeholder:text-subtle max-sm:pl-10 max-sm:pr-3 hover:border-line-strong focus:border-accent focus:bg-surface-1"
+            className="h-11 w-full text-ellipsis rounded-xl border border-line/80 bg-surface-1/70 pr-16 pl-11 text-[14.5px] @max-[6.25rem]/find:placeholder:text-transparent text-fg backdrop-blur transition-colors outline-none placeholder:text-subtle max-sm:pl-10 max-sm:pr-3 hover:border-line-strong focus:border-accent focus:bg-surface-1"
           />
           {!q ? (
-            <kbd className="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded-md border border-line px-1.5 py-0.5 font-sans text-[10px] text-subtle sm:block [@media(pointer:coarse)]:hidden">
+            <kbd className="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded-md border border-line px-1.5 py-0.5 font-sans text-[10px] text-subtle sm:@min-[40rem]/page:block [@media(pointer:coarse)]:hidden">
               Ctrl K
             </kbd>
           ) : null}
@@ -123,6 +128,14 @@ export function TopBar({ scrolled }: { scrolled: boolean }) {
 
       <div className="ml-auto flex shrink-0 items-center gap-1">
         <TopVolume />
+        {/* На телефоні місце віддаємо пошуку, доки в ньому пишуть; тому, хто увійшов, — ще й пункт у меню. */}
+        <LanguageSwitch
+          className={cn(
+            "sm:mr-1 @max-[36rem]/page:group-has-[input:focus]/bar:hidden",
+            q && "@max-[36rem]/page:hidden",
+            me && "@max-[28rem]/page:hidden",
+          )}
+        />
         {me ? (
           <>
             <IconButton
@@ -161,6 +174,7 @@ export function TopBar({ scrolled }: { scrolled: boolean }) {
                   ? [{ label: t("nav.admin"), icon: <Shield />, onSelect: () => router.push("/admin") }]
                   : []),
                 { label: t("nav.settings"), icon: <Settings />, onSelect: () => router.push("/settings") },
+                { label: other.name, icon: <Languages />, onSelect: () => void changeLocale(other.locale) },
                 { label: t("nav.bug"), icon: <Bug />, onSelect: openBugDialog },
                 { type: "separator" as const },
                 { label: t("common.signOut"), icon: <LogOut />, onSelect: signOut },
@@ -178,10 +192,18 @@ export function TopBar({ scrolled }: { scrolled: boolean }) {
           </>
         ) : (
           <>
-            <Button variant="ghost" className="hidden sm:inline-flex" onClick={() => router.push("/signup")}>
+            <Button
+              variant="ghost"
+              className="hidden sm:@min-[36rem]/page:inline-flex"
+              onClick={() => router.push("/signup")}
+            >
               {t("common.signUp")}
             </Button>
-            <Button size="md" onClick={() => router.push(`/login?next=${encodeURIComponent(pathname)}`)}>
+            <Button
+              size="md"
+              className="max-sm:px-4"
+              onClick={() => router.push(`/login?next=${encodeURIComponent(pathname)}`)}
+            >
               {t("common.signIn")}
             </Button>
           </>

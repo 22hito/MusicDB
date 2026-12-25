@@ -13,6 +13,7 @@ import { mainNav } from "@/lib/nav";
 import { useUi } from "@/lib/ui-store";
 import { usePlayer } from "@/player/store";
 import { Logo } from "./logo";
+import { ResizeHandle } from "./resize-handle";
 
 type Filter = "all" | "playlists" | "artists" | "albums";
 
@@ -99,8 +100,8 @@ export function Sidebar() {
 
   return (
     // Згорнутий вигляд — класами `rail:`: панель вузька або з волі людини, або тому, що вузький екран.
-    // На невисокому екрані (`short`) розділи й бібліотека гортаються разом, інакше бібліотеці лишалась би щілина.
-    <div className="scroll-area flex h-full min-h-0 flex-col short:overflow-y-auto short:[scrollbar-gutter:auto]">
+    // Розділи гортаються, коли бібліотеці під ними відведено більше місця (або екран невисокий).
+    <div className="flex h-full min-h-0 flex-col">
       {/* Логотип і згортання панелі */}
       <div className="flex h-topbar shrink-0 items-center gap-2 px-5 pt-[env(safe-area-inset-top)] rail:justify-center rail:px-0">
         <Link href="/" aria-label="N'Owl" className="min-w-0">
@@ -126,9 +127,12 @@ export function Sidebar() {
         <PanelLeftOpen className="size-[18px]" />
       </IconButton>
 
-      <nav className="shrink-0 px-3" aria-label="N'Owl">
+      <nav
+        className="scroll-area min-h-[88px] overflow-y-auto overscroll-contain px-3 [scrollbar-gutter:auto]"
+        aria-label="N'Owl"
+      >
         <ul className="space-y-0.5">
-          {mainNav(t, me?.role === "admin").map((item) => {
+          {mainNav(t).map((item) => {
             const active = item.match(pathname);
             return (
               <li key={item.href}>
@@ -160,9 +164,10 @@ export function Sidebar() {
       </nav>
 
       <aside
-        className="mt-4 flex min-h-0 flex-1 flex-col border-t border-line/70 pt-3 short:flex-none"
+        className="library-box relative mt-4 flex min-h-0 flex-col border-t border-line/70 pt-3"
         aria-label={t("library.title")}
       >
+        <ResizeHandle panel="library" />
         <div className="flex items-center gap-2 px-5 pb-1 rail:justify-center rail:px-0">
           <span className="flex-1 text-[13px] font-semibold text-subtle rail:hidden">
             {t("library.title")}
@@ -186,7 +191,10 @@ export function Sidebar() {
         </div>
 
         {me ? (
-          <div className="flex gap-3 px-5 pb-1.5 text-[12.5px] rail:hidden" role="tablist">
+          <div
+            className="no-scrollbar flex shrink-0 gap-3 overflow-x-auto px-5 pb-1.5 text-[12.5px] rail:hidden"
+            role="tablist"
+          >
             {(["all", "playlists", "artists", "albums"] as const).map((f) => (
               <button
                 key={f}
@@ -195,7 +203,7 @@ export function Sidebar() {
                 aria-selected={filter === f}
                 onClick={() => setFilter(f)}
                 className={cn(
-                  "relative pb-1 font-semibold transition-colors",
+                  "relative shrink-0 pb-1 font-semibold transition-colors",
                   filter === f ? "text-fg" : "text-subtle hover:text-fg",
                 )}
               >
@@ -211,7 +219,7 @@ export function Sidebar() {
           </div>
         ) : null}
 
-        <div className="scroll-area min-h-0 flex-1 overflow-y-auto px-2 pb-2 short:overflow-visible">
+        <div className="scroll-area min-h-0 flex-1 overflow-y-auto px-2 pb-2">
           {!me ? (
             <div className="m-2 rounded-lg bg-surface-2 p-5 rail:hidden">
               <p className="font-bold">{t("library.emptyTitle")}</p>

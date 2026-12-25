@@ -50,6 +50,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     page("/", 1, "daily"),
     page("/atlas", 0.9),
+    page("/lab", 0.9),
+    page("/lab/beat", 0.8),
     page("/releases", 0.8, "daily"),
     page("/releases/upcoming", 0.8, "daily"),
     page("/releases/calendar", 0.6, "daily"),
