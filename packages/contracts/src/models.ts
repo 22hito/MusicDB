@@ -187,6 +187,45 @@ export const CalendarDay = z
   .meta({ id: "CalendarDay" });
 export type CalendarDay = z.infer<typeof CalendarDay>;
 
+/** Концерт: лише факти з відкритих афіш і посилання туди, де купують квиток. */
+export const Concert = z
+  .object({
+    id: Id,
+    title: z.string(),
+    festival: z.boolean(),
+    artists: z.array(ArtistRef.extend({ imageUrl: z.string().nullable() })),
+    /** Дата (YYYY-MM-DD) і година (HH:MM) за місцевим часом концерту. */
+    day: z.string(),
+    time: z.string().nullable(),
+    city: z.string(),
+    cityEn: z.string(),
+    /** ISO 3166-1 alpha-2. */
+    country: z.string().nullable(),
+    venue: z.string().nullable(),
+    price: z.number().int().nullable(),
+    currency: z.string().nullable(),
+    url: z.string(),
+    /** За адресою продають квитки (інакше — сторінка з подробицями). */
+    tickets: z.boolean(),
+    source: z.string(),
+  })
+  .meta({ id: "Concert" });
+export type Concert = z.infer<typeof Concert>;
+
+/** Тур: усі концерти одного виконавця разом. */
+export const ConcertTour = z
+  .object({
+    artist: ArtistRef.extend({ imageUrl: z.string().nullable() }),
+    count: z.number().int(),
+    first: z.string(),
+    last: z.string(),
+    /** Найближчі міста (до трьох) і скільки їх усього. */
+    cities: z.array(z.object({ city: z.string(), cityEn: z.string() })),
+    cityCount: z.number().int(),
+  })
+  .meta({ id: "ConcertTour" });
+export type ConcertTour = z.infer<typeof ConcertTour>;
+
 export const ArtistDetail = Artist.extend({
   bio: LocalizedText.nullable(),
   /** Сторінка-джерело біографії (Вікіпедія) для кожної мови. */
@@ -204,6 +243,8 @@ export const ArtistDetail = Artist.extend({
   related: z.array(Artist),
   /** Анонсовані релізи виконавця (найближчі першими). */
   upcoming: z.array(Announcement),
+  /** Майбутні концерти (найближчі першими). */
+  concerts: z.array(Concert),
   monthlyListeners: z.number().int(),
   viewer: z.object({ following: z.boolean() }).nullable(),
 }).meta({ id: "ArtistDetail" });

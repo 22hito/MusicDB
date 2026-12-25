@@ -14,6 +14,8 @@ import {
   CalendarDay,
   CatalogStats,
   ChartEntry,
+  Concert,
+  ConcertTour,
   CosmeticPreset,
   CosmeticSlot,
   Era,
@@ -372,6 +374,66 @@ const announcements = {
     auth: "user",
     params: IdParam,
     response: z.object({ reminded: z.boolean(), reminderCount: z.number().int() }),
+  }),
+};
+
+const concerts = {
+  list: endpoint({
+    method: "GET",
+    path: "/v1/concerts",
+    summary: "Майбутні концерти за датою",
+    tag: "catalog",
+    auth: "public",
+    query: PageQuery.extend({
+      /** ISO 3166-1 alpha-2. */
+      country: z.string().length(2).optional(),
+      /** Місто латиницею (cityEn). */
+      city: z.string().max(80).optional(),
+      artistId: Id.optional(),
+    }),
+    response: page(Concert),
+    edgeSeconds: 300,
+  }),
+  tours: endpoint({
+    method: "GET",
+    path: "/v1/concerts/tours",
+    summary: "Хто виступає: концерти, зібрані за виконавцями каталогу",
+    tag: "catalog",
+    auth: "public",
+    query: z.object({
+      country: z.string().length(2).optional(),
+      limit: z.coerce.number().int().min(1).max(60).default(24),
+    }),
+    response: Items(ConcertTour),
+    edgeSeconds: 300,
+  }),
+  places: endpoint({
+    method: "GET",
+    path: "/v1/concerts/places",
+    summary: "Країни й міста, де є концерти",
+    tag: "catalog",
+    auth: "public",
+    response: z.object({
+      countries: z.array(z.object({ code: z.string(), count: z.number().int() })),
+      cities: z.array(
+        z.object({
+          city: z.string(),
+          cityEn: z.string(),
+          country: z.string().nullable(),
+          count: z.number().int(),
+        }),
+      ),
+    }),
+    edgeSeconds: 300,
+  }),
+  mine: endpoint({
+    method: "GET",
+    path: "/v1/me/concerts",
+    summary: "Концерти виконавців, за якими стежиш",
+    tag: "me",
+    auth: "user",
+    query: z.object({ country: z.string().length(2).optional() }),
+    response: Items(Concert),
   }),
 };
 
@@ -1494,6 +1556,22 @@ const admin = {
     auth: "admin",
     response: z.object({ run: ReleaseSyncRun.nullable() }),
   }),
+  concertSync: endpoint({
+    method: "POST",
+    path: "/v1/admin/concert-sync",
+    summary: "Оновити концерти зараз",
+    tag: "admin",
+    auth: "admin",
+    response: z.object({
+      created: z.number().int(),
+      updated: z.number().int(),
+      removed: z.number().int(),
+      pages: z.number().int(),
+      months: z.number().int(),
+      notified: z.number().int(),
+      errors: z.array(z.string()),
+    }),
+  }),
   releaseSyncRuns: endpoint({
     method: "GET",
     path: "/v1/admin/release-sync/runs",
@@ -2025,6 +2103,7 @@ export const endpoints = {
   artists,
   releases,
   announcements,
+  concerts,
   genres,
   discover,
   library,

@@ -84,6 +84,8 @@ export const NotificationType = z.enum([
   "new_release",
   /** Виконавець, за яким стежиш, анонсував реліз. */
   "release_announced",
+  /** Виконавець, за яким стежиш, виступатиме. */
+  "concert_announced",
   "thread_reply",
   "post_reply",
   "submission_approved",

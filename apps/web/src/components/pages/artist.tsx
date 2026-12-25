@@ -1,8 +1,15 @@
 "use client";
-import { type Announcement, type ArtistDetail, endpoints, type Release } from "@musicdb/contracts/client";
+import {
+  type Announcement,
+  type ArtistDetail,
+  type Concert,
+  endpoints,
+  type Release,
+} from "@musicdb/contracts/client";
 import { useEndpoint, useFollowArtist, useMe } from "@musicdb/sdk/react";
 import { BadgeCheck, ExternalLink, Globe, Shuffle } from "lucide-react";
 import { useMemo, useState } from "react";
+import { ConcertTicket } from "@/components/concerts/ticket";
 import { ArtistCard, GenreCard, ReleaseCard, Shelf } from "@/components/music/cards";
 import { PlayContextButton, SectionHeader } from "@/components/music/common";
 import { ActionBar } from "@/components/music/page-header";
@@ -175,6 +182,7 @@ export function ArtistView({ id, initial }: { id: string; initial: ArtistDetail 
 
         <div className="space-y-10 px-4 sm:px-6">
           {data.upcoming.length ? <ArtistUpcoming items={data.upcoming} /> : null}
+          {data.concerts.length ? <ArtistConcerts items={data.concerts} /> : null}
           {data.topTracks.length ? (
             <section>
               <SectionHeader title={t("artist.popular")} />
@@ -300,6 +308,34 @@ export function ArtistView({ id, initial }: { id: string; initial: ArtistDetail 
         </div>
       </div>
     </div>
+  );
+}
+
+const CONCERTS_SHOWN = 4;
+
+/** Майбутні концерти виконавця: найближчі квитками, решта — за кнопкою. */
+function ArtistConcerts({ items }: { items: Concert[] }) {
+  const { t } = useI18n();
+  const [all, setAll] = useState(false);
+  const abroad = new Set(items.map((c) => c.country)).size > 1 || items[0]?.country !== "UA";
+  return (
+    <section>
+      <SectionHeader title={t("concerts.title")} />
+      <ul className="grid gap-2.5 wide:grid-cols-2">
+        {(all ? items : items.slice(0, CONCERTS_SHOWN)).map((c) => (
+          <ConcertTicket key={c.id} c={c} solo abroad={abroad} />
+        ))}
+      </ul>
+      {items.length > CONCERTS_SHOWN ? (
+        <button
+          type="button"
+          onClick={() => setAll(!all)}
+          className="mt-3 text-sm font-bold text-muted hover:text-fg"
+        >
+          {all ? t("common.showLess") : t("concerts.allDates", { count: items.length })}
+        </button>
+      ) : null}
+    </section>
   );
 }
 

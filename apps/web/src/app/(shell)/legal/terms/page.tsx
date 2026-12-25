@@ -74,6 +74,10 @@ function Ukrainian() {
         . Коли відео недоступне, грає офіційний 30-секундний уривок Deezer. Уривки в «Жанрі на слух» — теж
         офіційні прев&apos;ю Deezer; N&apos;Owl їх не зберігає.
       </p>
+      <p>
+        Дати концертів — з відкритих афіш TicketsBox, Gastroli, SoldOut і з MusicBrainz. Квитки продають
+        квиткові оператори, не N&apos;Owl: дату, місце й ціну перевіряйте на їхній сторінці.
+      </p>
       <h2>Відповідальність</h2>
       <p>
         Сервіс надається «як є». Ми докладаємо зусиль для стабільної роботи, але не гарантуємо безперервної
@@ -146,6 +150,11 @@ function English() {
         </a>
         . When a video isn&apos;t available, an official 30-second clip is played from Deezer. The clips in
         “Genre by ear” are official Deezer previews too; N&apos;Owl does not store them.
+      </p>
+      <p>
+        Concert dates come from the public listings of TicketsBox, Gastroli and SoldOut and from MusicBrainz.
+        Tickets are sold by ticket operators, not by N&apos;Owl: check the date, venue and price on their
+        page.
       </p>
       <h2>Liability</h2>
       <p>

@@ -4,9 +4,11 @@ import { useEndpoint, useLibrary, useMe } from "@musicdb/sdk/react";
 import { Heart } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useMemo } from "react";
+import { ConcertTicket, nearestPerArtist } from "@/components/concerts/ticket";
 import { DailyTeaser } from "@/components/daily-teaser";
 import { WeeklyBand } from "@/components/games/weekly";
 import { QuickTile, ShelfView } from "@/components/music/cards";
+import { SectionHeader } from "@/components/music/common";
 import {
   FreshHero,
   JoinBand,
@@ -20,6 +22,7 @@ import { Cover } from "@/components/ui/cover";
 import { HlText } from "@/components/ui/heading";
 import { WhenNear } from "@/components/ui/when-near";
 import { api } from "@/lib/api";
+import { useConcertCountry } from "@/lib/concert-country";
 import { useT } from "@/lib/i18n";
 import { playerStore } from "@/player/store";
 
@@ -133,6 +136,7 @@ export function HomeView() {
         ) : null}
 
         <UpcomingStrip upcoming={feed.upcoming} />
+        {me.data ? <MyConcerts /> : null}
 
         {isLoading ? <HomeSkeleton /> : null}
         {error ? (
@@ -154,6 +158,26 @@ export function HomeView() {
         <SiteFooter />
       </div>
     </div>
+  );
+}
+
+/** Концерти тих, за ким людина стежить, у її країні. Немає — немає й блоку. */
+function MyConcerts() {
+  const t = useT();
+  const country = useConcertCountry();
+  const { data } = useEndpoint(endpoints.concerts.mine, { query: country ? { country } : {} });
+  if (!data?.items.length) return null;
+  return (
+    <section>
+      <SectionHeader title={t("concerts.mine")} href="/concerts" action={t("common.showAll")} />
+      <ul className="grid gap-2.5 wide:grid-cols-2">
+        {nearestPerArtist(data.items)
+          .slice(0, 4)
+          .map((c) => (
+            <ConcertTicket key={c.id} c={c} abroad={!country} />
+          ))}
+      </ul>
+    </section>
   );
 }
 
