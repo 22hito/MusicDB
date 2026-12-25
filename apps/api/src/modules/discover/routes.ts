@@ -385,26 +385,77 @@ export async function search(
   const short = q.trim().length < 2;
   const wanted = types?.length ? types : short ? allTypes.filter((t) => t !== "track") : allTypes;
   type Hit = { entity_type: SearchType; entity_id: string; score: number };
+  const typeList = (list: SearchType[]) =>
+    sql.join(
+      list.map((t) => sql`${t}`),
+      sql`, `,
+    );
+  /*
+   * Схоже за літерами («metalica») — найдорожча частина: база перебирає десятки тисяч рядків. Тож шукаємо так
+   * лише те, чого не знайшли за словами: виконавців — коли жодного немає (для них окремий малий індекс), решту —
+   * коли збігів майже немає й ніщо не починається з набраного.
+   */
+  const songs = wanted.filter((t) => t !== "artist");
+  const near = [
+    ...(wanted.includes("artist") ? [{ if: sql`artists`, of: sql`entity_type = 'artist'` }] : []),
+    ...(songs.length ? [{ if: sql`others`, of: sql`entity_type in (${typeList(songs)})` }] : []),
+  ].map(
+    (x) => sql`select entity_type, entity_id, normalized, popularity from search_documents
+        where (select ${x.if} from lacks) and ${x.of} and normalized % (select n from q)`,
+  );
+  // Спершу дешевий відбір за словами (по 60 кожного виду), точна оцінка — лише для них. Короткі слова посеред
+  // запиту — цілі («is», «a»): як початки вони збігалися б із третиною каталогу.
   const find = async (text: string) =>
     rowsOf<Hit>(
       await db.execute(sql`
-    with q as (select lower(immutable_unaccent(${text})) as n),
-    words as (select w from regexp_split_to_table((select n from q), '[^[:alnum:]]+') w where w <> ''),
-    tsq as (select case when count(*) = 0 then null else to_tsquery('simple', string_agg(quote_literal(w) || ':*', ' & ')) end as ts from words),
-    hits as (
-      select entity_type, entity_id, title,
-        coalesce(ts_rank(document, (select ts from tsq)), 0) * 2
-        + similarity(normalized, (select n from q))
-        + case when lower(immutable_unaccent(title)) = (select n from q) then 1.5 else 0 end
-        + popularity * 0.4 as score
-      from search_documents
-      where entity_type in (${sql.join(
-        wanted.map((t) => sql`${t}`),
-        sql`, `,
-      )})
-        and ((select ts from tsq) is not null and document @@ (select ts from tsq) or normalized % (select n from q))
+    with q as materialized (select lower(immutable_unaccent(${text})) as n),
+    words as (
+      select w, row_number() over (order by i desc) = 1 as last
+      from regexp_split_to_table((select n from q), '[^[:alnum:]]+') with ordinality as x(w, i) where w <> ''
     ),
-    ranked as (select *, row_number() over (partition by entity_type order by score desc) rn from hits)
+    tsq as materialized (
+      select to_tsquery('simple',
+        string_agg(quote_literal(w) || case when last or length(w) > 2 then ':*' else '' end, ' & ')) as ts
+      from words
+    ),
+    found as materialized (
+      select entity_type, entity_id, normalized, popularity,
+        row_number() over (partition by entity_type order by
+          popularity * 0.4
+          + length((select n from q))::real / greatest(length(normalized), 1)
+          + case when starts_with(normalized, (select n from q)) then 0.7 else 0 end desc) as place
+      from search_documents
+      where entity_type in (${typeList(wanted)}) and to_tsvector('simple', normalized) @@ (select ts from tsq)
+    ),
+    lacks as materialized (
+      select count(*) filter (where entity_type = 'artist') = 0 as artists,
+        count(*) < 4 and not coalesce(bool_or(starts_with(normalized, (select n from q))), false) as others
+      from found
+    ),
+    hits as (
+      select entity_type, entity_id, normalized, popularity from found where place <= 60
+      union
+      ${sql.join(near, sql` union `)}
+    ),
+    named as materialized (
+      select h.*, coalesce(case entity_type
+        when 'track' then (select lower(immutable_unaccent(t.title)) from tracks t where t.id = h.entity_id)
+        when 'release' then (select lower(immutable_unaccent(r.title)) from releases r where r.id = h.entity_id)
+        when 'playlist' then (select lower(immutable_unaccent(p.title)) from playlists p where p.id = h.entity_id)
+        when 'user' then (select lower(immutable_unaccent(u.name)) from users u where u.id = h.entity_id)
+        end, normalized) as name
+      from hits h
+    ),
+    scored as (
+      select entity_type, entity_id,
+        coalesce(ts_rank(setweight(to_tsvector('simple', name), 'A')
+          || setweight(to_tsvector('simple', substr(normalized, length(name) + 2)), 'B'), (select ts from tsq)), 0) * 2
+        + similarity(normalized, (select n from q))
+        + case when name = (select n from q) then 1.5 else 0 end
+        + popularity * 0.4 as score
+      from named
+    ),
+    ranked as (select *, row_number() over (partition by entity_type order by score desc, entity_id) rn from scored)
     select entity_type, entity_id, score from ranked where rn <= ${limit} order by score desc
   `),
     );

@@ -164,6 +164,13 @@ describe("пошук", () => {
     const uk = await t.request<SearchResults>("GET", `/v1/search?q=${encodeURIComponent("океан")}`);
     expect(uk.body.artists[0]!.name).toBe("Океан Ельзи");
   });
+
+  it("назва з виконавцем, одруківка в назві пісні, слова в іншому порядку", async () => {
+    for (const q of ["Numb Linkin Park", "linkin park numb", "Numb Linkin Prk"]) {
+      const res = await t.request<SearchResults>("GET", `/v1/search?q=${encodeURIComponent(q)}&types=track`);
+      expect(res.body.tracks[0]?.title, q).toBe("Numb");
+    }
+  });
 });
 
 describe("головна й чарт", () => {

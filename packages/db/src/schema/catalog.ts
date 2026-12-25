@@ -78,7 +78,7 @@ export const artists = pgTable(
     index("artists_normalized_name_idx").on(t.normalizedName),
     // Імпорт шукає виконавця за id Deezer — без індексу це повний перегляд таблиці на кожен трек.
     index("artists_deezer_idx").on(sql`(${t.externalIds}->>'deezer')`),
-    uniqueIndex("artists_legacy_id_key").on(t.legacyId),
+    uniqueIndex("artists_legacy_id_key").on(t.legacyId).where(sql`${t.legacyId} is not null`),
   ],
 );
 
@@ -100,7 +100,7 @@ export const releases = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [
-    uniqueIndex("releases_legacy_id_key").on(t.legacyId),
+    uniqueIndex("releases_legacy_id_key").on(t.legacyId).where(sql`${t.legacyId} is not null`),
     index("releases_date_idx").on(t.releaseDate),
     index("releases_deezer_idx").on(sql`(${t.externalIds}->>'deezer')`),
   ],
@@ -186,12 +186,13 @@ export const tracks = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [
-    uniqueIndex("tracks_legacy_id_key").on(t.legacyId),
+    // Часткові індекси: у пів мільйона пісень ці поля порожні, і повний індекс на кожне важив би 3–4 МБ.
+    uniqueIndex("tracks_legacy_id_key").on(t.legacyId).where(sql`${t.legacyId} is not null`),
     index("tracks_source_status_idx").on(t.source, t.status),
     index("tracks_primary_release_idx").on(t.primaryReleaseId),
-    index("tracks_uploader_idx").on(t.uploaderId),
-    index("tracks_play_count_idx").on(t.playCount.desc()),
-    index("tracks_created_idx").on(t.createdAt.desc()),
+    index("tracks_uploader_idx").on(t.uploaderId).where(sql`${t.uploaderId} is not null`),
+    index("tracks_play_count_idx").on(t.playCount.desc()).where(sql`${t.playCount} > 0`),
+    index("tracks_community_idx").on(t.createdAt.desc()).where(sql`${t.source} = 'community'`),
     index("tracks_isrc_idx").on(t.isrc),
   ],
 );
