@@ -52,7 +52,7 @@ export function Providers({
   }, [zone]);
   return (
     <QueryClientProvider client={queryClient}>
-      <ApiProvider client={client}>
+      <ApiProvider client={client} guest={guest}>
         <I18nProvider initialLocale={locale}>
           <ZoneContext.Provider value={zone}>
             <Tooltip.Provider delayDuration={400} skipDelayDuration={200}>

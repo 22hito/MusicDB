@@ -20,14 +20,29 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { createContext, type ReactNode, useContext } from "react";
+import { createContext, type ReactNode, useContext, useSyncExternalStore } from "react";
 import { type Api, ApiError, type Client } from "../client";
 import { infiniteKey, keyOf, queryKey } from "../keys";
 
 const ApiContext = createContext<Client | null>(null);
 
-export function ApiProvider({ client, children }: { client: Client; children: ReactNode }) {
-  return <ApiContext.Provider value={client}>{children}</ApiContext.Provider>;
+/** Сервер намалював сторінку для гостя (cookie сесії немає). */
+const GuestContext = createContext(false);
+
+export function ApiProvider({
+  client,
+  guest = false,
+  children,
+}: {
+  client: Client;
+  guest?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <ApiContext.Provider value={client}>
+      <GuestContext.Provider value={guest}>{children}</GuestContext.Provider>
+    </ApiContext.Provider>
+  );
 }
 
 export function useClient(): Client {
@@ -94,12 +109,37 @@ export function useInfiniteEndpoint<E extends EndpointDef>(
   });
 }
 
+/**
+ * Сторінка оживає частинами, і особисті дані, які просить оболонка, часом приходять раніше, ніж черга дійшла до
+ * вмісту. HTML із сервера їх не знає, тож React викидав би готову сторінку й малював її заново. Доки частина
+ * оживає, вона бачить те саме, що бачив сервер, а одразу потім — справжні дані.
+ */
+function useServerFirst<Q extends { data: unknown; isLoading: boolean; isPending: boolean }>(
+  q: Q,
+  onServer?: null,
+): Q {
+  const early = useSyncExternalStore(
+    never,
+    () => false,
+    () => q.data !== onServer,
+  );
+  if (!early) return q;
+  const waiting = onServer === undefined;
+  return Object.create(q, {
+    data: { value: onServer },
+    isLoading: { value: waiting },
+    isPending: { value: waiting },
+  }) as Q;
+}
+const never = () => () => {};
+
 // ─── Поточний користувач ──────────────────────────────────────────────────
 
 /** null — гість (401 не вважається помилкою). */
 export function useMe() {
   const { call } = useClient();
-  return useQuery<Me | null, ApiError>({
+  const guest = useContext(GuestContext);
+  const q = useQuery<Me | null, ApiError>({
     queryKey: queryKey(endpoints.me.get),
     queryFn: async ({ signal }) => {
       try {
@@ -111,6 +151,7 @@ export function useMe() {
     },
     staleTime: 60_000,
   });
+  return useServerFirst(q, guest ? null : undefined);
 }
 
 export function useIsSignedIn() {
@@ -119,16 +160,20 @@ export function useIsSignedIn() {
 
 export function useBadges() {
   const signedIn = useIsSignedIn();
-  return useEndpoint(endpoints.me.badges, undefined, {
-    enabled: signedIn,
-    staleTime: 30_000,
-    refetchInterval: 120_000,
-  });
+  return useServerFirst(
+    useEndpoint(endpoints.me.badges, undefined, {
+      enabled: signedIn,
+      staleTime: 30_000,
+      refetchInterval: 120_000,
+    }),
+  );
 }
 
 export function useLibrary() {
   const signedIn = useIsSignedIn();
-  return useEndpoint(endpoints.library.overview, undefined, { enabled: signedIn, staleTime: 60_000 });
+  return useServerFirst(
+    useEndpoint(endpoints.library.overview, undefined, { enabled: signedIn, staleTime: 60_000 }),
+  );
 }
 
 // ─── Вподобання (миттєво, з відкатом при помилці) ─────────────────────────
@@ -147,7 +192,9 @@ function setOf(ids: string[]) {
 
 export function useLikedIds() {
   const signedIn = useIsSignedIn();
-  const q = useEndpoint(endpoints.library.likedIds, undefined, { enabled: signedIn, staleTime: 5 * 60_000 });
+  const q = useServerFirst(
+    useEndpoint(endpoints.library.likedIds, undefined, { enabled: signedIn, staleTime: 5 * 60_000 }),
+  );
   return setOf(q.data?.ids ?? NONE);
 }
 
