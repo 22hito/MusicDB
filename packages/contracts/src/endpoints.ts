@@ -1743,7 +1743,8 @@ const lab = {
     path: "/v1/lab/excerpts",
     summary: "Уривки пісень-прикладів жанрів (30 с, Deezer) і ці пісні в каталозі",
     tag: "discover",
-    auth: "admin",
+    auth: "public",
+    rateLimit: { max: 120, windowSeconds: 60 },
     query: z.object({
       ids: z
         .string()

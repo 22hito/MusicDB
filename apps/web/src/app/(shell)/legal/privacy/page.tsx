@@ -67,7 +67,8 @@ function Ukrainian() {
         <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">
           Політика конфіденційності Google
         </a>
-        . Коли відео недоступне, грає офіційний 30-секундний уривок із серверів Deezer.
+        . Коли відео недоступне, грає офіційний 30-секундний уривок із серверів Deezer. Звідти ж браузер
+        напряму вантажить уривки для «Жанру на слух» — Deezer бачить при цьому вашу IP-адресу.
       </p>
       <h2>Cookies</h2>
       <p>
@@ -152,7 +153,8 @@ function English() {
         <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">
           Google Privacy Policy
         </a>
-        . When a video isn&apos;t available, an official 30-second clip is played from Deezer.
+        . When a video isn&apos;t available, an official 30-second clip is played from Deezer. The clips in
+        “Genre by ear” also load straight from Deezer, which sees your IP address when they do.
       </p>
       <h2>Cookies</h2>
       <p>

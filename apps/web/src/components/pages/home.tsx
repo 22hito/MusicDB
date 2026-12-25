@@ -19,7 +19,6 @@ import { Button } from "@/components/ui/button";
 import { Cover } from "@/components/ui/cover";
 import { HlText } from "@/components/ui/heading";
 import { WhenNear } from "@/components/ui/when-near";
-import { LabOnly } from "@/lab/access";
 import { api } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { playerStore } from "@/player/store";
@@ -98,9 +97,7 @@ export function HomeView() {
         <FreshHero fresh={feed.fresh} upcoming={feed.upcoming} />
         <DailyTeaser />
         <WeeklyBand />
-        <LabOnly>
-          <EarShelf />
-        </LabOnly>
+        <EarShelf />
 
         {me.data ? (
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">

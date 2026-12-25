@@ -55,7 +55,6 @@ import { WheelView } from "@/components/pages/wheel";
 import { Providers } from "@/components/providers";
 import { AppShell } from "@/components/shell/app-shell";
 import { RightPanel } from "@/components/shell/right-panel";
-import { LabOnly } from "@/lab/access";
 import { MessagesContext, useT } from "@/lib/i18n";
 import { isQuiz } from "@/lib/quiz";
 import { DesktopBridge } from "./bridge";
@@ -114,20 +113,14 @@ function Id({ children }: { children: (id: string) => ReactNode }) {
 
 function Lab() {
   const [q] = useSearchParams();
-  return (
-    <LabOnly>
-      <LabView shared={decodeQuiz(q.get("r"))} />
-    </LabOnly>
-  );
+  return <LabView shared={decodeQuiz(q.get("r"))} />;
 }
 
 function LabBeat() {
   const [q] = useSearchParams();
   const sound = presetById(q.get("s"));
   return (
-    <LabOnly>
-      <LabBeatView initial={decodeGroove(q.get("b")) ?? sound?.groove ?? null} sound={sound?.id ?? null} />
-    </LabOnly>
+    <LabBeatView initial={decodeGroove(q.get("b")) ?? sound?.groove ?? null} sound={sound?.id ?? null} />
   );
 }
 

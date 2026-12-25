@@ -2,6 +2,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, type ReactNode, useState } from "react";
+import { LanguageSwitch } from "@/components/shell/language-switch";
 import { Logo } from "@/components/shell/logo";
 import { Button } from "@/components/ui/button";
 import Link from "@/components/ui/link";
@@ -132,6 +133,7 @@ export function AuthCard({
   return (
     <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-bg p-4">
       <div className="pointer-events-none absolute -top-40 left-1/2 size-[600px] -translate-x-1/2 rounded-full bg-accent/15 blur-[120px]" />
+      <LanguageSwitch className="absolute top-[calc(12px+env(safe-area-inset-top))] right-4 z-10" />
       <div className="relative w-full max-w-[420px] animate-rise rounded-2xl bg-surface-1 p-8 shadow-2xl ring-1 ring-line sm:p-10">
         <Link href="/" className="mb-8 flex justify-center">
           <Logo className="h-10" />
