@@ -131,7 +131,7 @@ export function AuthCard({
   children: ReactNode;
 }) {
   return (
-    <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-bg p-4">
+    <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-bg p-4 max-sm:pt-[calc(64px+env(safe-area-inset-top))]">
       <div className="pointer-events-none absolute -top-40 left-1/2 size-[600px] -translate-x-1/2 rounded-full bg-accent/15 blur-[120px]" />
       <LanguageSwitch className="absolute top-[calc(12px+env(safe-area-inset-top))] right-4 z-10" />
       <div className="relative w-full max-w-[420px] animate-rise rounded-2xl bg-surface-1 p-8 shadow-2xl ring-1 ring-line sm:p-10">
