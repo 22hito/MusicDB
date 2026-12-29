@@ -382,7 +382,7 @@ export const uk = {
     moreCities: "і ще {count}",
     allDates: "Усі дати ({count})",
     empty: "Тут поки немає концертів. Афіша оновлюється кілька разів на день.",
-    note: "Дати й ціни — з TicketsBox, Gastroli, SoldOut і MusicBrainz. Перевіряйте їх на сторінці квитків.",
+    note: "Дати й ціни — з Вечорниць, numotamo, moemisto, TicketsBox, Gastroli, SoldOut, mticket і MusicBrainz. Перевіряйте їх на сторінці квитків.",
   },
   releases: {
     title: "Релізи",
