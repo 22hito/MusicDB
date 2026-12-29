@@ -13,6 +13,7 @@ import { BrowserRouter, Outlet, Route, Routes, useParams, useSearchParams } from
 import AtlasCreditsPage from "@/app/(shell)/atlas/credits/page";
 import { AboutView } from "@/components/pages/about";
 import { AdminView } from "@/components/pages/admin";
+import { AfishaView } from "@/components/pages/afisha";
 import { AlbumView } from "@/components/pages/album";
 import { ArtistView } from "@/components/pages/artist";
 import { AtlasView } from "@/components/pages/atlas";
@@ -27,15 +28,16 @@ import { CommunityView, ThreadView } from "@/components/pages/community";
 import { ConcertsView } from "@/components/pages/concerts";
 import { DailyView } from "@/components/pages/daily";
 import { ArtistsView, RecommendationsView } from "@/components/pages/discover";
-import { ExploreView } from "@/components/pages/explore";
 import { FollowList } from "@/components/pages/follow-list";
 import { HomeView } from "@/components/pages/home";
 import { ImportView } from "@/components/pages/import";
 import { LabView } from "@/components/pages/lab";
 import { LabBeatView } from "@/components/pages/lab-beat";
+import { LearnView } from "@/components/pages/learn";
 import { MessagesView } from "@/components/pages/messages";
 import { NotificationsView } from "@/components/pages/notifications";
 import { ForgotPassword } from "@/components/pages/password";
+import { PlayView } from "@/components/pages/play";
 import { PlaylistView } from "@/components/pages/playlist";
 import { PremiumView } from "@/components/pages/premium";
 import { ProfileView } from "@/components/pages/profile";
@@ -148,7 +150,9 @@ function App({ locale }: { locale: Locale }) {
             <Route path="releases/upcoming" element={<UpcomingView />} />
             <Route path="releases/upcoming/:id" element={<Id>{(id) => <AnnouncementView id={id} />}</Id>} />
             <Route path="releases/calendar" element={<CalendarView />} />
-            <Route path="explore" element={<ExploreView />} />
+            <Route path="play" element={<PlayView />} />
+            <Route path="afisha" element={<AfishaView />} />
+            <Route path="learn" element={<LearnView />} />
             <Route path="top" element={<TopView />} />
             <Route path="artists" element={<ArtistsView />} />
             <Route path="recommendations" element={<RecommendationsView />} />

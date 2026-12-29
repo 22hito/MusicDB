@@ -261,12 +261,24 @@ export function normalizeAccent(value: string | null | undefined): AccentName {
 
 const kebab = (s: string) => s.replace(/[A-Z0-9]/g, (m) => `-${m.toLowerCase()}`);
 
-function vars(p: Palette) {
-  const base = Object.entries(p)
+const lines = (p: Partial<Palette>) =>
+  Object.entries(p)
     .map(([k, v]) => `--n-${kebab(k)}:${v};`)
     .join("");
-  return `${base}--n-accent-grad:linear-gradient(135deg,${p.accentStrong},${p.accent} 55%,${p.accentLo});`;
-}
+
+const accentGrad = (p: Palette) =>
+  `--n-accent-grad:linear-gradient(135deg,${p.accentStrong},${p.accent} 55%,${p.accentLo});`;
+
+const vars = (p: Palette) => lines(p) + accentGrad(p);
+
+/** Лише те, що залежить від акценту. */
+const accentVars = (p: Palette) => {
+  const { accent, accentStrong, accentLo, onAccent, accentSoft, focus } = p;
+  return lines({ accent, accentStrong, accentLo, onAccent, accentSoft, focus }) + accentGrad(p);
+};
+
+/** Кольори зон сайту — ті самі акценти, що й у налаштуваннях, тож читність уже перевірена в кожній темі. */
+export const ZONE_ACCENT = { listen: "amber", play: "rose", events: "ocean", learn: "emerald" } as const;
 
 /**
  * CSS-змінні для сайту: тема — [data-theme=dark|gray|light|system], акцент — [data-accent=…].
@@ -274,15 +286,28 @@ function vars(p: Palette) {
  */
 export function themeCss(): string {
   const rules: string[] = [];
-  for (const accent of accentNames) {
-    const a = accent === "amber" ? "" : `[data-accent="${accent}"]`;
-    rules.push(`:root${a}{color-scheme:dark;${vars(palette("dark", accent))}}`);
-    rules.push(`:root[data-theme="gray"]${a}{color-scheme:dark;${vars(palette("gray", accent))}}`);
-    rules.push(`:root[data-theme="light"]${a}{color-scheme:light;${vars(palette("light", accent))}}`);
-    rules.push(
-      `@media (prefers-color-scheme: light){:root[data-theme="system"]${a}{color-scheme:light;${vars(palette("light", accent))}}}`,
-    );
-  }
+  const add = (
+    selector: (theme: string) => string,
+    accent: AccentName,
+    body: (p: Palette) => string,
+    scheme: boolean,
+  ) => {
+    const rule = (theme: string, name: ThemeName) =>
+      `${selector(theme)}{${scheme ? `color-scheme:${name === "light" ? "light" : "dark"};` : ""}${body(palette(name, accent))}}`;
+    rules.push(rule("", "dark"));
+    rules.push(rule('[data-theme="gray"]', "gray"));
+    rules.push(rule('[data-theme="light"]', "light"));
+    rules.push(`@media (prefers-color-scheme: light){${rule('[data-theme="system"]', "light")}}`);
+  };
+  for (const accent of accentNames)
+    add((th) => `:root${th}${accent === "amber" ? "" : `[data-accent="${accent}"]`}`, accent, vars, true);
+  // Зона фарбує своє, доки людина не вибрала власний колір: тоді він головний усюди.
+  const own = accentNames
+    .filter((a) => a !== "amber")
+    .map((a) => `[data-accent="${a}"]`)
+    .join(",");
+  for (const [zone, accent] of Object.entries(ZONE_ACCENT))
+    add((th) => `:root${th}:not(${own}) [data-zone="${zone}"]`, accent, accentVars, false);
   return rules.join("\n");
 }
 

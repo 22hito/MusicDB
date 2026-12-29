@@ -233,12 +233,13 @@ export function FreshHero({ fresh, upcoming }: { fresh: Release[]; upcoming: Ann
   );
 }
 
+/** Поруч із новим релізом. Де для двох колонок тісно, анонс лишається в «Афіші». */
 function NextUpCard({ a }: { a: Announcement }) {
   const { t, locale } = useI18n();
   return (
     <Link
       href={announcementHref(a)}
-      className="group relative isolate flex flex-col overflow-hidden rounded-[26px] border border-moon/25 bg-[color-mix(in_srgb,var(--color-moon-deep)_26%,var(--n-surface-1))] p-5"
+      className="group relative isolate flex flex-col overflow-hidden rounded-[26px] border border-moon/25 @max-[56rem]/page:hidden bg-[color-mix(in_srgb,var(--color-moon-deep)_26%,var(--n-surface-1))] p-5"
     >
       <div
         className="absolute inset-0 -z-10 bg-[radial-gradient(70%_50%_at_50%_0%,color-mix(in_srgb,var(--color-moon)_22%,transparent),transparent_70%)]"

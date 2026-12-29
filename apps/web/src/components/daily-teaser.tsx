@@ -1,5 +1,5 @@
 "use client";
-/** «Пісня дня» на головній: чи зіграно сьогодні й серія — видно без переходу. */
+/** «Пісня дня» смугою: чи зіграно сьогодні й серія — видно без переходу. */
 import { DAILY_SECONDS, dailyNumber } from "@musicdb/groove/clock";
 import { Play } from "lucide-react";
 import { useEffect } from "react";
@@ -12,14 +12,18 @@ import "./pages/daily.css";
 
 const kyivDay = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Kyiv" }).format(new Date());
 
-export function DailyTeaser() {
-  const t = useT();
+/** Сьогоднішня гра: спроби, чи закінчено й скільки днів поспіль. */
+export function useDailyToday() {
   useEffect(hydrateDaily, []);
   const { ready, all: games } = useDaily();
   const number = dailyNumber(kyivDay());
   const game = ready ? games.find((g) => g.number === number) : undefined;
-  const done = isDone(game);
-  const { streak } = dailyStats(games, number);
+  return { game, done: isDone(game), streak: dailyStats(games, number).streak };
+}
+
+export function DailyTeaser() {
+  const t = useT();
+  const { game, done, streak } = useDailyToday();
   return (
     <Link
       href="/daily"

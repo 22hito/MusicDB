@@ -1,0 +1,101 @@
+/* Стартові сторінки зон і рядок «сьогодні» на головній. Колір зони — у --n-accent (див. [data-zone] у токенах). */
+@layer components {
+  .zone-door {
+    min-height: 112px;
+    background: color-mix(in srgb, var(--n-accent) 11%, var(--n-surface-1));
+    transition:
+      background-color 160ms ease,
+      scale 160ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .zone-door:active {
+    scale: 0.985;
+  }
+  .zone-disc {
+    background: repeating-radial-gradient(circle, #0a0c10 0 2px, #1a1e25 2.5px 4px);
+  }
+  .zone-date {
+    background: rgb(8 9 20 / 0.82);
+    color: #fff;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .zone-door:hover {
+      background: color-mix(in srgb, var(--n-accent) 19%, var(--n-surface-1));
+    }
+  }
+
+  /* Знаки ігор на плитках «Грати» — у кольорах самої плитки (quiz.css, --quiz). */
+  .quiz-sign[data-id="wheel"],
+  .quiz-sign[data-id="lab"],
+  .quiz-sign[data-id="beat"] {
+    top: 20px;
+    right: 20px;
+    line-height: 0;
+  }
+  /* Колесо заходить за кут плитки: ціле воно лізло б на назву. */
+  .quiz-sign[data-id="wheel"] {
+    top: -14px;
+    right: -14px;
+  }
+  .game-wheel {
+    display: block;
+    width: 104px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle, oklch(0.8 0.135 var(--quiz)) 0 17%, transparent 17.5%),
+      repeating-conic-gradient(
+        oklch(0.66 0.17 var(--quiz)) 0 30deg,
+        oklch(0.5 0.14 var(--quiz)) 30deg 60deg,
+        oklch(0.91 0.07 var(--quiz)) 60deg 90deg
+      );
+    transition: rotate 600ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .game-eyes {
+    display: flex;
+    gap: 8px;
+  }
+  .game-eyes i {
+    display: block;
+    width: 62px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      oklch(0.24 0.06 var(--quiz)) 0 22%,
+      oklch(0.91 0.07 var(--quiz)) 23% 38%,
+      oklch(0.66 0.17 var(--quiz)) 39% 54%,
+      oklch(0.5 0.16 var(--quiz)) 55% 70%
+    );
+  }
+  .game-steps {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 5px;
+    width: 116px;
+  }
+  .game-steps i {
+    aspect-ratio: 1;
+    border-radius: 5px;
+    background: oklch(0.72 0.14 var(--quiz));
+  }
+  .game-steps i[data-on] {
+    background: oklch(0.42 0.12 var(--quiz));
+  }
+  @media (min-width: 640px) {
+    .game-wheel {
+      width: 148px;
+    }
+    .game-eyes i {
+      width: 96px;
+    }
+    .game-steps {
+      width: 190px;
+      gap: 7px;
+    }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .quiz-tile:hover .game-wheel {
+      rotate: 90deg;
+    }
+  }
+}

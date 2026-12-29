@@ -734,9 +734,23 @@
   .shell[data-collapsed] {
     --sidebar-w: 76px;
   }
-  /* Бібліотека під розділами: скільки місця їй лишити, коли на все не вистачає; решта розділів гортається. */
+  /*
+   * Бібліотека під розділами: скільки місця їй лишити, коли на все не вистачає; решта розділів гортається.
+   * --zones-h — висота перемикача зон (zones.tsx) у трьох його виглядах.
+   */
   .library-box {
-    flex: 1 0 min(var(--library-user, clamp(96px, 26dvh, 200px)), 100% - var(--topbar) - 104px);
+    --zones-h: 70px;
+    flex: 1 0
+      min(var(--library-user, clamp(96px, 26dvh, 200px)), 100% - var(--topbar) - var(--zones-h) - 104px);
+    @container side (max-width: 15.5rem) {
+      --zones-h: 96px;
+    }
+    @container side (max-width: 8rem) {
+      --zones-h: 228px;
+      @media (max-height: 500px) {
+        --zones-h: 74px;
+      }
+    }
   }
 
   /* Рухома межа: тонка смужка на краю панелі, з «ручкою» посередині. */

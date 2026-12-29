@@ -75,7 +75,9 @@ const config: NextConfig = {
   // Сторінки v1 → відповідники v2 (старі закладки й посилання не ламаються).
   async redirects() {
     return [
-      // /top, /explore, /wheel, /battle, /taste, /artists, /recommendations — є й у v2.
+      // /top, /wheel, /battle, /taste, /artists, /recommendations — є й у v2.
+      // «Цікаве» розійшлося по зонах сайту.
+      { source: "/explore", destination: "/", permanent: true },
       { source: "/charts", destination: "/top", permanent: false },
       { source: "/graph", destination: "/time-machine", permanent: false },
       { source: "/background", destination: "/catalog?source=background", permanent: true },
