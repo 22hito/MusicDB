@@ -143,7 +143,10 @@ export function PlayerDock() {
             >
               <ListMusic className="size-[18px]" />
             </IconButton>
-            <SleepTimerButton />
+            {/* Коли сторінку звужено панелями, лишаємо головне: ці дії є в повноекранному плеєрі. */}
+            <span className="contents @max-[36rem]/page:hidden">
+              <SleepTimerButton />
+            </span>
             <Volume className="max-lg:hidden" />
             {hasVideo ? (
               <IconButton
@@ -160,7 +163,12 @@ export function PlayerDock() {
               </IconButton>
             ) : null}
             {isVideo ? (
-              <IconButton label={t("player.videoFullscreen")} size="sm" onClick={enterVideoFullscreen}>
+              <IconButton
+                label={t("player.videoFullscreen")}
+                size="sm"
+                onClick={enterVideoFullscreen}
+                className="@max-[36rem]/page:hidden"
+              >
                 <Expand className="size-4" />
               </IconButton>
             ) : null}
@@ -255,6 +263,7 @@ export function Controls({ large }: { large?: boolean }) {
   const st = playerStore.getState;
   const playing = status === "playing" || status === "loading";
   const iconSize = large ? "size-7" : "size-5";
+  const extra = large ? {} : { className: "@max-[36rem]/page:hidden" };
   return (
     <div className={cn("flex items-center", large ? "gap-6" : "gap-2")}>
       <IconButton
@@ -263,6 +272,7 @@ export function Controls({ large }: { large?: boolean }) {
         active={shuffle}
         onClick={() => st().toggleShuffle()}
         disabled={!hasTrack}
+        {...extra}
       >
         <Shuffle className={large ? "size-6" : "size-4"} />
       </IconButton>
@@ -318,6 +328,7 @@ export function Controls({ large }: { large?: boolean }) {
         active={repeat !== "off"}
         onClick={() => st().cycleRepeat()}
         disabled={!hasTrack}
+        {...extra}
       >
         {repeat === "one" ? (
           <Repeat1 className={large ? "size-6" : "size-4"} />

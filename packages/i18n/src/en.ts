@@ -51,6 +51,7 @@ export const en: Shape<Messages> = {
     add: "Add",
   },
   nav: {
+    resize: "Drag to resize. Double-click to reset",
     lab: "Genre by ear",
     stats: "My stats",
     timeMachine: "Time machine",

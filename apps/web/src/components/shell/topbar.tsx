@@ -104,7 +104,7 @@ export function TopBar({ scrolled }: { scrolled: boolean }) {
             className="h-11 w-full rounded-xl border border-line/80 bg-surface-1/70 pr-16 pl-11 text-[14.5px] max-[359px]:placeholder:text-transparent text-fg backdrop-blur transition-colors outline-none placeholder:text-subtle max-sm:pl-10 max-sm:pr-3 hover:border-line-strong focus:border-accent focus:bg-surface-1"
           />
           {!q ? (
-            <kbd className="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded-md border border-line px-1.5 py-0.5 font-sans text-[10px] text-subtle sm:block [@media(pointer:coarse)]:hidden">
+            <kbd className="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded-md border border-line px-1.5 py-0.5 font-sans text-[10px] text-subtle sm:@min-[40rem]/page:block [@media(pointer:coarse)]:hidden">
               Ctrl K
             </kbd>
           ) : null}
@@ -178,7 +178,11 @@ export function TopBar({ scrolled }: { scrolled: boolean }) {
           </>
         ) : (
           <>
-            <Button variant="ghost" className="hidden sm:inline-flex" onClick={() => router.push("/signup")}>
+            <Button
+              variant="ghost"
+              className="hidden sm:@min-[36rem]/page:inline-flex"
+              onClick={() => router.push("/signup")}
+            >
               {t("common.signUp")}
             </Button>
             <Button size="md" onClick={() => router.push(`/login?next=${encodeURIComponent(pathname)}`)}>

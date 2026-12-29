@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { Providers } from "@/components/providers";
 import { PwaHost } from "@/components/pwa";
 import { Messages } from "@/lib/messages";
+import { PANELS_COOKIE, panelVars } from "@/lib/panels";
 import { getLocale, getT, getZone, hasSession } from "@/lib/server";
 import { siteUrl } from "@/lib/site";
 import "./globals.css";
@@ -100,6 +101,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       data-accent={normalizeAccent(accent)}
       data-motion={motion === "full" || motion === "reduced" ? motion : "system"}
       className={`${inter.variable} ${interExt.variable} ${playfair.variable} ${oswald.variable}`}
+      style={panelVars(jar.get(PANELS_COOKIE)?.value)}
       suppressHydrationWarning
     >
       <head>
