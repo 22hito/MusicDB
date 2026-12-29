@@ -385,7 +385,7 @@ export const en: Shape<Messages> = {
     moreCities: "and {count} more",
     allDates: "All dates ({count})",
     empty: "No concerts here yet. Listings are updated several times a day.",
-    note: "Dates and prices come from TicketsBox, Gastroli, SoldOut and MusicBrainz. Check them on the ticket page.",
+    note: "Dates and prices come from Vechornytsi, numotamo, moemisto, TicketsBox, Gastroli, SoldOut, mticket and MusicBrainz. Check them on the ticket page.",
   },
   releases: {
     title: "Releases",

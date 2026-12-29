@@ -27,7 +27,19 @@
     },
     {
       "path": "/v1/cron/concerts",
+      "schedule": "41 0 * * *"
+    },
+    {
+      "path": "/v1/cron/concerts",
+      "schedule": "41 2 * * *"
+    },
+    {
+      "path": "/v1/cron/concerts",
       "schedule": "41 4 * * *"
+    },
+    {
+      "path": "/v1/cron/concerts",
+      "schedule": "41 6 * * *"
     },
     {
       "path": "/v1/cron/concerts",
@@ -35,7 +47,15 @@
     },
     {
       "path": "/v1/cron/concerts",
+      "schedule": "41 10 * * *"
+    },
+    {
+      "path": "/v1/cron/concerts",
       "schedule": "41 12 * * *"
+    },
+    {
+      "path": "/v1/cron/concerts",
+      "schedule": "41 14 * * *"
     },
     {
       "path": "/v1/cron/concerts",
@@ -43,7 +63,15 @@
     },
     {
       "path": "/v1/cron/concerts",
+      "schedule": "41 18 * * *"
+    },
+    {
+      "path": "/v1/cron/concerts",
       "schedule": "41 20 * * *"
+    },
+    {
+      "path": "/v1/cron/concerts",
+      "schedule": "41 22 * * *"
     }
   ]
 }

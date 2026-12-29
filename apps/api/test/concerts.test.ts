@@ -1,35 +1,49 @@
 import { artists, concertChecks, concerts, notifications, trackArtists, tracks } from "@musicdb/db";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { billing, titleKey } from "../src/modules/concerts/match";
+import { billing, sameShow, titleKey } from "../src/modules/concerts/match";
+import { pace } from "../src/modules/concerts/pace";
 import { countryCode, romanize, ukrainianCity, worldCity } from "../src/modules/concerts/places";
-import { runConcertSync } from "../src/modules/concerts/sync";
-import { parseEvent } from "../src/modules/concerts/ukraine";
+import { runConcertSync, worldSpans } from "../src/modules/concerts/sync";
+import { localTitle, parseEvent, parseMticket } from "../src/modules/concerts/ukraine";
 import { createTestApp, seedCatalog, type TestApp } from "./harness";
 
 // Синхронізація чекає секунду між запитами — у тестах час не йде.
-vi.mock("../src/modules/concerts/ukraine", async (load) => ({
-  ...(await load<typeof import("../src/modules/concerts/ukraine")>()),
-  PAUSE_MS: 0,
-}));
+pace.on = false;
 
 const TODAY = new Date().toISOString().slice(0, 10);
 const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
 
-type Gig = { name: string; day: string; city?: string; type?: string; status?: string; price?: number };
-const html = (g: Gig) =>
-  `<script type="application/ld+json">${JSON.stringify({
-    "@context": "https://schema.org",
-    "@type": g.type ?? "MusicEvent",
-    name: g.name,
-    startDate: `${g.day}T19:00:00+02:00`,
-    eventStatus: `https://schema.org/Event${g.status ?? "Scheduled"}`,
-    location: {
-      name: "Палац &quot;Україна&quot;",
-      address: { addressLocality: g.city ?? "Київ", addressCountry: "Україна" },
-    },
-    offers: { price: String(g.price ?? 790), priceCurrency: "UAH" },
-  })}</script>`;
+type Gig = {
+  name: string;
+  day: string;
+  city?: string;
+  type?: string;
+  status?: string;
+  price?: number;
+  url?: string;
+  sold?: boolean;
+  by?: string;
+};
+const ld = (g: Gig) => ({
+  "@context": "https://schema.org",
+  "@type": g.type ?? "MusicEvent",
+  name: g.name,
+  url: g.url,
+  performer: g.by && { name: g.by },
+  startDate: `${g.day}T19:00:00+02:00`,
+  eventStatus: `https://schema.org/Event${g.status ?? "Scheduled"}`,
+  location: {
+    name: "Палац &quot;Україна&quot;",
+    address: { addressLocality: g.city ?? "Київ", addressCountry: "Україна" },
+  },
+  offers: {
+    price: String(g.price ?? 790),
+    priceCurrency: "UAH",
+    availability: `https://schema.org/${g.sold ? "SoldOut" : "InStock"}`,
+  },
+});
+const html = (g: Gig) => `<script type="application/ld+json">${JSON.stringify(ld(g))}</script>`;
 
 describe("назви афіш", () => {
   it("знаходить артиста в назві", () => {
@@ -63,6 +77,40 @@ describe("назви афіш", () => {
   });
 });
 
+describe("та сама програма в двох афішах", () => {
+  it("упізнає за спільними словами", () => {
+    expect(sameShow("Новорічні Пори року. Вівальді та П'яццолла при свічках", "Пори року при свічках")).toBe(
+      true,
+    );
+    expect(sameShow("Queen при свічках", "Музика Queen при свічках")).toBe(true);
+    expect(sameShow("На свята - Концерт ВІА Квартирник", "ВІА «Квартирник» концерт «На свята»")).toBe(true);
+    expect(sameShow("Наталя Могилевська", "Наталія Могилевська")).toBe(true);
+  });
+  it("самих свічок замало", () => {
+    expect(sameShow("Sting при свічках", "Queen при свічках")).toBe(false);
+    expect(sameShow("При свічках", "Queen при свічках")).toBe(false);
+    expect(sameShow("Концерт", "Великий концерт")).toBe(false);
+  });
+  it("місто й дату з назви прибирає", () => {
+    expect(localTitle("ТІК 5 січня у Вінниці", "Вінниці")).toBe("ТІК");
+    expect(localTitle("Phil It - Концерт у Києві", "Києві")).toBe("Phil It");
+    expect(localTitle("Сергій Асафатов з концертом у Львові", "Львові")).toBe("Сергій Асафатов");
+    expect(localTitle("Хор «Гомін»", "Львові")).toBe("Хор «Гомін»");
+  });
+});
+
+describe("відрізки MusicBrainz", () => {
+  it("ідуть підряд, без дірок і минулого", () => {
+    for (const today of ["2026-12-29", "2027-01-31", "2028-02-15"]) {
+      const spans = worldSpans(today);
+      expect(spans[0]!.from).toBe(today);
+      for (let i = 1; i < spans.length; i++)
+        expect(Date.parse(spans[i]!.from) - Date.parse(spans[i - 1]!.to)).toBe(86_400_000);
+      expect(new Set(spans.map((s) => s.key)).size).toBe(spans.length);
+    }
+  });
+});
+
 describe("міста й країни", () => {
   it("українські назви латиницею", () => {
     expect(romanize("Кам'янець-Подільський")).toBe("Kamianets-Podilskyi");
@@ -74,6 +122,8 @@ describe("міста й країни", () => {
     expect(worldCity("Köln")).toEqual({ city: "Кельн", cityEn: "Cologne" });
     expect(countryCode("Україна")).toBe("UA");
     expect(countryCode("Poland")).toBe("PL");
+    expect(worldCity("krakow")).toEqual({ city: "Краків", cityEn: "Kraków" });
+    expect(ukrainianCity("Козятин, Вінницька обл.").city).toBe("Козятин");
   });
 });
 
@@ -90,6 +140,31 @@ describe("сторінка події", () => {
     );
     expect(parseEvent("<html>Just a moment...</html>")).toBeNull();
   });
+  it("mticket: місто з адреси, концерти — з рубрики", () => {
+    const show = html({ name: "Monatik Europe Tour 2027. Berlin", day: day(50), city: "Берлин" }).replace(
+      '"Україна"',
+      '"Германия"',
+    );
+    const at = "https://mticket.eu/uk/berlin/monatik-europe-tour-2027-3964.html";
+    const crumbs = (name: string) =>
+      `<script type="application/ld+json">{"@type":"BreadcrumbList","itemListElement":[{"item":{"name":"${name}"}}]}</script>`;
+    expect(parseMticket(show + crumbs("КОНЦЕРТИ"), at)).toMatchObject({
+      title: "Monatik Europe Tour 2027",
+      city: "Берлін",
+      cityEn: "Berlin",
+      country: "DE",
+      music: true,
+    });
+    expect(parseMticket(show + crumbs("ЦИРК"), at)?.music).toBe(false);
+    expect(billing("Monatik Europe Tour 2027")).toContainEqual(["Monatik Europe Tour 2027", "Monatik"]);
+  });
+  it("розпродане показує без квитків і ціни", () => {
+    expect(parseEvent(html({ name: "DREVO", day: day(30), sold: true }))).toMatchObject({
+      tickets: false,
+      price: null,
+    });
+    expect(parseEvent(html({ name: "DREVO", day: day(30) }))?.tickets).toBe(true);
+  });
 });
 
 describe("оновлення концертів", () => {
@@ -100,6 +175,10 @@ describe("оновлення концертів", () => {
   /** Афіші: адреса сторінки TicketsBox → подія. */
   let gigs: Record<string, Gig> = {};
   let world: unknown[] = [];
+  /** Списки: каталог numotamo (сторінками), стрічка «Вечорниць» і Львів на moemisto. */
+  let numotamo: Gig[][] = [];
+  let lviv: Gig[] = [];
+  let feed: unknown[] = [];
   let blocked = false;
   const url = (slug: string) => `https://kyiv.ticketsbox.com/event/${slug}.html`;
 
@@ -112,16 +191,31 @@ describe("оновлення концертів", () => {
       if (u.startsWith("https://ticketsbox.com/concert/")) {
         if (blocked) return new Response("Just a moment...", { status: 403 });
         return new Response(
-          Object.keys(gigs)
-            .map((s) => `<button data-favorite-url="${url(s)}">`)
-            .join(""),
+          `<script type="application/ld+json">${JSON.stringify({
+            "@type": "CollectionPage",
+            mainEntity: { itemListElement: Object.keys(gigs).map((s) => ({ url: url(s) })) },
+          })}</script>`,
         );
       }
+      if (u.startsWith("https://numotamo.com/")) {
+        if (blocked) return new Response("Just a moment...", { status: 403 });
+        const n = Number(u.match(/page=(\d+)/)?.[1] ?? 1);
+        const items = u.includes("/concerts") ? (numotamo[n - 1] ?? []) : [];
+        return new Response(
+          `<script type="application/ld+json">${JSON.stringify({
+            "@type": "CollectionPage",
+            mainEntity: { itemListElement: items.map((g) => ({ item: ld(g) })) },
+          })}</script>`,
+        );
+      }
+      if (u.startsWith("https://vechornytsi.org/")) return Response.json({ events: feed });
+      if (u.startsWith("https://moemisto.ua/"))
+        return new Response(u.includes("/lviv/") ? lviv.map(html).join("") : "");
       if (u.includes("ticketsbox.com/event/")) {
         const gig = gigs[u.match(/event\/(.+)\.html/)![1]!];
         return gig ? new Response(html(gig)) : new Response("", { status: 404 });
       }
-      if (/gastroli|soldout/.test(u)) return new Response("<urlset></urlset>");
+      if (/gastroli|soldout|mticket/.test(u)) return new Response("<urlset></urlset>");
       if (u.includes("/ws/2/event")) {
         const [, from, to] = decodeURIComponent(u).match(/begin:\[(\S+) TO (\S+)\]/)!;
         const events = world.filter((e) => {
@@ -222,8 +316,12 @@ describe("оновлення концертів", () => {
     expect(Object.keys(byTitle).sort()).toEqual([
       "DREVO",
       "Frank Sinatra. Christmas collection",
+      "Sting при свічках",
       "Tour: Cologne",
     ]);
+    expect(byTitle["Sting при свічках"].artists).toEqual([]);
+    const known = await get("/v1/concerts?known=true");
+    expect(known.items.map((c: { title: string }) => c.title)).toEqual(["DREVO", "Tour: Cologne"]);
     expect(byTitle.DREVO).toMatchObject({
       city: "Київ",
       cityEn: "Kyiv",
@@ -244,12 +342,12 @@ describe("оновлення концертів", () => {
 
   it("країна, місто, тури, артист і свої концерти", async () => {
     const ua = await get("/v1/concerts?country=UA&city=Kyiv");
-    expect(ua.items).toHaveLength(2);
+    expect(ua.items).toHaveLength(3);
     const tours = await get("/v1/concerts/tours?country=UA");
     expect(tours.items).toMatchObject([{ artist: { id: "drevo" }, count: 1, cityCount: 1 }]);
     const places = await get("/v1/concerts/places");
     expect(places.countries).toEqual([
-      { code: "UA", count: 2 },
+      { code: "UA", count: 3 },
       { code: "DE", count: 1 },
     ]);
     const artist = await get("/v1/artists/drevo");
@@ -282,7 +380,7 @@ describe("оновлення концертів", () => {
     blocked = true;
     const down = await run();
     expect(down.errors).toContain("ticketsbox.com 403");
-    expect((await get("/v1/concerts?country=UA&limit=50")).items).toHaveLength(4);
+    expect((await get("/v1/concerts?country=UA&limit=50")).items).toHaveLength(5);
 
     blocked = false;
     const { odesa: _, ...rest } = gigs;
@@ -294,9 +392,99 @@ describe("оновлення концертів", () => {
     const left = await get("/v1/concerts?limit=50");
     expect(left.items.map((c: { city: string; day: string }) => [c.city, c.day])).toEqual([
       ["Київ", day(5)],
+      ["Київ", day(6)],
       ["Київ", day(20)],
       ["Львів", day(25)],
     ]);
+  });
+
+  it("список цілком: сторінки, інша афіша тієї самої програми, розпродане, скасоване", async () => {
+    const at = (slug: string) => `https://numotamo.com/uk/event/${slug}`;
+    numotamo = [
+      [
+        { name: "DREVO", day: day(33), city: "Прага", url: at("praha") },
+        { name: "Музика Sting при свічках", day: day(6), url: at("sting") },
+        { name: "DREVO & Moby", day: day(36), url: at("moby"), by: "Kyiv Mozart Orchestra" },
+      ],
+      [
+        { name: "Хор «Гомін»", day: day(34), url: at("homin"), sold: true },
+        { name: "DREVO", day: day(35), url: at("off"), status: "Cancelled" },
+        { name: "Комедія «Він»", day: day(35), url: at("play"), type: "TheaterEvent" },
+      ],
+    ];
+    lviv = [
+      { name: "DREVO з концертом у Львові", day: day(25), type: "Event", url: "https://moemisto.ua/lviv/1" },
+      { name: "Гурт KANA у Львові", day: day(26), type: "Event", url: "https://moemisto.ua/lviv/2" },
+      { name: "Точка збору у Львові", day: day(27), url: "https://moemisto.ua/lviv/3" },
+    ];
+    const show = (slug: string, artist: string, extra: object = {}) => ({
+      title: { uk: `${artist} | Стокгольм`, en: null },
+      startsAt: `${day(40)}T23:30:00.000Z`,
+      timezone: "Europe/Stockholm",
+      venue: { name: "Fållan", city: "Стокгольм", cityEn: "Stockholm" },
+      artists: [{ name: artist }],
+      priceFrom: { amount: 4400, currency: "EUR" },
+      soldOut: false,
+      badges: [],
+      urls: { page: `https://vechornytsi.org/events/${slug}` },
+      ...extra,
+    });
+    feed = [show("drevo", "DREVO"), show("oi", "Ой щось буде", { badges: [{ slug: "standup" }] })];
+    await stale();
+    const stats = await run();
+    expect(stats.lists).toBe(3);
+    const [abroad] = await t.db.select().from(concerts).where(eq(concerts.source, "vechornytsi"));
+    // 23:30 за Гринвічем — у Стокгольмі вже наступний день.
+    expect(abroad).toMatchObject({
+      title: "DREVO",
+      day: day(41),
+      city: "Стокгольм",
+      country: "SE",
+      price: 44,
+      currency: "EUR",
+    });
+    expect(await t.db.$count(concerts, eq(concerts.source, "vechornytsi"))).toBe(1);
+    const from = async (source: string) =>
+      (await t.db.select().from(concerts).where(eq(concerts.source, source)).orderBy(concerts.day)).map(
+        (c) => [c.title, c.city, c.tickets],
+      );
+    expect(await from("numotamo")).toEqual([
+      ["DREVO", "Прага", true],
+      ["Хор «Гомін»", "Київ", false],
+      ["DREVO & Moby", "Київ", true],
+    ]);
+    // Грає оркестр, а не ті, хто в назві.
+    const covers = await get(`/v1/concerts?limit=50`);
+    expect(covers.items.find((c: { title: string }) => c.title === "DREVO & Moby").artists).toEqual([]);
+    // DREVO у Львові того дня вже є з TicketsBox.
+    expect(await from("moemisto")).toEqual([["Гурт KANA", "Львів", true]]);
+    // Перше наповнення списку — без сповіщень; удруге за пів дня список не читаємо.
+    const told = await t.db.select().from(notifications).where(eq(notifications.userId, fan.id));
+    expect(told).toHaveLength(1);
+    numotamo = [[]];
+    expect((await run()).lists).toBe(0);
+    expect(await from("numotamo")).toHaveLength(3);
+  });
+
+  it("список зменшився — зникле прибираємо, відмовили — чекаємо пів дня", async () => {
+    numotamo = [
+      [
+        { name: "DREVO", day: day(33), city: "Прага", url: "https://numotamo.com/uk/event/praha" },
+        { name: "Хор «Гомін»", day: day(34), url: "https://numotamo.com/uk/event/homin", sold: true },
+      ],
+    ];
+    await stale();
+    await run();
+    const [n] = await t.db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(concerts)
+      .where(eq(concerts.source, "numotamo"));
+    expect(n!.n).toBe(2);
+    await stale();
+    blocked = true;
+    expect((await run()).errors).toContain("numotamo.com 403");
+    blocked = false;
+    expect((await run()).lists).toBe(0);
   });
 
   it("кнопка й розклад закриті для сторонніх", async () => {

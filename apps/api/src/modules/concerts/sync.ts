@@ -1,12 +1,13 @@
 /**
- * Оновлення концертів (cron кілька разів на день і кнопка в адмінці). Кожен запуск робить стільки, скільки встигне:
+ * Оновлення концертів (cron кожні дві години й кнопка в адмінці). Кожен запуск робить стільки, скільки встигне:
  *
- * 1. Українські афіші: список сторінок → нові й давно не перевірені читаємо по одній на секунду. Сторінка зникла зі
- *    списку — концерт прибираємо.
- * 2. MusicBrainz: місяць за місяцем, давно не перевірені першими; беремо лише виконавців, які є в каталозі.
+ * 1. Афіші, де все є в списку (Вечорниці, numotamo, moemisto): двічі на день читаємо список і звіряємо з базою.
+ * 2. Афіші, де подія описана на своїй сторінці (TicketsBox, Gastroli, SoldOut, mticket): нові й давно не перевірені
+ *    сторінки читаємо по одній на секунду.
+ * 3. MusicBrainz: десять днів за раз, давно не перевірені першими; беремо лише виконавців, які є в каталозі.
  *
- * Джерела опитуються водночас: у кожного своя черга й своя пауза. Недоступне джерело решті не заважає, а його
- * концерти лишаються, доки воно не відповість.
+ * Концерт зник зі списку — прибираємо. Джерела опитуються водночас: у кожного своя черга й своя пауза. Недоступне
+ * джерело решті не заважає, а його концерти лишаються, доки воно не відповість.
  */
 import {
   artistFollows,
@@ -23,17 +24,19 @@ import { and, eq, gt, gte, inArray, isNotNull, isNull, lt, lte, notInArray, or, 
 import type { Deps } from "../../context";
 import { addDays, dayIn, SOURCE_ZONE } from "../releases-feed/text";
 import { notify } from "../social/notify";
-import { billing, nameKeys, titleKey } from "./match";
+import { billing, nameKeys, sameShow, titleKey } from "./match";
 import { musicbrainz, OutOfTime, type WorldEvent } from "./musicbrainz";
 import { worldCity } from "./places";
-import { FEEDS, type FeedEvent, type FeedName, PAUSE_MS, readEvent } from "./ukraine";
+import { FEEDS, type FeedEvent, type FeedName, LISTS, type ListName, pause, readEvent } from "./ukraine";
 
 export type ConcertSyncStats = {
   created: number;
   updated: number;
   removed: number;
+  /** Прочитані цілком списки, сторінки подій і відрізки MusicBrainz. */
+  lists: number;
   pages: number;
-  months: number;
+  world: number;
   notified: number;
   errors: string[];
 };
@@ -49,9 +52,12 @@ type Ctx = {
   fresh: Fresh[];
 };
 
+const RECHECK_LIST_HOURS = 11;
 const RECHECK_PAGE_HOURS = 44;
-const RECHECK_MONTH_HOURS = 20;
+const RECHECK_WORLD_HOURS = 44;
 const MONTHS_AHEAD = 14;
+/** Афіша просить її не читати: цього запуску більше не чіпаємо. */
+const REFUSED = / (401|403|429)$/;
 /** Одному виконавцеві — не більше одного сповіщення про концерти за два тижні. */
 const NOTIFY_DAYS = 14;
 
@@ -67,17 +73,32 @@ async function save(ctx: Ctx, row: Row, artistIds: string[], quiet: boolean) {
   const { db } = ctx;
   const who = row.festival || !artistIds[0] ? titleKey(row.title) : artistIds[0];
   const values = { ...row, dedupeKey: `${row.day}|${slugify(row.cityEn)}|${who}` };
-  const known = await db
-    .select({ id: concerts.id, source: concerts.source, key: concerts.sourceKey, tickets: concerts.tickets })
+  const near = await db
+    .select({
+      id: concerts.id,
+      source: concerts.source,
+      key: concerts.sourceKey,
+      dedupeKey: concerts.dedupeKey,
+      tickets: concerts.tickets,
+      title: concerts.title,
+      time: concerts.time,
+    })
     .from(concerts)
     .where(
       or(
-        eq(concerts.dedupeKey, values.dedupeKey),
+        and(eq(concerts.day, row.day), eq(concerts.cityEn, row.cityEn)),
         and(eq(concerts.source, row.source), eq(concerts.sourceKey, row.sourceKey)),
       ),
     );
-  const same = known.find((k) => k.source === row.source && k.key === row.sourceKey);
-  const twin = known.find((k) => k !== same);
+  const same = near.find((k) => k.source === row.source && k.key === row.sourceKey);
+  const twin = near.find(
+    (k) =>
+      k !== same &&
+      (k.dedupeKey === values.dedupeKey ||
+        // Ту саму програму назвали трохи інакше.
+        ((k.time ? k.time === row.time || !row.time : k.source !== row.source) &&
+          sameShow(k.title, row.title))),
+  );
   if (twin && same) await db.delete(concerts).where(eq(concerts.id, same.id));
   if (twin && (twin.tickets || !row.tickets)) return;
   const target = twin ?? same;
@@ -114,7 +135,8 @@ const remove = async (ctx: Ctx, where: Parameters<ReturnType<Database["delete"]>
 /**
  * Виконавці з назви афіші. Імені замало: «Queen», «Chico» чи «Lama» є в багатьох країнах, а в наших афішах під
  * світовими іменами часто грають триб'юти. Тому вагома ознака — артист з України або співає кирилицею. Без неї
- * досить точного імені лише для невеликого виконавця, про країну якого нічого не відомо.
+ * досить точного імені лише для невеликого виконавця, про країну якого нічого не відомо, — і лише коли назва складається з
+ * нього самого: «Billie Eilish & Lana Del Rey» грає місцевий оркестр.
  */
 async function billedArtists(db: Database, groups: string[][]): Promise<string[]> {
   if (!groups.length) return [];
@@ -127,7 +149,7 @@ async function billedArtists(db: Database, groups: string[][]): Promise<string[]
       slug: artists.slug,
       tracks: artists.trackCount,
       country: artists.country,
-      ours: sql<boolean>`(${artists.country} = 'UA' or ${artists.name} ~* '[а-яіїєґ]' or exists (
+      ours: sql<boolean>`(${artists.country} = 'UA' or ${artists.name} ~* '[а-яіїєґ]' or ${artists.country} is null and exists (
         select 1 from track_artists ta join tracks t on t.id = ta.track_id
         where ta.artist_id = ${artists.id} and t.title ~* '[а-яіїєґ]'))`,
     })
@@ -144,33 +166,92 @@ async function billedArtists(db: Database, groups: string[][]): Promise<string[]
         ),
       ),
     );
-  const pick = (variants: string[]) => {
+  const pick = (variants: string[], whole = false) => {
     const k = variants.map(nameKeys);
     const same = (r: (typeof rows)[number]) => k.some((x) => x.name === r.name);
     return rows
       .filter((r) =>
         r.ours
           ? same(r) || (slugs.includes(r.slug) && k.some((x) => x.slug === r.slug))
-          : same(r) && !r.country && r.tracks < 100 && r.name.length >= 5,
+          : whole && same(r) && !r.country && r.tracks < 100 && r.name.length >= 5,
       )
       .sort((a, b) => Number(b.ours) - Number(a.ours) || b.tracks - a.tracks)[0]?.id;
   };
-  const whole = pick(groups[0]!);
+  const whole = pick(groups[0]!, true);
   if (whole) return [whole];
   return [...new Set(groups.slice(1).flatMap((g) => pick(g) ?? []))];
 }
 
-async function savePage(ctx: Ctx, source: FeedName, url: string, quiet: boolean, event: FeedEvent | null) {
-  const names = event && event.day >= ctx.today ? billing(event.title) : [];
-  const artistIds = await billedArtists(ctx.db, names);
-  // Без імені в назві — це програма («Пори року при свічках»), а не концерт артиста; фестивалі лишаємо.
-  const named = names.length > 0 || /fest|фест/i.test(event?.title ?? "");
-  if (!event || event.day < ctx.today || !named || !(event.music || artistIds.length)) {
+/** Чи концерт і чий він; null — минув, скасовано або це не музика. */
+async function readBill(ctx: Ctx, event: FeedEvent | null) {
+  if (!event || event.day < ctx.today) return null;
+  const { performers = [] } = event;
+  const title = normalizeName(event.title);
+  // Кого афіша назвала сама — надійніше за здогад із назви. А якщо в назві його немає, то назва — про те, що грають.
+  const covers = performers.length > 0 && !performers.some((p) => title.includes(normalizeName(p)));
+  const named =
+    performers.length > 1 ? [[performers.join(" & ")], ...performers.map((p) => [p])] : [performers];
+  const known = performers.length ? await billedArtists(ctx.db, named) : [];
+  const artistIds = known.length || covers ? known : await billedArtists(ctx.db, billing(event.title));
+  return event.music || artistIds.length ? artistIds : null;
+}
+
+async function savePage(
+  ctx: Ctx,
+  source: FeedName | ListName,
+  url: string,
+  quiet: boolean,
+  event: FeedEvent | null,
+) {
+  const artistIds = await readBill(ctx, event);
+  if (!event || !artistIds) {
     await remove(ctx, and(eq(concerts.source, source), eq(concerts.sourceKey, url)));
     return;
   }
-  const { music: _, ...facts } = event;
-  await save(ctx, { ...facts, source, sourceKey: url, url, tickets: true }, artistIds, quiet);
+  const { music: _, performers: __, ...facts } = event;
+  await save(ctx, { ...facts, source, sourceKey: url, url }, artistIds, quiet);
+}
+
+const FACTS = ["title", "day", "time", "city", "venue", "price", "currency", "tickets"] as const;
+
+/** Афіша, де все є в списку. Не встигли до кінця — наступний запуск пропустить уже збережене й продовжить. */
+async function syncList(ctx: Ctx, source: ListName) {
+  const { db } = ctx;
+  const key = `list:${source}`;
+  await db.insert(concertChecks).values({ key, source }).onConflictDoNothing();
+  const [check] = await db.select().from(concertChecks).where(eq(concertChecks.key, key));
+  if (check?.checkedAt && Date.now() - check.checkedAt.getTime() < RECHECK_LIST_HOURS * 3_600_000) return;
+  let list: Awaited<ReturnType<(typeof LISTS)[ListName]>>;
+  try {
+    list = await LISTS[source]();
+  } catch (err) {
+    // Відмовили — не наполягаємо й питаємо аж за пів дня.
+    if (err instanceof Error && REFUSED.test(err.message)) await checked(ctx, key);
+    throw err;
+  }
+  const rows = await db
+    .select({
+      row: concerts,
+      billed: sql<boolean>`exists (select 1 from ${concertArtists} where ${concertArtists.concertId} = ${concerts.id})`,
+    })
+    .from(concerts)
+    .where(eq(concerts.source, source));
+  const had = new Map(rows.map((r) => [r.row.sourceKey, r]));
+  if (!list.size || list.size < had.size / 2) throw new Error(`${source}: у списку лише ${list.size}`);
+  // Перше наповнення може тривати кілька запусків: доки список не дочитано, мовчимо.
+  const quiet = !check?.checkedAt || !had.size;
+  for (const [url, event] of list) {
+    if (Date.now() > ctx.deadline - 3000) return;
+    const old = had.get(url);
+    const same = old && event && FACTS.every((f) => old.row[f] === event[f]);
+    // Нічого не змінилося; артист без збігу міг тим часом з'явитися в каталозі, тож таких звіряємо щоразу.
+    if (same && (old.billed || !(await readBill(ctx, event))?.length)) continue;
+    await savePage(ctx, source, url, quiet, event);
+  }
+  const gone = [...had.keys()].filter((url) => !list.has(url));
+  if (gone.length) await remove(ctx, and(eq(concerts.source, source), inArray(concerts.sourceKey, gone)));
+  ctx.stats.lists++;
+  await checked(ctx, key);
 }
 
 async function syncFeed(ctx: Ctx, source: FeedName) {
@@ -207,17 +288,16 @@ async function syncFeed(ctx: Ctx, source: FeedName) {
     .from(concertChecks)
     .where(and(eq(concertChecks.source, source), staleSql(RECHECK_PAGE_HOURS)))
     .orderBy(sql`${concertChecks.checkedAt} asc nulls first`)
-    .limit(120);
+    .limit(250);
   for (const { key, quiet } of queue) {
     if (Date.now() > ctx.deadline - 3000) return;
-    await new Promise((done) => setTimeout(done, PAUSE_MS));
+    await pause();
     try {
       await savePage(ctx, source, key, quiet, await readEvent(key));
       ctx.stats.pages++;
     } catch (err) {
       const text = err instanceof Error ? err.message : String(err);
-      // Сайт просить не читати його — цього запуску більше не чіпаємо.
-      if (/ (401|403|429)$/.test(text)) throw err;
+      if (REFUSED.test(text)) throw err;
       if (/ (404|410)$/.test(text))
         await remove(ctx, and(eq(concerts.source, source), eq(concerts.sourceKey, key)));
       else ctx.stats.errors.push(text);
@@ -304,20 +384,31 @@ async function whereabouts(ctx: Ctx, mb: ReturnType<typeof musicbrainz>, events:
   return (e: WorldEvent) => (e.place && out.get(e.place.id)) || (e.area && out.get(e.area.id)) || null;
 }
 
-function monthWindow(today: string, n: number): { key: string; from: string; to: string } {
-  const first = new Date(`${today.slice(0, 7)}-01T00:00:00Z`);
-  first.setUTCMonth(first.getUTCMonth() + n);
-  const from = first.toISOString().slice(0, 10);
-  first.setUTCMonth(first.getUTCMonth() + (n === MONTHS_AHEAD ? 24 : 1));
-  const to = addDays(first.toISOString().slice(0, 10), -1);
-  return {
-    key: n === MONTHS_AHEAD ? "mb:later" : `mb:${from.slice(0, 7)}`,
-    from: from < today ? today : from,
-    to,
+type Span = { key: string; from: string; to: string };
+
+/**
+ * Відрізки, якими читаємо MusicBrainz: третини місяців, а все, що далі, — разом. Відрізок зберігаємо, лише дочитавши,
+ * а коли їхній сервер перевантажений, за запуск проходить десятка два запитів — на цілий місяць їх не вистачало.
+ */
+export function worldSpans(today: string): Span[] {
+  const start = (n: number) => {
+    const d = new Date(`${today.slice(0, 7)}-01T00:00:00Z`);
+    d.setUTCMonth(d.getUTCMonth() + n);
+    return d.toISOString().slice(0, 10);
   };
+  const spans = Array.from({ length: MONTHS_AHEAD }, (_, n) => {
+    const month = start(n).slice(0, 7);
+    return [
+      { key: `mb:${month}-1`, from: `${month}-01`, to: `${month}-10` },
+      { key: `mb:${month}-2`, from: `${month}-11`, to: `${month}-20` },
+      { key: `mb:${month}-3`, from: `${month}-21`, to: addDays(start(n + 1), -1) },
+    ];
+  }).flat();
+  spans.push({ key: "mb:later", from: start(MONTHS_AHEAD), to: addDays(start(MONTHS_AHEAD + 24), -1) });
+  return spans.filter((s) => s.to >= today).map((s) => (s.from < today ? { ...s, from: today } : s));
 }
 
-async function syncMonth(
+async function syncSpan(
   ctx: Ctx,
   mb: ReturnType<typeof musicbrainz>,
   w: { from: string; to: string },
@@ -353,7 +444,7 @@ async function syncMonth(
       quiet,
     );
   }
-  // Скасовані, перенесені на інший місяць або видалені редакторами.
+  // Скасовані, перенесені на інші дні або видалені редакторами.
   await remove(
     ctx,
     and(
@@ -367,8 +458,8 @@ async function syncMonth(
 
 async function syncWorld(ctx: Ctx) {
   const { db } = ctx;
-  const windows = Array.from({ length: MONTHS_AHEAD + 1 }, (_, n) => monthWindow(ctx.today, n));
-  const keys = windows.map((w) => w.key);
+  const spans = worldSpans(ctx.today);
+  const keys = spans.map((w) => w.key);
   await db
     .insert(concertChecks)
     .values(keys.map((key) => ({ key, source: "musicbrainz" })))
@@ -379,14 +470,14 @@ async function syncWorld(ctx: Ctx) {
   const due = await db
     .select({ key: concertChecks.key, checkedAt: concertChecks.checkedAt })
     .from(concertChecks)
-    .where(and(eq(concertChecks.source, "musicbrainz"), staleSql(RECHECK_MONTH_HOURS)))
+    .where(and(eq(concertChecks.source, "musicbrainz"), staleSql(RECHECK_WORLD_HOURS)))
     .orderBy(sql`${concertChecks.checkedAt} asc nulls first`, concertChecks.key);
   const mb = musicbrainz(ctx.deadline - 2000);
   for (const d of due) {
     if (Date.now() > ctx.deadline - 8000) return;
-    await syncMonth(ctx, mb, windows.find((w) => w.key === d.key)!, !d.checkedAt);
+    await syncSpan(ctx, mb, spans.find((w) => w.key === d.key)!, !d.checkedAt);
     await checked(ctx, d.key);
-    ctx.stats.months++;
+    ctx.stats.world++;
   }
 }
 
@@ -449,8 +540,9 @@ export async function runConcertSync(
     created: 0,
     updated: 0,
     removed: 0,
+    lists: 0,
     pages: 0,
-    months: 0,
+    world: 0,
     notified: 0,
     errors: [],
   };
@@ -474,6 +566,7 @@ export async function runConcertSync(
     }
   };
   await Promise.all([
+    ...(Object.keys(LISTS) as ListName[]).map((f) => guard(f, syncList(ctx, f))),
     ...(Object.keys(FEEDS) as FeedName[]).map((f) => guard(f, syncFeed(ctx, f))),
     guard("musicbrainz", syncWorld(ctx)),
   ]);

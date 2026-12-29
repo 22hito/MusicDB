@@ -1,15 +1,18 @@
 /**
- * Світові тури з MusicBrainz (відкриті дані, CC0). Пошук віддає не більше 500 подій на запит, тож питаємо помісячно.
+ * Світові тури з MusicBrainz (відкриті дані, CC0). Пошук віддає не більше 500 подій на запит, тож питаємо
+ * невеликими відрізками часу.
  * Однойменних гуртів багато, тому виконавця впізнаємо за його сторінкою Deezer: MusicBrainz знає її адресу, а ми —
  * той самий номер.
  */
+import { pace, wait } from "./pace";
+
 const ROOT = "https://musicbrainz.org/ws/2";
 const AGENT = "N-Owl/1.0 (https://nowl.pp.ua; nowl.support@gmail.com)";
 /** Правило MusicBrainz: не частіше одного запиту на секунду. */
 const PAUSE_MS = 1100;
 const BUSY_MS = 2000;
 
-/** Час запуску вийшов: решту місяців дочитає наступний. */
+/** Час запуску вийшов: решту дочитає наступний. */
 export class OutOfTime extends Error {}
 
 export type WorldEvent = {
@@ -55,13 +58,13 @@ export function musicbrainz(deadline: number) {
   let next = 0;
   const get = async <T>(path: string): Promise<T> => {
     while (true) {
-      const wait = Math.max(0, next - Date.now());
-      if (Date.now() + wait > deadline) throw new OutOfTime();
-      await new Promise((done) => setTimeout(done, wait));
+      const pauseLeft = pace.on ? Math.max(0, next - Date.now()) : 0;
+      if (Date.now() + pauseLeft > deadline) throw new OutOfTime();
+      await wait(pauseLeft);
       next = Date.now() + PAUSE_MS;
       const res = await fetch(`${ROOT}/${path}`, {
         headers: { "user-agent": AGENT, accept: "application/json" },
-        signal: AbortSignal.timeout(12_000),
+        signal: AbortSignal.timeout(8_000),
       }).catch(() => null);
       if (res?.ok) return (await res.json()) as T;
       // 503 — MusicBrainz зайнятий: ліміт спільний для всіх у світі, тож запит часто проходить з третього-п'ятого разу.

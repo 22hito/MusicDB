@@ -390,6 +390,8 @@ const concerts = {
       /** Місто латиницею (cityEn). */
       city: z.string().max(80).optional(),
       artistId: Id.optional(),
+      /** Лише ті, чиїх виконавців можна послухати на сайті. */
+      known: z.enum(["true", "false"]).optional(),
     }),
     response: page(Concert),
     edgeSeconds: 300,
@@ -1567,7 +1569,8 @@ const admin = {
       updated: z.number().int(),
       removed: z.number().int(),
       pages: z.number().int(),
-      months: z.number().int(),
+      lists: z.number().int(),
+      world: z.number().int(),
       notified: z.number().int(),
       errors: z.array(z.string()),
     }),
