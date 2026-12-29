@@ -160,7 +160,11 @@ const BY_UK = new Map(Object.entries(CITIES).map(([en, uk]) => [uk, en]));
 
 /** Місто з української афіші. */
 export const ukrainianCity = (name: string) => {
-  const city = name.replace(/^(?:м\.|місто|смт\.?|с\.)\s*/iu, "").trim();
+  // «Козятин, Вінницька обл.» — область зайва.
+  const city = name
+    .replace(/^(?:м\.|місто|смт\.?|с\.)\s*/iu, "")
+    .replace(/,.*$/, "")
+    .trim();
   return { city, cityEn: BY_UK.get(city) ?? romanize(city) };
 };
 /** MusicBrainz часом називає місто місцевою мовою, часом англійською. */
@@ -184,19 +188,27 @@ const LOCAL: Record<string, string> = {
   Bruxelles: "Brussels",
   Antwerpen: "Antwerp",
   "New York City": "New York",
+  Duesseldorf: "Düsseldorf",
+  Kishinev: "Chișinău",
+  Chisinau: "Chișinău",
 };
-/** Місто з MusicBrainz: одна латинська назва й українська, якщо знаємо. */
+/** «krakow», «Lodz» → «Kraków», «Łódź»: частина афіш пише без діакритики. */
+const plain = (name: string) =>
+  name.normalize("NFKD").replace(/\p{M}/gu, "").replace(/ł/gi, "l").toLowerCase();
+const BY_PLAIN = new Map(Object.keys(CITIES).map((en) => [plain(en), en]));
+
+/** Місто за кордоном: одна латинська назва й українська, якщо знаємо. */
 export function worldCity(name: string) {
-  const cityEn = LOCAL[name] ?? name;
+  const cityEn = LOCAL[name] ?? BY_PLAIN.get(plain(name)) ?? name;
   return { city: CITIES[cityEn] ?? cityEn, cityEn };
 }
 
 const CODES =
-  "AT BE BG CA CH CY CZ DE DK EE ES FI FR GB GE GR HR HU IE IL IT LT LU LV MD NL NO PL PT RO SE SI SK TR UA US".split(
+  "AE AM AT AU AZ BE BG CA CH CY CZ DE DK EE ES FI FR GB GE GR HR HU IE IL IT JP KZ LI LT LU LV MD MC ME MK MT NL NO PL PT RO RS SE SI SK TH TR UA US".split(
     " ",
   );
 const names = new Map(
-  ["uk", "en"].flatMap((locale) => {
+  ["uk", "en", "ru"].flatMap((locale) => {
     const dn = new Intl.DisplayNames([locale], { type: "region" });
     return CODES.map((code) => [dn.of(code)?.toLowerCase() ?? code, code] as const);
   }),
@@ -207,3 +219,16 @@ export function countryCode(value: string | null | undefined): string | null {
   if (!v) return null;
   return /^[A-Z]{2}$/.test(v) ? v : (names.get(v.toLowerCase()) ?? null);
 }
+
+/** Країна за часовим поясом — для афіш, які називають лише місто. */
+export const ZONE_COUNTRY: Record<string, string> = Object.fromEntries(
+  (
+    "Kyiv UA|Kiev UA|Warsaw PL|Berlin DE|Prague CZ|Bratislava SK|Vienna AT|Budapest HU|Bucharest RO|Chisinau MD|" +
+    "Vilnius LT|Riga LV|Tallinn EE|Helsinki FI|Stockholm SE|Oslo NO|Copenhagen DK|Amsterdam NL|Brussels BE|" +
+    "Luxembourg LU|Paris FR|London GB|Dublin IE|Madrid ES|Lisbon PT|Rome IT|Zurich CH|Vaduz LI|Ljubljana SI|" +
+    "Zagreb HR|Belgrade RS|Sofia BG|Athens GR|Istanbul TR|Monaco MC|Malta MT"
+  )
+    .split("|")
+    .map((x) => x.split(" "))
+    .map(([city, code]) => [`Europe/${city}`, code!]),
+);

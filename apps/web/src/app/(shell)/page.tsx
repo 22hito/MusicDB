@@ -15,7 +15,9 @@ export default async function HomePage() {
       data={[
         want(endpoints.releases.newReleases, { query: { limit: 16, days: 21 } }),
         want(endpoints.announcements.list, { query: { limit: 12 } }, { guestOnly: true }),
-        want(endpoints.concerts.list, { query: { limit: NEAREST, ...(country ? { country } : {}) } }),
+        want(endpoints.concerts.list, {
+          query: { limit: NEAREST, known: "true", ...(country ? { country } : {}) },
+        }),
         want(endpoints.discover.home, undefined, { guestOnly: true }),
       ]}
     >

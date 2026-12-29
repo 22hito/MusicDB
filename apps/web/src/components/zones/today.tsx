@@ -33,13 +33,13 @@ export function useGenreOfDay(given?: GenreOfDay): GenreOfDay | undefined {
   return given ?? own;
 }
 
-/** Найближчі концерти в країні людини, спершу — тих, за ким вона стежить. */
+/** Найближчі концерти в країні людини — тих, кого можна послухати на сайті; окремо — тих, за ким вона стежить. */
 export function useNearestConcerts() {
   const country = useConcertCountry();
   const me = useMe().data;
   const place = country ? { country } : {};
   const mine = useEndpoint(endpoints.concerts.mine, { query: place }, { enabled: !!me });
-  const all = useEndpoint(endpoints.concerts.list, { query: { limit: NEAREST, ...place } });
+  const all = useEndpoint(endpoints.concerts.list, { query: { limit: NEAREST, known: "true", ...place } });
   return {
     country,
     mine: (mine.data?.items ?? []) as Concert[],
@@ -163,8 +163,7 @@ export function TodayRow({ genre: given, upcoming }: { genre?: GenreOfDay; upcom
   const { t } = useI18n();
   const genre = useGenreOfDay(given);
   const { mine, all, country, loading } = useNearestConcerts();
-  // На афішах бувають і вечірки без виконавця: сюди кращий той, кого можна послухати на сайті.
-  const concert = mine[0] ?? all.find((c) => c.artists[0]?.imageUrl) ?? all[0];
+  const concert = mine[0] ?? all[0];
   const next = upcoming[0];
   return (
     <div className="grid gap-3 lg:grid-cols-3 lg:gap-4">

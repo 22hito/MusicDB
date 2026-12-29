@@ -88,6 +88,9 @@ export const concertRoutes = [
           query.country ? eq(concerts.country, query.country.toUpperCase()) : undefined,
           query.city ? eq(concerts.cityEn, query.city) : undefined,
           query.artistId ? byArtist(db, query.artistId) : undefined,
+          query.known === "true"
+            ? inArray(concerts.id, db.select({ id: concertArtists.concertId }).from(concertArtists))
+            : undefined,
         ),
       )
       .orderBy(...soonest)

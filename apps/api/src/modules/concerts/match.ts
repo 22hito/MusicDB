@@ -35,7 +35,11 @@ export function billing(rawTitle: string): string[][] {
   if (TRIBUTE.test(title) || quoted.test(title)) return [];
   const lead = head(title.replace(LEAD, ""));
   if (!usable(lead)) return [];
-  const names: string[][] = [[lead]];
+  // «Monatik Europe Tour 2027», «MUR Live Concert» — ім'я без хвоста.
+  const solo = lead
+    .replace(/\s+(?:(?:(?:europe(?:an)?|world|eu|uk|usa)\s+)?tour(?:\s+20\d\d)?|live(?:\s+concert)?)$/iu, "")
+    .trim();
+  const names: string[][] = [solo !== lead && usable(solo) ? [lead, solo] : [lead]];
   // «KADNAY з великим концертом», «Наталія Могилевська у Feels Garden».
   const short = lead.split(/\s(?:у|в|на|з (?:великим|новим|сольним|концертом|програмою))\s/iu)[0]!.trim();
   if (short !== lead && usable(short)) names.push([short]);
@@ -48,6 +52,26 @@ export function billing(rawTitle: string): string[][] {
     if (parts.length > 1) for (const p of parts.slice(0, 6)) names.push([p]);
   }
   return names;
+}
+
+/** Слова, за якими одну програму не відрізнити від іншої. */
+const COMMON =
+  /^(?:концерт|гурт|велик|сольн|свят|свіч|програм|новорічн|різдвян|симфон|філармон|оркестр|музик|вечір|легендарн|tour$|live$|symphon|orchestr|concert)/u;
+const words = (title: string) =>
+  new Set(
+    normalizeName(title)
+      .split(/[^\p{L}\p{N}]+/u)
+      .filter((w) => w.length >= 4 && !COMMON.test(w)),
+  );
+
+/**
+ * Чи це та сама програма в двох афішах: «Пори року при свічках» і «Новорічні Пори року. Вівальді при свічках». День,
+ * місто й годину вже звірено, тож досить половини слів, які щось означають.
+ */
+export function sameShow(a: string, b: string): boolean {
+  const x = words(a);
+  const y = words(b);
+  return [...x].filter((w) => y.has(w)).length / Math.min(x.size, y.size) >= 0.5;
 }
 
 /** Ключ концерту без виконавця з каталогу: початок назви без «гурт», лапок і приміток. */

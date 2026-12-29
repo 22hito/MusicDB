@@ -14,7 +14,7 @@ export default async function AfishaPage() {
   return (
     <FirstScreen
       data={[
-        want(endpoints.concerts.list, { query: { limit: NEAREST, ...place } }),
+        want(endpoints.concerts.list, { query: { limit: NEAREST, known: "true", ...place } }),
         want(endpoints.concerts.tours, { query: { limit: POSTERS, ...place } }),
         want(endpoints.releases.newReleases, { query: { limit: 16, days: 21 } }),
       ]}

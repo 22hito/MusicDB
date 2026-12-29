@@ -1,5 +1,5 @@
 /**
- * Концерти: майбутні виступи з відкритих афіш (TicketsBox, Gastroli, SoldOut) і MusicBrainz. Зберігаємо факти й
+ * Концерти: майбутні виступи з відкритих афіш і MusicBrainz. Зберігаємо факти й
  * посилання на квитки; минулі дні прибирає синхронізація.
  */
 import {
@@ -21,7 +21,7 @@ export const concerts = pgTable(
   "concerts",
   {
     id: id(),
-    /** ticketsbox | gastroli | soldout | musicbrainz */
+    /** vechornytsi | numotamo | moemisto | ticketsbox | gastroli | soldout | mticket | musicbrainz */
     source: text("source").notNull(),
     /** Адреса сторінки події або id події MusicBrainz. */
     sourceKey: text("source_key").notNull(),
@@ -72,7 +72,7 @@ export const concertArtists = pgTable(
   ],
 );
 
-/** Що й коли вже прочитано: сторінка події в афіші або місяць у MusicBrainz. */
+/** Що й коли вже прочитано: список афіші, сторінка події або відрізок часу в MusicBrainz. */
 export const concertChecks = pgTable(
   "concert_checks",
   {
