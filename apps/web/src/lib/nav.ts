@@ -16,6 +16,7 @@ import {
   Sparkles,
   Swords,
   Table2,
+  Ticket,
   Trophy,
   Users,
 } from "lucide-react";
@@ -34,6 +35,12 @@ export function mainNav(t: T): NavItem[] {
       label: t("nav.releases"),
       icon: CalendarHeart,
       match: (p) => p.startsWith("/releases"),
+    },
+    {
+      href: "/concerts",
+      label: t("nav.concerts"),
+      icon: Ticket,
+      match: (p) => p.startsWith("/concerts"),
     },
     { href: "/lab", label: t("nav.lab"), icon: AudioLines, match: (p) => p.startsWith("/lab") },
     { href: "/explore", label: t("nav.explore"), icon: Compass, match: (p) => p === "/explore" },
@@ -60,6 +67,7 @@ export function exploreTiles(t: T) {
     { href: "/daily", title: t("nav.daily"), sub: t("explore.dailySub"), icon: CirclePlay },
     { href: "/quiz", title: t("nav.quiz"), sub: t("explore.quizSub"), icon: CircleHelp },
     { href: "/releases", title: t("nav.releases"), sub: t("explore.releasesSub"), icon: CalendarHeart },
+    { href: "/concerts", title: t("nav.concerts"), sub: t("explore.concertsSub"), icon: Ticket },
     { href: "/community", title: t("nav.community"), sub: t("explore.communitySub"), icon: MessagesSquare },
     { href: "/wheel", title: t("nav.wheel"), sub: t("explore.wheelSub"), icon: FerrisWheel },
     { href: "/battle", title: t("nav.battle"), sub: t("explore.battleSub"), icon: Swords },

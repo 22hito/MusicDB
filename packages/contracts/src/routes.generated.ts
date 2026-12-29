@@ -33,6 +33,12 @@ export const routes = {
     remind: { method: "PUT", path: "/v1/announcements/:id/reminder" },
     unremind: { method: "DELETE", path: "/v1/announcements/:id/reminder" },
   },
+  concerts: {
+    list: { method: "GET", path: "/v1/concerts" },
+    tours: { method: "GET", path: "/v1/concerts/tours" },
+    places: { method: "GET", path: "/v1/concerts/places" },
+    mine: { method: "GET", path: "/v1/me/concerts" },
+  },
   genres: {
     list: { method: "GET", path: "/v1/genres" },
     get: { method: "GET", path: "/v1/genres/:id" },
@@ -152,6 +158,7 @@ export const routes = {
     setUser: { method: "PATCH", path: "/v1/admin/users/:id" },
     audit: { method: "GET", path: "/v1/admin/audit" },
     releaseSync: { method: "POST", path: "/v1/admin/release-sync" },
+    concertSync: { method: "POST", path: "/v1/admin/concert-sync" },
     releaseSyncRuns: { method: "GET", path: "/v1/admin/release-sync/runs" },
   },
   premium: {

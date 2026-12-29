@@ -24,6 +24,7 @@ import { BattleSharedView } from "@/components/pages/battle-shared";
 import { CatalogView } from "@/components/pages/catalog";
 import { GenreView, LibraryView, LikedSongsView } from "@/components/pages/collections";
 import { CommunityView, ThreadView } from "@/components/pages/community";
+import { ConcertsView } from "@/components/pages/concerts";
 import { DailyView } from "@/components/pages/daily";
 import { ArtistsView, RecommendationsView } from "@/components/pages/discover";
 import { ExploreView } from "@/components/pages/explore";
@@ -143,6 +144,7 @@ function App({ locale }: { locale: Locale }) {
             <Route path="lab" element={<Lab />} />
             <Route path="lab/beat" element={<LabBeat />} />
             <Route path="releases" element={<NewReleasesView />} />
+            <Route path="concerts" element={<ConcertsView />} />
             <Route path="releases/upcoming" element={<UpcomingView />} />
             <Route path="releases/upcoming/:id" element={<Id>{(id) => <AnnouncementView id={id} />}</Id>} />
             <Route path="releases/calendar" element={<CalendarView />} />

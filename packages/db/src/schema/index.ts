@@ -1,6 +1,7 @@
 export type { LocalizedText } from "./_columns";
 export * from "./auth";
 export * from "./catalog";
+export * from "./concerts";
 export * from "./games";
 export * from "./jobs";
 export * from "./library";

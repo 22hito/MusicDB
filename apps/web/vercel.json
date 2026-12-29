@@ -24,6 +24,26 @@
     {
       "path": "/v1/cron/release-sync/artists",
       "schedule": "17 23 * * *"
+    },
+    {
+      "path": "/v1/cron/concerts",
+      "schedule": "41 4 * * *"
+    },
+    {
+      "path": "/v1/cron/concerts",
+      "schedule": "41 8 * * *"
+    },
+    {
+      "path": "/v1/cron/concerts",
+      "schedule": "41 12 * * *"
+    },
+    {
+      "path": "/v1/cron/concerts",
+      "schedule": "41 16 * * *"
+    },
+    {
+      "path": "/v1/cron/concerts",
+      "schedule": "41 20 * * *"
     }
   ]
 }

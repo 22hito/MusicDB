@@ -40,6 +40,7 @@ import { ApiError, notFound } from "../../http/errors";
 import { memo } from "../../http/memo";
 import { clientIp, hit } from "../../http/rate-limit";
 import { viewerDay } from "../../http/zone";
+import { concertsForArtist } from "../concerts/routes";
 import { upcomingForArtist } from "../releases-feed/routes";
 import { deezer } from "../releases-feed/sources";
 import { addDays } from "../releases-feed/text";
@@ -622,6 +623,7 @@ export const catalogRoutes = [
       appearsOn,
       related: related.map(toArtist),
       upcoming: await upcomingForArtist(db, id, user?.id ?? null, viewerDay(c)),
+      concerts: await concertsForArtist(db, id, viewerDay(c)),
       monthlyListeners: listeners[0]?.n ?? 0,
       viewer: user ? { following: following.length > 0 } : null,
     };

@@ -16,6 +16,7 @@ import { buildOpenApi } from "./http/openapi";
 import { isOwnerEmail } from "./http/owner";
 import { limitAuth } from "./http/rate-limit";
 import { youtubeSearch } from "./modules/catalog/hydrate";
+import { cronConcertSync } from "./modules/concerts/routes";
 import { desktopClaim, desktopCode, desktopExchange } from "./modules/desktop/login";
 import { allRoutes } from "./modules/index";
 import { telegramWebhook } from "./modules/premium/telegram";
@@ -121,6 +122,7 @@ export function createApp(deps: Deps, opts: AppOptions = {}) {
   app.post("/v1/telegram/webhook", telegramWebhook(deps));
   app.get("/v1/cron/release-sync", cronReleaseSync(deps));
   app.get("/v1/cron/release-sync/artists", cronReleaseSync(deps, true));
+  app.get("/v1/cron/concerts", cronConcertSync(deps));
 
   // Вхід у застосунок для Windows через системний браузер: одноразовий код → cookie сесії.
   app.post("/v1/desktop/code", desktopCode(deps));

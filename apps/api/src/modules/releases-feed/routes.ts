@@ -337,10 +337,14 @@ function sameSecret(got: string, want: string) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
+export function cronOnly(deps: Deps, c: Context<AppEnv>) {
+  const secret = deps.env.CRON_SECRET;
+  if (!secret || !sameSecret(c.req.header("authorization") ?? "", `Bearer ${secret}`)) throw forbidden();
+}
+
 export function cronReleaseSync(deps: Deps, artistsOnly = false) {
   return async (c: Context<AppEnv>) => {
-    const secret = deps.env.CRON_SECRET;
-    if (!secret || !sameSecret(c.req.header("authorization") ?? "", `Bearer ${secret}`)) throw forbidden();
+    cronOnly(deps, c);
     await runMaintenance(deps);
     const run = await runReleaseSync(deps, { trigger: "cron", budgetMs: 45_000, artistsOnly });
     return c.json({ run: run ? toRun(run) : null });

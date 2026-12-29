@@ -1,0 +1,42 @@
+/* Квиток: корінець із датою, перфорація й дві виїмки на згині. */
+.ticket {
+  --stub: 76px;
+  --notch: 7px;
+  mask:
+    radial-gradient(circle at var(--stub) 0, transparent var(--notch), #000 calc(var(--notch) + 0.5px)) top /
+    100% 51% no-repeat,
+    radial-gradient(circle at var(--stub) 100%, transparent var(--notch), #000 calc(var(--notch) + 0.5px))
+    bottom / 100% 51% no-repeat;
+}
+.ticket-stub {
+  width: var(--stub);
+  border-right: 1.5px dashed var(--n-border-strong);
+  margin-block: 12px;
+}
+@media (min-width: 640px) {
+  .ticket {
+    --stub: 104px;
+    --notch: 9px;
+  }
+}
+
+/* Афіша туру: фото на весь аркуш, ім'я знизу. Кегль рахуємо від найдовшого слова, щоб воно не рвалося посередині. */
+.tour-poster {
+  container-type: inline-size;
+}
+.tour-name {
+  font-size: clamp(13px, calc((100cqi - 34px) / var(--word)), clamp(20px, 13cqi, 30px));
+}
+.tour-poster img {
+  transition: transform 600ms var(--ease-out, ease-out);
+}
+@media (hover: hover) {
+  .tour-poster:hover img {
+    transform: scale(1.045);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-poster img {
+    transition: none;
+  }
+}
