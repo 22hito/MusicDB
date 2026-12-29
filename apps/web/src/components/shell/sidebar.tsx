@@ -9,11 +9,13 @@ import { Cover } from "@/components/ui/cover";
 import Link from "@/components/ui/link";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n";
-import { mainNav } from "@/lib/nav";
+import { zoneItems } from "@/lib/nav";
+import { useSiteZone } from "@/lib/site-zones";
 import { useUi } from "@/lib/ui-store";
 import { usePlayer } from "@/player/store";
 import { Logo } from "./logo";
 import { ResizeHandle } from "./resize-handle";
+import { ZoneSwitch } from "./zones";
 
 type Filter = "all" | "playlists" | "artists" | "albums";
 
@@ -38,6 +40,7 @@ export function Sidebar() {
   const [query, setQuery] = useState("");
   const [searching, setSearching] = useState(false);
   const pathname = usePathname();
+  const zone = useSiteZone(pathname);
   const router = useRouter();
   const actions = usePlaylistActions();
   const playing = usePlayer((s) => (s.status === "playing" ? s.context : null));
@@ -127,12 +130,14 @@ export function Sidebar() {
         <PanelLeftOpen className="size-[18px]" />
       </IconButton>
 
+      <ZoneSwitch />
+
       <nav
         className="scroll-area min-h-[88px] overflow-y-auto overscroll-contain px-3 [scrollbar-gutter:auto]"
-        aria-label="N'Owl"
+        aria-label={t(`zones.${zone}`)}
       >
         <ul className="space-y-0.5">
-          {mainNav(t).map((item) => {
+          {zoneItems(t, zone).map((item) => {
             const active = item.match(pathname);
             return (
               <li key={item.href}>

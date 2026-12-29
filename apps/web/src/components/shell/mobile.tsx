@@ -1,98 +1,12 @@
 "use client";
-import { useBadges, useMe } from "@musicdb/sdk/react";
-import { Compass, Home, Library, Map as MapIcon, Pause, Play, Search } from "lucide-react";
-import { usePathname } from "next/navigation";
+import { Pause, Play } from "lucide-react";
 import { LikeButton } from "@/components/music/common";
-import Link from "@/components/ui/link";
 import { Vinyl } from "@/components/ui/vinyl";
-import { cn } from "@/lib/cn";
 import { useDominantColor } from "@/lib/color";
 import { useT } from "@/lib/i18n";
 import { useUi } from "@/lib/ui-store";
 import { playerStore, usePlayer } from "@/player/store";
 import { ExcerptMark } from "./player-bar";
-
-export function MobileNav() {
-  const t = useT();
-  const pathname = usePathname();
-  const me = useMe().data;
-  const badges = useBadges().data;
-  // П'ять розділів — стільки зручно влучати пальцем; решта — плитками в «Цікавому».
-  const exploreRoutes = [
-    "/explore",
-    "/quiz",
-    "/releases",
-    "/community",
-    "/messages",
-    "/lab",
-    "/time-machine",
-    "/top",
-    "/catalog",
-    "/wheel",
-    "/battle",
-    "/daily",
-    "/taste",
-    "/graph",
-    "/artists",
-    "/recommendations",
-  ];
-  const items: { href: string; label: string; icon: typeof Home; active: boolean; badge?: number }[] = [
-    { href: "/", label: t("nav.home"), icon: Home, active: pathname === "/" },
-    { href: "/atlas", label: t("nav.atlasShort"), icon: MapIcon, active: pathname.startsWith("/atlas") },
-    {
-      href: "/search",
-      label: t("nav.search"),
-      icon: Search,
-      active: pathname.startsWith("/search") || pathname.startsWith("/genre"),
-    },
-    {
-      href: "/explore",
-      label: t("nav.explore"),
-      icon: Compass,
-      active: exploreRoutes.some((r) => pathname.startsWith(r)),
-      badge: me ? (badges?.messages ?? 0) + (badges?.messageRequests ?? 0) : 0,
-    },
-    {
-      href: "/library",
-      label: t("nav.library"),
-      icon: Library,
-      active: pathname.startsWith("/library") || pathname.startsWith("/collection"),
-    },
-  ];
-  return (
-    <nav
-      className="safe-bottom grid border-t border-line/60 bg-bg/85 pt-1.5 backdrop-blur-xl backdrop-saturate-150"
-      style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
-    >
-      {items.map((item) => (
-        <Link
-          key={item.href}
-          href={item.href}
-          className={cn(
-            "relative flex flex-col items-center gap-0.5 pb-1.5 text-[11px] font-medium max-[359px]:text-[10.5px] max-[359px]:tracking-tight transition-colors",
-            item.active ? "text-fg" : "text-muted",
-          )}
-        >
-          {/* Активний розділ — капсула під іконкою, як у системних навігаціях телефонів. */}
-          <span
-            className={cn(
-              "flex h-8 w-14 items-center justify-center rounded-full transition-colors",
-              item.active && "bg-accent/15 text-accent",
-            )}
-          >
-            <item.icon className="size-[22px]" strokeWidth={item.active ? 2.4 : 1.8} />
-          </span>
-          <span className="low:sr-only">{item.label}</span>
-          {item.badge ? (
-            <span className="absolute top-0.5 left-1/2 ml-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[9px] font-bold text-on-accent">
-              {item.badge}
-            </span>
-          ) : null}
-        </Link>
-      ))}
-    </nav>
-  );
-}
 
 export function MiniPlayer() {
   const t = useT();

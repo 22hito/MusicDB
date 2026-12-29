@@ -1,6 +1,6 @@
 "use client";
 /**
- * Оболонка застосунку N'Owl: суцільна бічна панель (логотип, розділи, бібліотека), вміст на всю площу
+ * Оболонка застосунку N'Owl: суцільна бічна панель (логотип, зони сайту, розділи зони, бібліотека), вміст на всю площу
  * з «сяйвом» обкладинки, права панель (зараз грає / черга / текст) і плаваючий док плеєра внизу.
  * На телефоні — нижня навігація, міні-плеєр і повноекранний плеєр. Плеєр і відео живуть тут,
  * тож переходи між сторінками не переривають музику.
@@ -10,15 +10,17 @@ import { usePathname } from "next/navigation";
 import { type ReactNode, Suspense, useEffect, useState } from "react";
 import { SiteBackground, useHasSiteBackground } from "@/components/cosmetics";
 import { createScrollBox, ScrollProvider } from "@/lib/scroll";
+import { useSiteZone } from "@/lib/site-zones";
 import { useRightPanel, useUi } from "@/lib/ui-store";
 import { PlayerEngine } from "@/player/engine";
 import { usePlayer } from "@/player/store";
 import { Aurora } from "./aurora";
-import { MiniPlayer, MobileNav } from "./mobile";
+import { MiniPlayer } from "./mobile";
 import { PlayerDock } from "./player-bar";
 import { ResizeHandle } from "./resize-handle";
 import { Sidebar } from "./sidebar";
 import { TopBar } from "./topbar";
+import { MobileNav, useZoneMemory } from "./zones";
 
 /** Великі частини плеєра потрібні лише тому, хто вже щось слухає. */
 const FullPlayer = dynamic(() => import("./full-player").then((m) => m.FullPlayer), { ssr: false });
@@ -28,6 +30,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [scroll] = useState(createScrollBox);
   const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
+  const zone = useSiteZone(pathname);
+  useZoneMemory(pathname);
   const collapsed = useUi((s) => s.sidebarCollapsed);
   const { panel, beside } = useRightPanel();
   const hasTrack = usePlayer((s) => !!s.current);
@@ -55,11 +59,14 @@ export function AppShell({ children }: { children: ReactNode }) {
       data-collapsed={collapsed ? "" : undefined}
       data-right={showRight && beside ? "" : undefined}
     >
-      <div className="relative z-10 hidden @container/side w-(--sidebar-w) shrink-0 border-r border-line/70 bg-surface-1/50 transition-[width] duration-300 ease-[var(--ease-out-expo)] md:block">
+      <div
+        data-zone={zone}
+        className="relative z-10 hidden @container/side w-(--sidebar-w) shrink-0 border-r border-line/70 bg-surface-1/50 transition-[width] duration-300 ease-[var(--ease-out-expo)] md:block"
+      >
         <Sidebar />
         <ResizeHandle panel="sidebar" />
       </div>
-      <main className="@container/page relative isolate min-w-0 flex-1 overflow-hidden">
+      <main data-zone={zone} className="@container/page relative isolate min-w-0 flex-1 overflow-hidden">
         {siteBg ? <SiteBackground /> : <Aurora />}
         <div className="absolute inset-x-0 top-0 z-20">
           <Suspense>

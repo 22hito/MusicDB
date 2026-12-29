@@ -4,33 +4,20 @@ import { useEndpoint, useLibrary, useMe } from "@musicdb/sdk/react";
 import { Heart } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useMemo } from "react";
-import { ConcertTicket, nearestPerArtist } from "@/components/concerts/ticket";
-import { DailyTeaser } from "@/components/daily-teaser";
-import { WeeklyBand } from "@/components/games/weekly";
+import type { GenreOfDay } from "@/atlas/today";
 import { QuickTile, ShelfView } from "@/components/music/cards";
-import { SectionHeader } from "@/components/music/common";
-import {
-  FreshHero,
-  JoinBand,
-  OnAirTicker,
-  UpcomingStrip,
-  useReleaseFeed,
-} from "@/components/releases/home-blocks";
+import { FreshHero, JoinBand, OnAirTicker, useReleaseFeed } from "@/components/releases/home-blocks";
 import { SiteFooter } from "@/components/shell/site-footer";
+import { ZoneChips } from "@/components/shell/zones";
 import { Button } from "@/components/ui/button";
 import { Cover } from "@/components/ui/cover";
 import { HlText } from "@/components/ui/heading";
-import { WhenNear } from "@/components/ui/when-near";
+import { TodayRow } from "@/components/zones/today";
 import { api } from "@/lib/api";
-import { useConcertCountry } from "@/lib/concert-country";
 import { useT } from "@/lib/i18n";
 import { playerStore } from "@/player/store";
 
 const EarShelf = dynamic(() => import("@/components/lab/ear-shelf").then((m) => m.EarShelf), { ssr: false });
-/** Стоїть унизу сторінки й тягне за собою весь атлас, тож вантажиться, коли до нього догортали. */
-const AtlasTeaser = dynamic(() => import("@/components/atlas/teaser").then((m) => m.AtlasTeaser), {
-  ssr: false,
-});
 
 function greetingKey() {
   const h = new Date().getHours();
@@ -40,7 +27,7 @@ function greetingKey() {
   return "home.goodEvening" as const;
 }
 
-export function HomeView() {
+export function HomeView({ genre }: { genre?: GenreOfDay }) {
   const t = useT();
   const me = useMe();
   const library = useLibrary().data;
@@ -89,6 +76,7 @@ export function HomeView() {
   return (
     <div className="relative">
       <OnAirTicker fresh={feed.fresh} upcoming={feed.upcoming} />
+      <ZoneChips zone="listen" className="pt-4" />
       <div className="relative space-y-10 px-4 pt-5 sm:px-6">
         {me.data ? (
           <h1 className="serif-title text-2xl sm:text-[32px]">
@@ -98,8 +86,7 @@ export function HomeView() {
 
         {feed.loading ? <div className="skeleton h-[340px] rounded-[26px]" /> : null}
         <FreshHero fresh={feed.fresh} upcoming={feed.upcoming} />
-        <DailyTeaser />
-        <WeeklyBand />
+        <TodayRow upcoming={feed.upcoming} {...(genre ? { genre } : {})} />
         <EarShelf />
 
         {me.data ? (
@@ -135,9 +122,6 @@ export function HomeView() {
           </div>
         ) : null}
 
-        <UpcomingStrip upcoming={feed.upcoming} />
-        {me.data ? <MyConcerts /> : null}
-
         {isLoading ? <HomeSkeleton /> : null}
         {error ? (
           <div className="py-16 text-center">
@@ -151,33 +135,10 @@ export function HomeView() {
           <ShelfView key={shelf.id} shelf={shelf} />
         ))}
 
-        <WhenNear className="min-h-[300px]">
-          <AtlasTeaser />
-        </WhenNear>
         {!me.isLoading && !me.data ? <JoinBand /> : null}
         <SiteFooter />
       </div>
     </div>
-  );
-}
-
-/** Концерти тих, за ким людина стежить, у її країні. Немає — немає й блоку. */
-function MyConcerts() {
-  const t = useT();
-  const country = useConcertCountry();
-  const { data } = useEndpoint(endpoints.concerts.mine, { query: country ? { country } : {} });
-  if (!data?.items.length) return null;
-  return (
-    <section>
-      <SectionHeader title={t("concerts.mine")} href="/concerts" action={t("common.showAll")} />
-      <ul className="grid gap-2.5 wide:grid-cols-2">
-        {nearestPerArtist(data.items)
-          .slice(0, 4)
-          .map((c) => (
-            <ConcertTicket key={c.id} c={c} abroad={!country} />
-          ))}
-      </ul>
-    </section>
   );
 }
 
