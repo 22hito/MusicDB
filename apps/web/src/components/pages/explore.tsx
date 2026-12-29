@@ -13,7 +13,6 @@ import { ReleaseMoment } from "@/components/releases/release-moment";
 import { Cover } from "@/components/ui/cover";
 import { PageTitle } from "@/components/ui/heading";
 import Link from "@/components/ui/link";
-import { useLabAccess } from "@/lab/access";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 import { exploreTiles } from "@/lib/nav";
@@ -76,7 +75,6 @@ function Tile({
 
 export function ExploreView() {
   const { t } = useI18n();
-  const lab = useLabAccess();
   const me = useMe().data;
   const chart = useEndpoint(
     endpoints.discover.charts,
@@ -92,7 +90,7 @@ export function ExploreView() {
   const top = (chart.data?.items ?? []) as ChartEntry[];
   const people = (artists.data?.items ?? []) as Artist[];
   const next = ((soon.data?.items ?? []) as Announcement[]).find((a) => a.datePrecision === "day");
-  const rest = exploreTiles(t, lab).filter((x) => PERSONAL.includes(x.href));
+  const rest = exploreTiles(t).filter((x) => PERSONAL.includes(x.href));
   const [a, b] = top;
 
   return (

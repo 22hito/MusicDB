@@ -1,6 +1,5 @@
 "use client";
 import { endpoints } from "@musicdb/contracts/client";
-import type { Locale } from "@musicdb/i18n/core";
 import { formatRelative } from "@musicdb/i18n/core";
 import { ApiError } from "@musicdb/sdk";
 import { invalidate, useApi, useEndpoint, useMe } from "@musicdb/sdk/react";
@@ -12,6 +11,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { pushHint, usePushToggle } from "@/components/push-card";
 import { CosmeticsSection } from "@/components/settings-cosmetics";
+import { LANGUAGES } from "@/components/shell/language-switch";
 import { Button } from "@/components/ui/button";
 import { confirm } from "@/components/ui/confirm";
 import { Avatar } from "@/components/ui/cover";
@@ -24,6 +24,7 @@ import { useI18n, useT } from "@/lib/i18n";
 import { disablePush } from "@/lib/push";
 import { type ThemeSetting, useSettings } from "@/lib/settings";
 import { uploadFile } from "@/lib/upload";
+import { useChangeLocale } from "@/lib/use-change-locale";
 import { useNow } from "@/lib/use-now";
 import { deviceZone, zoneLabel } from "@/lib/zone";
 import { playerStore, usePlayer } from "@/player/store";
@@ -149,11 +150,7 @@ export function SettingsView() {
     }
   };
 
-  const setLocale = async (l: Locale) => {
-    settings.setLocale(l);
-    if (me) await api.me.update({ body: { locale: l } }).catch(() => {});
-    router.refresh();
-  };
+  const setLocale = useChangeLocale();
 
   return (
     <div className="mx-auto max-w-3xl space-y-8 px-4 pt-4 pb-10 sm:px-6">
@@ -289,17 +286,17 @@ export function SettingsView() {
         </Row>
         <Row label={t("settings.language")}>
           <div className="no-scrollbar flex max-w-full overflow-x-auto rounded-full bg-surface-2 p-1">
-            {(["uk", "en"] as Locale[]).map((l) => (
+            {LANGUAGES.map((l) => (
               <button
-                key={l}
+                key={l.locale}
                 type="button"
-                onClick={() => setLocale(l)}
+                onClick={() => setLocale(l.locale)}
                 className={cn(
                   "h-8 rounded-full px-4 text-sm font-semibold",
-                  locale === l ? "bg-accent text-on-accent" : "text-muted hover:text-fg",
+                  locale === l.locale ? "bg-accent text-on-accent" : "text-muted hover:text-fg",
                 )}
               >
-                {l === "uk" ? "Українська" : "English"}
+                {l.name}
               </button>
             ))}
           </div>

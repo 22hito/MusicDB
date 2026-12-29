@@ -9,16 +9,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: [
-        "/v1/",
-        "/admin",
-        "/lab",
-        "/settings",
-        "/messages",
-        "/notifications",
-        "/desktop-login",
-        "/queue",
-      ],
+      disallow: ["/v1/", "/admin", "/settings", "/messages", "/notifications", "/desktop-login", "/queue"],
     },
     sitemap: `${siteUrl}/sitemap.xml`,
   };

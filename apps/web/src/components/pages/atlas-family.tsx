@@ -16,7 +16,6 @@ import { FamilyBeats } from "@/components/lab/family-beats";
 import { Button } from "@/components/ui/button";
 import Link from "@/components/ui/link";
 import { ViewTransition } from "@/components/ui/view-transition";
-import { LabOnly } from "@/lab/access";
 import { cn } from "@/lib/cn";
 import { GenreName } from "@/lib/genre-name";
 import { useI18n, useT } from "@/lib/i18n";
@@ -224,9 +223,7 @@ export function AtlasFamilyView({ slug }: { slug: string }) {
           <SoundCard family={family} />
         </section>
 
-        <LabOnly>
-          <FamilyBeats family={family.slug} />
-        </LabOnly>
+        <FamilyBeats family={family.slug} />
 
         {/* ── Піджанри як нотний запис ──────────────────────────────────────── */}
         <section>

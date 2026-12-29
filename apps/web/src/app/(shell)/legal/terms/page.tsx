@@ -71,7 +71,8 @@ function Ukrainian() {
         <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">
           Умов YouTube
         </a>
-        . Коли відео недоступне, грає офіційний 30-секундний уривок Deezer.
+        . Коли відео недоступне, грає офіційний 30-секундний уривок Deezer. Уривки в «Жанрі на слух» — теж
+        офіційні прев&apos;ю Deezer; N&apos;Owl їх не зберігає.
       </p>
       <h2>Відповідальність</h2>
       <p>
@@ -143,7 +144,8 @@ function English() {
         <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">
           YouTube Terms
         </a>
-        . When a video isn&apos;t available, an official 30-second clip is played from Deezer.
+        . When a video isn&apos;t available, an official 30-second clip is played from Deezer. The clips in
+        “Genre by ear” are official Deezer previews too; N&apos;Owl does not store them.
       </p>
       <h2>Liability</h2>
       <p>

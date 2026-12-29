@@ -25,8 +25,7 @@ type T = Translate;
 export type NavItem = { href: string; label: string; icon: LucideIcon; match: (path: string) => boolean };
 
 /** Основні розділи (бічна панель). Сторінки з v1 — тут, щоб були під рукою, а не сховані в меню. */
-/** lab — чи показувати «Жанр на слух» (поки що лише адмінам, див. lab/access.tsx). */
-export function mainNav(t: T, lab: boolean): NavItem[] {
+export function mainNav(t: T): NavItem[] {
   return [
     { href: "/", label: t("nav.home"), icon: Home, match: (p) => p === "/" },
     { href: "/atlas", label: t("nav.atlas"), icon: MapIcon, match: (p) => p.startsWith("/atlas") },
@@ -36,9 +35,7 @@ export function mainNav(t: T, lab: boolean): NavItem[] {
       icon: CalendarHeart,
       match: (p) => p.startsWith("/releases"),
     },
-    ...(lab
-      ? [{ href: "/lab", label: t("nav.lab"), icon: AudioLines, match: (p: string) => p.startsWith("/lab") }]
-      : []),
+    { href: "/lab", label: t("nav.lab"), icon: AudioLines, match: (p) => p.startsWith("/lab") },
     { href: "/explore", label: t("nav.explore"), icon: Compass, match: (p) => p === "/explore" },
     { href: "/top", label: t("nav.top"), icon: Trophy, match: (p) => p.startsWith("/top") },
     { href: "/catalog", label: t("nav.catalog"), icon: Table2, match: (p) => p.startsWith("/catalog") },
@@ -57,9 +54,9 @@ export function mainNav(t: T, lab: boolean): NavItem[] {
 }
 
 /** Плитки хабу «Що послухати». */
-export function exploreTiles(t: T, lab: boolean) {
+export function exploreTiles(t: T) {
   return [
-    ...(lab ? [{ href: "/lab", title: t("nav.lab"), sub: t("explore.labSub"), icon: AudioLines }] : []),
+    { href: "/lab", title: t("nav.lab"), sub: t("explore.labSub"), icon: AudioLines },
     { href: "/daily", title: t("nav.daily"), sub: t("explore.dailySub"), icon: CirclePlay },
     { href: "/quiz", title: t("nav.quiz"), sub: t("explore.quizSub"), icon: CircleHelp },
     { href: "/releases", title: t("nav.releases"), sub: t("explore.releasesSub"), icon: CalendarHeart },
