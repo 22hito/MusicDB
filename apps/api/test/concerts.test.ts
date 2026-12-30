@@ -1,11 +1,27 @@
-import { artists, concertChecks, concerts, notifications, trackArtists, tracks } from "@musicdb/db";
+import {
+  artists,
+  concertChecks,
+  concerts,
+  notifications,
+  releaseArtists,
+  releases,
+  trackArtists,
+  tracks,
+} from "@musicdb/db";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { billing, sameShow, titleKey } from "../src/modules/concerts/match";
+import { billing, isFestival, lineup, sameShow, titleKey } from "../src/modules/concerts/match";
 import { pace } from "../src/modules/concerts/pace";
 import { countryCode, romanize, ukrainianCity, worldCity } from "../src/modules/concerts/places";
-import { runConcertSync, worldSpans } from "../src/modules/concerts/sync";
+import { runConcertSync } from "../src/modules/concerts/sync";
 import { localTitle, parseEvent, parseMticket } from "../src/modules/concerts/ukraine";
+import {
+  areaNode,
+  collect,
+  type DumpEvent,
+  type WorldConcert,
+  type WorldFile,
+} from "../src/modules/concerts/world-file";
 import { createTestApp, seedCatalog, type TestApp } from "./harness";
 
 // Синхронізація чекає секунду між запитами — у тестах час не йде.
@@ -99,15 +115,108 @@ describe("та сама програма в двох афішах", () => {
   });
 });
 
-describe("відрізки MusicBrainz", () => {
-  it("ідуть підряд, без дірок і минулого", () => {
-    for (const today of ["2026-12-29", "2027-01-31", "2028-02-15"]) {
-      const spans = worldSpans(today);
-      expect(spans[0]!.from).toBe(today);
-      for (let i = 1; i < spans.length; i++)
-        expect(Date.parse(spans[i]!.from) - Date.parse(spans[i - 1]!.to)).toBe(86_400_000);
-      expect(new Set(spans.map((s) => s.key)).size).toBe(spans.length);
-    }
+describe("учасники фестивалю", () => {
+  it("дістає імена зі слів афіші", () => {
+    const lists = lineup(
+      "<p>THUNDERSTORM FESTIVAL 2027 - Варшава!<br /><br />На сценах THUNDERSTORM виступлять Falling In Reverse, " +
+        "In Flames, Edguy у межах свого прощального туру, Jinjer та Sick Saints. І це лише початок!</p>" +
+        "<p>Особливим завершенням стане Afterparty за участю Amon Amarth та Arch Enemy.</p>",
+    );
+    expect(lists).toContainEqual(["Falling In Reverse", "In Flames", "Edguy", "Jinjer", "Sick Saints"]);
+    expect(lists).toContainEqual(["Amon Amarth", "Arch Enemy"]);
+  });
+  it("імена стовпчиком", () => {
+    expect(
+      lineup("<p>Не пропустіть свято року!</p>\r\n<p>Катерина Бужинська <br />Ірина Федишин</p>"),
+    ).toEqual([["Катерина Бужинська", "Ірина Федишин"]]);
+  });
+  it("фестиваль упізнає за назвою", () => {
+    for (const title of ["THUNDERSTORM FESTIVAL", "UKRFEST", "Фестиваль коляди"])
+      expect(isFestival(title), title).toBe(true);
+    for (const title of ["Manifest", "Концерт учасників легендарного фестивалю", "Festive Night", "DREVO"])
+      expect(isFestival(title), title).toBe(false);
+  });
+});
+
+describe("світовий список із копії MusicBrainz", () => {
+  const plays = (id: string, type = "main performer") => ({
+    type,
+    direction: "backward",
+    artist: { id, name: id.toUpperCase(), country: "DE" },
+  });
+  const event = (
+    id: string,
+    begin: string,
+    relations: DumpEvent["relations"],
+    more: Partial<DumpEvent> = {},
+  ) => ({
+    id,
+    name: id,
+    type: "Festival",
+    "life-span": { begin, end: begin },
+    relations,
+    ...more,
+  });
+  const part = (of: string) => ({ type: "parts", direction: "backward", event: { id: of } });
+  const held = {
+    type: "held at",
+    direction: "forward",
+    place: { id: "p", name: "Ринг", area: { id: "kreis", name: "Kreis", type: "District" } },
+  };
+  const areas = new Map([
+    ["kreis", areaNode({ id: "kreis", name: "Kreis", type: "District", relations: [up("koeln", "Köln")] })],
+    [
+      "koeln",
+      areaNode({ id: "koeln", name: "Köln", type: "City", relations: [up("nrw", "NRW", ["DE-NW"])] }),
+    ],
+  ]);
+  function up(id: string, name: string, codes?: string[]) {
+    return { type: "part of", direction: "backward", area: { id, name, "iso-3166-2-codes": codes } };
+  }
+
+  it("ставить учасника на той день фестивалю, коли він грає", () => {
+    const { concerts } = collect(
+      [
+        event("ring", "2027-06-04", [held, plays("a"), plays("b"), plays("late")], {
+          "life-span": { begin: "2027-06-04", end: "2027-06-06" },
+        }),
+        event("fri", "2027-06-04", [part("ring"), plays("a")]),
+        event("sat", "2027-06-05", [part("ring")]),
+        event("sat-main", "2027-06-05", [part("sat"), plays("b")]),
+      ],
+      areas,
+      "2026-12-30",
+    );
+    expect(concerts.map((c) => [c.name, c.day, c.city, c.country, c.venue, c.who])).toEqual([
+      ["ring", "2027-06-04", "Köln", "DE", "Ринг", ["a", "late"]],
+      ["ring", "2027-06-05", "Köln", "DE", "Ринг", ["b"]],
+    ]);
+  });
+  it("бере квитки, пропускає минуле, скасоване й події без місця", () => {
+    const shop = { type: "ticketing", direction: "forward", url: { resource: "https://tickets.test/1" } };
+    const { concerts } = collect(
+      [
+        event("tour", "2027-02-01", [held, shop, plays("sup", "support act"), plays("main")], {
+          type: "Concert",
+          time: "20:00",
+        }),
+        event("off", "2027-02-01", [held, plays("a")], { cancelled: true }),
+        event("old", "2026-01-01", [held, plays("a")]),
+        event("nowhere", "2027-02-01", [plays("a")]),
+      ],
+      areas,
+      "2026-12-30",
+    );
+    expect(concerts).toEqual([
+      expect.objectContaining({
+        id: "tour",
+        festival: false,
+        time: "20:00",
+        url: "https://tickets.test/1",
+        tickets: true,
+        who: ["main", "sup"],
+      }),
+    ]);
   });
 });
 
@@ -156,6 +265,8 @@ describe("сторінка події", () => {
       music: true,
     });
     expect(parseMticket(show + crumbs("ЦИРК"), at)?.music).toBe(false);
+    for (const tail of [" | Berlin", " (Berlin)", " / Berlin"])
+      expect(parseMticket(show.replace(". Berlin", tail), at)?.title).toBe("Monatik Europe Tour 2027");
     expect(billing("Monatik Europe Tour 2027")).toContainEqual(["Monatik Europe Tour 2027", "Monatik"]);
   });
   it("розпродане показує без квитків і ціни", () => {
@@ -174,12 +285,31 @@ describe("оновлення концертів", () => {
   const realFetch = globalThis.fetch;
   /** Афіші: адреса сторінки TicketsBox → подія. */
   let gigs: Record<string, Gig> = {};
-  let world: unknown[] = [];
+  let world: WorldConcert[] = [];
+  let people: WorldFile["artists"] = {};
+  const abroad = (id: string, n: number, who: string[], more: Partial<WorldConcert> = {}): WorldConcert => ({
+    id,
+    name: `Tour: ${id}`,
+    festival: false,
+    day: day(n),
+    time: null,
+    venue: "Palladium",
+    city: "Köln",
+    country: "DE",
+    url: "https://www.bandsintown.com/a/92",
+    tickets: false,
+    who,
+    ...more,
+  });
+  /** Альбоми на сторінках Deezer: номер → назви. */
+  const albums: Record<string, string[]> = { "501": ["Перший альбом"], "502": ["Чужий альбом"] };
   /** Списки: каталог numotamo (сторінками), стрічка «Вечорниць» і Львів на moemisto. */
   let numotamo: Gig[][] = [];
   let lviv: Gig[] = [];
   let feed: unknown[] = [];
   let blocked = false;
+  /** Сторінка фестивалю на mticket. */
+  let fest = "";
   const url = (slug: string) => `https://kyiv.ticketsbox.com/event/${slug}.html`;
 
   const get = async (path: string, opts?: { cookie: string }) =>
@@ -215,33 +345,16 @@ describe("оновлення концертів", () => {
         const gig = gigs[u.match(/event\/(.+)\.html/)![1]!];
         return gig ? new Response(html(gig)) : new Response("", { status: 404 });
       }
-      if (/gastroli|soldout|mticket/.test(u)) return new Response("<urlset></urlset>");
-      if (u.includes("/ws/2/event")) {
-        const [, from, to] = decodeURIComponent(u).match(/begin:\[(\S+) TO (\S+)\]/)!;
-        const events = world.filter((e) => {
-          const d = (e as { "life-span": { begin: string } })["life-span"].begin;
-          return d >= from! && d <= to!;
-        });
-        return Response.json({ count: events.length, events });
-      }
-      if (u.includes("/ws/2/url")) {
-        const deezer = decodeURIComponent(u).includes("deezer");
-        const rel = (id: string) => [{ relations: [{ type: "x", artist: { id, name: "" } }] }];
-        return Response.json({
-          urls: deezer
-            ? [
-                { resource: "https://www.deezer.com/artist/92", "relation-list": rel("mb-lp") },
-                { resource: "https://www.deezer.com/artist/777", "relation-list": rel("mb-other") },
-              ]
-            : [{ resource: "https://www.bandsintown.com/a/92", "relation-list": rel("mb-lp") }],
-        });
-      }
-      if (u.includes("/ws/2/place"))
-        return Response.json({ places: [{ id: "pl", area: { id: "koeln", name: "Köln" } }] });
-      if (u.includes("/ws/2/area"))
-        return Response.json({
-          areas: [{ id: "koeln", name: "Köln", type: "City", "iso-3166-2-codes": ["DE-NW"] }],
-        });
+      if (u.endsWith("fest-1.html")) return new Response(fest);
+      if (u.startsWith("https://mticket.eu/uk/sitemap"))
+        return new Response(
+          fest ? "<loc>https://mticket.pl/uk/warszawa/storm-fest-1.html</loc>" : "<urlset/>",
+        );
+      if (/gastroli|soldout/.test(u)) return new Response("<urlset></urlset>");
+      if (u.endsWith("/world-concerts.json"))
+        return Response.json({ dump: "test", concerts: world, artists: people } satisfies WorldFile);
+      const page = u.match(/api\.deezer\.com\/artist\/(\d+)\/albums/)?.[1];
+      if (page) return Response.json({ data: (albums[page] ?? []).map((title, id) => ({ id, title })) });
       return realFetch(input);
     }) as typeof fetch;
     try {
@@ -286,29 +399,12 @@ describe("оновлення концертів", () => {
       sinatra: { name: "Frank Sinatra. Christmas collection", day: day(5) },
       candles: { name: "Sting при свічках", day: day(6) },
     };
-    world = [
-      {
-        id: "ev1",
-        name: "Tour: Cologne",
-        type: "Concert",
-        "life-span": { begin: day(40) },
-        relations: [
-          { type: "main performer", artist: { id: "mb-lp", name: "Linkin Park" } },
-          { type: "held at", place: { id: "pl", name: "Palladium" } },
-        ],
-      },
-      {
-        // Тезка: сторінка Deezer інша, тож це не наш гурт.
-        id: "ev2",
-        name: "Local gig",
-        type: "Concert",
-        "life-span": { begin: day(41) },
-        relations: [
-          { type: "main performer", artist: { id: "mb-other", name: "Linkin Park" } },
-          { type: "held at", place: { id: "pl", name: "Bar" } },
-        ],
-      },
-    ];
+    people = {
+      "mb-lp": { name: "Linkin Park", country: "US", deezer: ["92"] },
+      // Тезка: сторінка Deezer інша, тож це не наш гурт.
+      "mb-other": { name: "Linkin Park", country: "US", deezer: ["777"] },
+    };
+    world = [abroad("Cologne", 40, ["mb-lp"]), abroad("Local gig", 41, ["mb-other"])];
     const stats = await run();
     expect(stats.errors.filter((e) => !/у списку лише 0/.test(e))).toEqual([]);
     const all = await get("/v1/concerts?limit=50");
@@ -385,7 +481,7 @@ describe("оновлення концертів", () => {
     blocked = false;
     const { odesa: _, ...rest } = gigs;
     gigs = { ...rest, lviv: { name: "DREVO", day: day(25), city: "Львів" } };
-    world = [];
+    world = [abroad("Local gig", 41, ["mb-other"])];
     await stale();
     const back = await run();
     expect(back.errors.filter((e) => !/у списку лише 0/.test(e))).toEqual([]);
@@ -432,7 +528,7 @@ describe("оновлення концертів", () => {
     feed = [show("drevo", "DREVO"), show("oi", "Ой щось буде", { badges: [{ slug: "standup" }] })];
     await stale();
     const stats = await run();
-    expect(stats.lists).toBe(3);
+    expect(stats.lists).toBe(4);
     const [abroad] = await t.db.select().from(concerts).where(eq(concerts.source, "vechornytsi"));
     // 23:30 за Гринвічем — у Стокгольмі вже наступний день.
     expect(abroad).toMatchObject({
@@ -485,6 +581,96 @@ describe("оновлення концертів", () => {
     expect((await run()).errors).toContain("numotamo.com 403");
     blocked = false;
     expect((await run()).lists).toBe(0);
+  });
+
+  it("світовий виконавець: альбом, країна або ім'я — інакше це тезка", async () => {
+    const named = (id: string, name: string, more: Partial<typeof artists.$inferInsert> = {}) => ({
+      id,
+      name,
+      slug: id,
+      normalizedName: name.toLowerCase(),
+      trackCount: 5,
+      ...more,
+    });
+    await t.db.insert(artists).values([
+      named("by-album", "Edguy"),
+      named("other-album", "Rome"),
+      named("by-link", "Jinjer", {
+        links: [{ kind: "deezer", url: "https://www.deezer.com/artist/503" }],
+      }),
+      named("by-country", "Emmure", { country: "US" }),
+      named("short", "Distant"),
+      named("long", "Falling In Reverse"),
+    ]);
+    await t.db.insert(releases).values([
+      { id: "r1", title: "Перший альбом" },
+      { id: "r2", title: "Наш альбом" },
+    ]);
+    await t.db.insert(releaseArtists).values([
+      { releaseId: "r1", artistId: "by-album" },
+      { releaseId: "r2", artistId: "other-album" },
+    ]);
+    people = {
+      m1: { name: "Edguy", country: "DE", deezer: ["501"] },
+      m2: { name: "Rome", country: "LU", deezer: ["502"] },
+      m3: { name: "Jinjer", country: "UA", deezer: ["503"] },
+      m4: { name: "Emmure", country: "US", deezer: [] },
+      m5: { name: "Distant", country: "NL", deezer: [] },
+      m6: { name: "Falling in Reverse", country: "US", deezer: [] },
+    };
+    world = [
+      abroad("ring", 60, Object.keys(people), { name: "Rock am Ring", festival: true, city: "Nürburg" }),
+      abroad("solo", 61, ["m2"]),
+    ];
+    await stale();
+    await run();
+    const [ring, ...rest] = (await get("/v1/concerts?country=DE&limit=50")).items;
+    expect(rest).toEqual([]);
+    expect(ring).toMatchObject({ title: "Rock am Ring", festival: true, source: "musicbrainz" });
+    expect(ring.artists.map((a: { id: string }) => a.id)).toEqual([
+      "by-album",
+      "by-link",
+      "by-country",
+      "long",
+    ]);
+  });
+
+  it("фестиваль показує на сторінці кожного, кого названо в описі", async () => {
+    const page = (description: string) =>
+      `<script type="application/ld+json">${JSON.stringify({
+        ...ld({ name: "STORM FEST", day: day(90), type: "Event", city: "Warszawa" }),
+        performer: [],
+        description,
+      })}</script>`;
+    // Двох випадкових збігів замало.
+    fest = page("<p>На сцені Edguy, Rome та інші.</p>");
+    await stale();
+    await run();
+    expect((await get("/v1/artists/by-album")).concerts).toHaveLength(1);
+    fest = page("<p>На сцені STORM виступлять Falling In Reverse, Edguy, Jinjer та невідомі гості.</p>");
+    await stale();
+    await run();
+    const { concerts: gigs } = await get("/v1/artists/long");
+    expect(gigs.at(-1)).toMatchObject({ title: "STORM FEST", festival: true, city: "Варшава", day: day(90) });
+    expect(gigs.at(-1).artists.map((a: { id: string }) => a.id)).toEqual(["long", "by-album", "by-link"]);
+  });
+
+  it("гастролі за кордоном: точне ім'я — сам гурт, а вдома так само називають триб'ют", async () => {
+    await t.db.insert(artists).values({
+      id: "priest",
+      name: "Judas Priest",
+      slug: "jp",
+      normalizedName: "judas priest",
+      trackCount: 265,
+    });
+    const crumbs = `<script type="application/ld+json">{"@type":"BreadcrumbList","itemListElement":[{"item":{"name": "КОНЦЕРТИ"}}]}</script>`;
+    fest = html({ name: "JUDAS PRIEST | Warszawa", day: day(95), city: "Warszawa", by: "Judas Priest (JP)" })
+      .replace('"addressCountry":"Україна"', '"addressCountry":"Польша"')
+      .replace("</script>", `</script>${crumbs}`);
+    gigs = { ...gigs, home: { name: "Judas Priest", day: day(96) } };
+    await stale();
+    await run();
+    expect((await get("/v1/artists/jp")).concerts.map((c: { day: string }) => c.day)).toEqual([day(95)]);
   });
 
   it("кнопка й розклад закриті для сторонніх", async () => {

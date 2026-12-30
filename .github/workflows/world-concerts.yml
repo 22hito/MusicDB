@@ -1,0 +1,58 @@
+name: Світові концерти
+
+# Раз на день складає список майбутніх концертів світу з відкритих даних MusicBrainz і Wikidata й кладе його у випуск
+# world-concerts, звідки файл читає сайт. Подробиці — docs/architecture.md, «Концерти».
+on:
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/world-concerts.yml
+      - apps/api/scripts/world-concerts.ts
+      - apps/api/src/modules/concerts/world-file.ts
+
+permissions:
+  contents: write
+
+concurrency: world-concerts
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DUMPS: https://data.metabrainz.org/pub/musicbrainz/data/json-dumps
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Чи є новіша копія
+        id: dump
+        run: |
+          name=$(curl -fsS --retry 3 "$DUMPS/LATEST")
+          [[ "$name" =~ ^[0-9]{8}-[0-9]{6}$ ]]
+          # Копію викладають двічі на тиждень: ту саму вдруге не завантажуємо, хіба що змінився код.
+          have=$(gh release download world-concerts -p world-concerts.json -O - 2>/dev/null | jq -r .dump || true)
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          if [[ "$name" != "$have" || "$GITHUB_EVENT_NAME" != schedule ]]; then echo "fresh=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Зібрати список
+        if: steps.dump.outputs.fresh
+        env:
+          DUMP: ${{ steps.dump.outputs.name }}
+        run: |
+          mkdir dump
+          for entity in event area; do
+            curl -fsS --retry 3 -o "dump/$entity.tar.xz" "$DUMPS/$DUMP/$entity.tar.xz"
+          done
+          npx --yes tsx@4.23.15 apps/api/scripts/world-concerts.ts dump "$DUMP" world-concerts.json
+      - name: Викласти
+        if: steps.dump.outputs.fresh
+        run: |
+          gh release view world-concerts > /dev/null 2>&1 || gh release create world-concerts --prerelease --latest=false \
+            --title "Світові концерти" \
+            --notes "Список майбутніх концертів для nowl.pp.ua. Оновлюється сам, дані: MusicBrainz і Wikidata (CC0)."
+          gh release upload world-concerts world-concerts.json --clobber

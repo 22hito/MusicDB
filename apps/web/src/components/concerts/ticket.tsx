@@ -38,7 +38,7 @@ function price(c: Concert, locale: string) {
 
 /**
  * Концерт квитком: дата на корінці, артист, місце й кнопка туди, де квитки. На сторінці артиста (solo) його ім'я
- * зайве — головним стає місто.
+ * зайве — головним стає місто, а для фестивалю — його назва.
  */
 export function ConcertTicket({
   c,
@@ -55,8 +55,8 @@ export function ConcertTicket({
   const artist = c.artists[0];
   const names = c.artists.map((a) => a.name);
   const city = cityOf(c, locale) + (abroad && c.country ? `, ${countryName(c.country, locale)}` : "");
-  const where = [solo ? null : city, c.venue, c.time].filter(Boolean).join(" · ");
-  const head = solo ? city : c.festival || !artist ? c.title : names.slice(0, 3).join(", ");
+  const head = c.festival || !(artist || solo) ? c.title : solo ? city : names.slice(0, 3).join(", ");
+  const where = [head === city ? null : city, c.venue, c.time].filter(Boolean).join(" · ");
   const from = price(c, locale);
   return (
     <li className="ticket flex items-stretch rounded-xl bg-surface-1 transition-colors hover:bg-surface-2">
