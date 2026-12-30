@@ -69,7 +69,7 @@ export const concerts = pgTable(
     options: jsonb("options").$type<ConcertOption[]>(),
     /** Усі учасники за афішею, зокрема й ті, кого немає в каталозі. */
     lineup: jsonb("lineup").$type<string[]>(),
-    /** Коли читали сторінку події (для афіш, де в списку є не все). */
+    /** Коли повністю прочитали сторінку події; null — ще ні. */
     detailsAt: ts("details_at"),
     /** «день|місто|хто»: той самий концерт із двох афіш — один рядок. */
     dedupeKey: text("dedupe_key").notNull(),

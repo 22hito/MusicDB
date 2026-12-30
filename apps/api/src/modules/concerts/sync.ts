@@ -65,8 +65,6 @@ type Ctx = {
 
 const RECHECK_LIST_HOURS = 11;
 const RECHECK_PAGE_HOURS = 44;
-/** Відтоді сторінки читаємо повністю: з усіма сеансами, видами квитків, дверима й адресою. */
-const FULL_READ_SINCE = new Date("2026-12-30T18:00:00Z");
 /** Афіша просить її не читати: цього запуску більше не чіпаємо. */
 const REFUSED = / (401|403|429)$/;
 /** Одному виконавцеві — не більше одного сповіщення про концерти за два тижні. */
@@ -287,7 +285,16 @@ async function savePage(
   const { music: _, performers: __, touring: ___, ...facts } = event;
   await save(
     ctx,
-    { ...facts, options: event.options ?? null, lineup: bill.lineup, source, sourceKey: url, url },
+    {
+      ...facts,
+      options: event.options ?? null,
+      lineup: bill.lineup,
+      source,
+      sourceKey: url,
+      url,
+      // Сторінку події прочитано повністю; у списках є не все, тож їхні сторінки дочитує syncDetails.
+      ...(source in FEEDS ? { detailsAt: new Date() } : {}),
+    },
     bill.artistIds,
     quiet,
   );
@@ -454,11 +461,9 @@ async function syncFeed(ctx: Ctx, source: FeedName) {
         eq(concertChecks.source, source),
         or(
           staleSql(RECHECK_PAGE_HOURS),
-          // Фестивалі, прочитані до того, як ми навчилися діставати учасників з опису.
-          sql`${concertChecks.key} ~* 'fest' and exists (select 1 from ${concerts} where ${concerts.source} = ${source}
-            and ${concerts.sourceKey} = ${concertChecks.key} and not ${concerts.festival})`,
-          // Прочитані до того, як ми навчилися зберігати всі сеанси й види квитків.
-          lt(concertChecks.checkedAt, FULL_READ_SINCE),
+          // Прочитані до того, як ми навчилися зберігати всі сеанси, види квитків і учасників.
+          sql`exists (select 1 from ${concerts} where ${concerts.source} = ${source}
+            and ${concerts.sourceKey} = ${concertChecks.key} and ${concerts.detailsAt} is null)`,
         ),
       ),
     )
