@@ -6,7 +6,6 @@
  */
 import { spawn } from "node:child_process";
 import { writeFileSync } from "node:fs";
-import { createInterface } from "node:readline";
 import {
   type AreaNode,
   areaNode,
@@ -20,13 +19,23 @@ const AGENT = "N-Owl/1.0 (https://nowl.pp.ua; nowl.support@gmail.com)";
 const [dir, dump, out] = process.argv.slice(2);
 if (!dir || !dump || !out) throw new Error("world-concerts <тека> <копія> <файл>");
 
-/** Рядки файла з архіву по одному: у пам'яті весь він не потрібен. */
+/**
+ * Рядки файла з архіву по одному: у пам'яті весь він не потрібен. Ділимо самі, бо readline вважає кінцем рядка ще й
+ * U+2028, а він трапляється всередині описів.
+ */
 async function* lines(entity: string) {
   const tar = spawn("tar", ["-xJOf", `${dir}/${entity}.tar.xz`, `mbdump/${entity}`], {
     stdio: ["ignore", "pipe", "inherit"],
   });
   const done = new Promise<number | null>((resolve) => tar.on("close", resolve));
-  for await (const line of createInterface({ input: tar.stdout })) if (line) yield line;
+  tar.stdout.setEncoding("utf8");
+  let rest = "";
+  for await (const chunk of tar.stdout) {
+    const parts = (rest + chunk).split("\n");
+    rest = parts.pop()!;
+    for (const line of parts) if (line) yield line;
+  }
+  if (rest) yield rest;
   if ((await done) !== 0) throw new Error(`${entity}: архів не прочитано`);
 }
 
