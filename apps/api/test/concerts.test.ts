@@ -188,7 +188,8 @@ describe("світовий список із копії MusicBrainz", () => {
       "2026-12-30",
     );
     expect(concerts.map((c) => [c.name, c.day, c.city, c.country, c.venue, c.who])).toEqual([
-      ["ring", "2027-06-04", "Köln", "DE", "Ринг", ["a", "late"]],
+      ["ring, 4–6.06", "2027-06-04", "Köln", "DE", "Ринг", ["late"]],
+      ["ring", "2027-06-04", "Köln", "DE", "Ринг", ["a"]],
       ["ring", "2027-06-05", "Köln", "DE", "Ринг", ["b"]],
     ]);
   });

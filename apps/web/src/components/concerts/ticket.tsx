@@ -59,7 +59,7 @@ export function ConcertTicket({
   const where = [head === city ? null : city, c.venue, c.time].filter(Boolean).join(" · ");
   const from = price(c, locale);
   return (
-    <li className="ticket flex items-stretch rounded-xl bg-surface-1 transition-colors hover:bg-surface-2">
+    <li className="ticket flex min-w-0 items-stretch rounded-xl bg-surface-1 transition-colors hover:bg-surface-2">
       <div className="ticket-stub flex shrink-0 flex-col items-center justify-center leading-none">
         <span className="cond text-[34px] font-semibold tracking-tight sm:text-[46px]">{p.day}</span>
         <span className="mt-1 text-[12px] font-semibold text-muted">
