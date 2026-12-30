@@ -5,6 +5,7 @@
  * Називаємо себе, читаємо лише дозволене в robots.txt, не частіше сторінки на секунду. Афіша відповіла відмовою або
  * перевіркою «чи ви людина» — одразу зупиняємось: обходити перевірку не можна.
  */
+import { isFestival, lineup } from "./match";
 import { wait } from "./pace";
 import { countryCode, ukrainianCity, worldCity, ZONE_COUNTRY } from "./places";
 
@@ -31,8 +32,13 @@ export type FeedEvent = {
   currency: string | null;
   /** false — усе продано. */
   tickets: boolean;
+  festival: boolean;
   /** Хто виступає, якщо афіша називає це окремо від назви. */
   performers?: string[];
+  /** Гастролі за кордоном: світове ім'я на афіші — сам артист, а не місцевий триб'ют. */
+  touring?: boolean;
+  /** Списки імен з опису фестивалю: часто учасників названо лише там. */
+  lineup?: string[][];
 };
 
 async function page(url: string, headers: Record<string, string> = {}): Promise<string> {
@@ -87,7 +93,8 @@ type Ld = {
   description?: string;
   startDate?: string;
   eventStatus?: string;
-  performer?: { name?: string } | { name?: string }[];
+  /** mticket нумерує кількох: { "152": { name }, "239": { name } }. */
+  performer?: Performer | Performer[] | Record<string, Performer>;
   mainEntity?: { itemListElement?: { url?: string; item?: Ld }[] };
   location?: {
     name?: string;
@@ -95,6 +102,7 @@ type Ld = {
   };
   offers?: Offer | Offer[];
 };
+type Performer = { name?: string };
 type Offer = {
   price?: number | string;
   lowPrice?: number | string;
@@ -110,14 +118,26 @@ const ENTITIES: Record<string, string> = {
   "#39": "'",
   "#039": "'",
   nbsp: " ",
+  rsquo: "’",
+  lsquo: "‘",
+  laquo: "«",
+  raquo: "»",
+  ldquo: "“",
+  rdquo: "”",
+  mdash: "—",
+  ndash: "–",
+  hellip: "…",
 };
-const clean = (s: string) =>
-  s
-    .replace(/&(#?\w+);/g, (m, k: string) => ENTITIES[k] ?? m)
-    .replace(/[﻿​]/g, "")
-    .replace(/[`´]/g, "’")
-    .replace(/\s+/g, " ")
-    .trim();
+const decode = (s: string) => s.replace(/&(#?\w+);/g, (m, k: string) => ENTITIES[k] ?? m);
+const clean = (s: string) => decode(s).replace(/[﻿​]/g, "").replace(/[`´]/g, "’").replace(/\s+/g, " ").trim();
+
+const performersOf = (ld: Ld) =>
+  [ld.performer ?? []]
+    .flat()
+    .flatMap((p) =>
+      typeof p.name === "string" ? [p as Performer] : Object.values(p as Record<string, Performer>),
+    )
+    .flatMap((p) => (typeof p?.name === "string" ? [clean(p.name)] : []));
 
 const NOT_MUSIC =
   /вистав|театр|theat(?:re|er)|комеді|цирк|стендап|stand[- ]?up|казк|ялинк|лекці|екскурс|для дітей|дитяч|музей|ковзанк|мюзикл|балет|льодов|імпровізаці/iu;
@@ -148,6 +168,7 @@ function eventOf(ld: Ld, town?: string): FeedEvent | null {
   const title = clean(ld.name).slice(0, 200);
   const about = `${title} ${ld.description ?? ""}`;
   const land = address?.addressCountry;
+  const festival = isFestival(title) || /Festival/.test(typeOf(ld));
   const offers = [ld.offers ?? []].flat();
   const gone = offers.length > 0 && offers.every((o) => /SoldOut|OutOfStock/.test(o.availability ?? ""));
   const prices = gone ? [] : offers.map((o) => Number(o.lowPrice ?? o.price)).filter((p) => p > 0);
@@ -167,9 +188,9 @@ function eventOf(ld: Ld, town?: string): FeedEvent | null {
     price: prices.length ? Math.round(Math.min(...prices)) : null,
     currency: prices.length ? (offers[0]?.priceCurrency ?? "UAH") : null,
     tickets: !gone,
-    ...(ld.performer
-      ? { performers: [ld.performer].flat().flatMap((p) => (p.name ? [clean(p.name)] : [])) }
-      : {}),
+    festival,
+    ...(ld.performer ? { performers: performersOf(ld) } : {}),
+    ...(festival && ld.description ? { lineup: lineup(decode(ld.description)) } : {}),
   };
 }
 
@@ -191,8 +212,9 @@ export function parseMticket(html: string, url: string): FeedEvent | null {
   return {
     ...event,
     ...place,
-    // «Monatik Europe Tour 2027. Berlin» — місто вже є окремо.
-    title: event.title.replace(/[.,]\s*[\p{L} -]+$/u, (tail) =>
+    touring: event.country !== "UA",
+    // «Monatik Europe Tour 2027. Berlin», «Black Veil Brides | Riga», «Manowar (Budapest)» — місто вже є окремо.
+    title: event.title.replace(/\s*[.,|/\\(]\s*[\p{L} -]+\)?$/u, (tail) =>
       [place.city, place.cityEn].some((c) => tail.toLowerCase().includes(c.toLowerCase())) ? "" : tail,
     ),
     music: section && !NOT_MUSIC.test(event.title),
@@ -282,6 +304,7 @@ export const LISTS: Record<ListName, () => Promise<Map<string, FeedEvent | null>
             price: e.priceFrom && !e.soldOut ? Math.round(e.priceFrom.amount / 100) : null,
             currency: e.priceFrom && !e.soldOut ? e.priceFrom.currency : null,
             tickets: !e.soldOut,
+            festival: isFestival(title),
           },
         ];
       }),

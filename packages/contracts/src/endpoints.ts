@@ -1570,7 +1570,6 @@ const admin = {
       removed: z.number().int(),
       pages: z.number().int(),
       lists: z.number().int(),
-      world: z.number().int(),
       notified: z.number().int(),
       errors: z.array(z.string()),
     }),

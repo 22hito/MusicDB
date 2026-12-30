@@ -54,6 +54,46 @@ export function billing(rawTitle: string): string[][] {
   return names;
 }
 
+/** «THUNDERSTORM FESTIVAL», «UKRFEST», «Фестиваль коляди»; концерт учасників фестивалю — ще не фестиваль. */
+export const isFestival = (title: string) =>
+  /(?<!mani|мані|in)(?:фест|fest)(?!ive|ung)/iu.test(title) && !/учасник/iu.test(title);
+
+const NAME_WORD = /^(?:\p{Lu}|\p{N}|\p{Script=Latin})/u;
+const bare = (s: string) => s.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}!?.)]+$/gu, "");
+
+/**
+ * Хто грає на фестивалі, зі слів афіші: «На сценах виступлять Falling In Reverse, In Flames та Edguy у межах прощального
+ * туру». Ім'я стоїть біля коми, «та» чи нового рядка й починається з великої літери або написане латинкою. Кожен список —
+ * окремо: чи справді це виконавці, скаже каталог, коли впізнає в одному списку кількох.
+ */
+export function lineup(html: string): string[][] {
+  const text = html
+    .replace(/<(?:br|\/p|\/li|\/h\d|\/div)[^>]*>/gi, "\n")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/[^\S\n]+/g, " ");
+  const namesIn = (part: string, i: number) => {
+    const words = part.split(" ").map(bare).filter(Boolean);
+    const until = words.findIndex((w) => !NAME_WORD.test(w));
+    const from = words.findLastIndex((w) => !NAME_WORD.test(w)) + 1;
+    // Перше слово рядка велике завжди, тож у першій частині ім'я — лише те, чим вона закінчується.
+    return [until < 0 ? words : i ? words.slice(0, until) : [], words.slice(from)]
+      .filter((w) => w.length > 0 && w.length <= 7)
+      .map((w) => w.join(" "));
+  };
+  return text
+    .split(/[.!?…:]+(?:\s+(?=[\p{Lu}«"“\p{N}])|\s*$)/u)
+    .map((list) => {
+      const names = list.split("\n").flatMap((line) =>
+        line
+          .split(/\s*[,;|•·]\s*|\s+[-–—/+]\s+|\s+(?:та|і|й|and|und|oraz|i)\s+/u)
+          .filter((part) => part.trim())
+          .flatMap(namesIn),
+      );
+      return [...new Set(names)].filter(usable);
+    })
+    .filter((names) => names.length > 1);
+}
+
 /** Слова, за якими одну програму не відрізнити від іншої. */
 const COMMON =
   /^(?:концерт|гурт|велик|сольн|свят|свіч|програм|новорічн|різдвян|симфон|філармон|оркестр|музик|вечір|легендарн|tour$|live$|symphon|orchestr|concert)/u;

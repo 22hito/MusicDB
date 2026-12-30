@@ -38,7 +38,7 @@ export const concerts = pgTable(
     cityEn: text("city_en").notNull(),
     country: char("country", { length: 2 }),
     venue: text("venue"),
-    /** Місце в MusicBrainz: місто й країну вже відомого місця вдруге не питаємо. */
+    /** Місце в MusicBrainz; відколи список готує GitHub, не заповнюється. */
     placeId: text("place_id"),
     /** Найдешевший квиток. */
     price: integer("price"),
