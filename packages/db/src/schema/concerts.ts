@@ -8,6 +8,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   smallint,
@@ -16,6 +17,21 @@ import {
 } from "drizzle-orm/pg-core";
 import { createdAt, id, ts, updatedAt } from "./_columns";
 import { artists } from "./catalog";
+
+/** Один сеанс або вид квитка: у фестивалю це абонемент чи окремий день, у вистави на кілька днів — кожен показ. */
+export type ConcertOption = {
+  day: string;
+  /** Останній день, якщо квиток діє на кілька. */
+  until: string | null;
+  time: string | null;
+  doors: string | null;
+  price: number | null;
+  priceMax: number | null;
+  /** false — продано. */
+  tickets: boolean;
+  /** Сторінка саме цього варіанта. */
+  url: string | null;
+};
 
 export const concerts = pgTable(
   "concerts",
@@ -33,16 +49,28 @@ export const concerts = pgTable(
     /** Дата й година (HH:MM) за місцевим часом концерту — без перерахунку поясів. */
     day: date("day").notNull(),
     time: text("time"),
+    /** Останній день, якщо їх кілька. */
+    until: date("until"),
+    /** Коли відчиняють двері (HH:MM). */
+    doors: text("doors"),
     /** Назва міста українською (якщо знаємо) й латиницею; латиницею — ключ для фільтра. */
     city: text("city").notNull(),
     cityEn: text("city_en").notNull(),
     country: char("country", { length: 2 }),
     venue: text("venue"),
+    address: text("address"),
     /** Місце в MusicBrainz; відколи список готує GitHub, не заповнюється. */
     placeId: text("place_id"),
-    /** Найдешевший квиток. */
+    /** Найдешевший і найдорожчий квиток з усіх варіантів. */
     price: integer("price"),
+    priceMax: integer("price_max"),
     currency: text("currency"),
+    /** Усі сеанси й види квитків, якщо їх більше одного. */
+    options: jsonb("options").$type<ConcertOption[]>(),
+    /** Усі учасники за афішею, зокрема й ті, кого немає в каталозі. */
+    lineup: jsonb("lineup").$type<string[]>(),
+    /** Коли читали сторінку події (для афіш, де в списку є не все). */
+    detailsAt: ts("details_at"),
     /** «день|місто|хто»: той самий концерт із двох афіш — один рядок. */
     dedupeKey: text("dedupe_key").notNull(),
     createdAt: createdAt(),

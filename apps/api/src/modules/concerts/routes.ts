@@ -1,17 +1,43 @@
 /** Концерти: список за датою, тури, міста, концерти улюблених виконавців і запуск оновлення. */
 import { type Concert, type ConcertTour, endpoints } from "@musicdb/contracts";
-import { artistFollows, artists, concertArtists, concerts, type DbOrTx } from "@musicdb/db";
-import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
+import {
+  artistFollows,
+  artists,
+  concertArtists,
+  concerts,
+  type DbOrTx,
+  normalizeName,
+  slugify,
+} from "@musicdb/db";
+import { and, asc, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import type { Context } from "hono";
 import type { AppEnv, Deps } from "../../context";
 import { offsetPage, readOffset } from "../../http/cursor";
 import { implement } from "../../http/endpoint";
+import { notFound } from "../../http/errors";
 import { viewerDay } from "../../http/zone";
 import { group } from "../catalog/hydrate";
 import { cronOnly } from "../releases-feed/routes";
 import { runConcertSync } from "./sync";
 
-async function hydrate(db: DbOrTx, rows: (typeof concerts.$inferSelect)[]): Promise<Concert[]> {
+/** Без самих варіантів і складу: у списку досить знати, скільки їх, решту картка питає окремо. */
+const { options: _options, lineup: _lineup, ...plain } = getTableColumns(concerts);
+const CARD = {
+  ...plain,
+  options: sql<number>`coalesce(jsonb_array_length(${concerts.options}), 0)`,
+  dates: sql<number>`(select count(distinct o->>'day')::int from jsonb_array_elements(coalesce(${concerts.options}, '[]')) o)`,
+  acts: sql<number>`coalesce(jsonb_array_length(${concerts.lineup}), 0)`,
+};
+type Card = Omit<typeof concerts.$inferSelect, "options" | "lineup"> & {
+  options: number;
+  dates: number;
+  acts: number;
+};
+
+/** Ще не минув: у фестивалю рахуємо останній день. */
+const ahead = (today: string) => sql`coalesce(${concerts.until}, ${concerts.day}) >= ${today}`;
+
+async function hydrate(db: DbOrTx, rows: Card[]): Promise<Concert[]> {
   if (!rows.length) return [];
   const people = group(
     await db
@@ -39,13 +65,20 @@ async function hydrate(db: DbOrTx, rows: (typeof concerts.$inferSelect)[]): Prom
     festival: r.festival,
     artists: (people.get(r.id) ?? []).map(({ concertId: _, ...a }) => a),
     day: r.day,
+    until: r.until,
     time: r.time,
+    doors: r.doors,
     city: r.city,
     cityEn: r.cityEn,
     country: r.country,
     venue: r.venue,
+    address: r.address,
     price: r.price,
+    priceMax: r.priceMax,
     currency: r.currency,
+    options: r.options,
+    dates: r.dates,
+    acts: r.acts,
     url: r.url,
     tickets: r.tickets,
     source: r.source,
@@ -65,9 +98,9 @@ const byArtist = (db: DbOrTx, artistId: string) =>
 /** Найближчі концерти виконавця — для його сторінки. */
 export async function concertsForArtist(db: DbOrTx, artistId: string, today: string) {
   const rows = await db
-    .select()
+    .select(CARD)
     .from(concerts)
-    .where(and(gte(concerts.day, today), byArtist(db, artistId)))
+    .where(and(ahead(today), byArtist(db, artistId)))
     .orderBy(...soonest)
     .limit(60);
   return hydrate(db, rows);
@@ -80,11 +113,11 @@ export const concertRoutes = [
     const { db } = deps;
     const offset = readOffset(query.cursor);
     const rows = await db
-      .select()
+      .select(CARD)
       .from(concerts)
       .where(
         and(
-          gte(concerts.day, viewerDay(c)),
+          ahead(viewerDay(c)),
           query.country ? eq(concerts.country, query.country.toUpperCase()) : undefined,
           query.city ? eq(concerts.cityEn, query.city) : undefined,
           query.artistId ? byArtist(db, query.artistId) : undefined,
@@ -102,8 +135,8 @@ export const concertRoutes = [
 
   implement(endpoints.concerts.tours, async ({ c, deps, query }) => {
     const { db } = deps;
-    const ahead = and(
-      gte(concerts.day, viewerDay(c)),
+    const touring = and(
+      ahead(viewerDay(c)),
       eq(concerts.festival, false),
       query.country ? eq(concerts.country, query.country.toUpperCase()) : undefined,
     );
@@ -124,7 +157,7 @@ export const concertRoutes = [
         and(eq(concertArtists.concertId, concerts.id), eq(concertArtists.position, 0)),
       )
       .innerJoin(artists, eq(artists.id, concertArtists.artistId))
-      .where(ahead)
+      .where(touring)
       .groupBy(artists.id)
       // Спершу відомі: у кого в каталозі більше слухачів і пісень; тоді — хто виступає раніше.
       .orderBy(desc(artists.followerCount), desc(artists.trackCount), sql`min(${concerts.day})`)
@@ -145,7 +178,7 @@ export const concertRoutes = [
         )
         .where(
           and(
-            ahead,
+            touring,
             inArray(
               concertArtists.artistId,
               rows.map((r) => r.id),
@@ -176,7 +209,7 @@ export const concertRoutes = [
         count,
       })
       .from(concerts)
-      .where(gte(concerts.day, viewerDay(c)))
+      .where(ahead(viewerDay(c)))
       .groupBy(concerts.cityEn, concerts.country)
       .orderBy(desc(count), asc(concerts.cityEn));
     const countries = new Map<string, number>();
@@ -187,14 +220,40 @@ export const concertRoutes = [
     };
   }),
 
+  /** Усе з афіші: кожен вид квитка й кожен учасник, а не лише ті, кого можна послухати. */
+  implement(endpoints.concerts.detail, async ({ deps, params }) => {
+    const { db } = deps;
+    const [row] = await db.select().from(concerts).where(eq(concerts.id, params.id));
+    if (!row) throw notFound("concert");
+    const known = await db
+      .select({ name: artists.name, key: artists.normalizedName, slug: artists.slug })
+      .from(concertArtists)
+      .innerJoin(artists, eq(artists.id, concertArtists.artistId))
+      .where(eq(concertArtists.concertId, row.id))
+      .orderBy(asc(concertArtists.position));
+    const left = new Map(known.map((a) => [a.key, a]));
+    const bySlug = new Map(known.map((a) => [a.slug, a]));
+    const lineup = (row.lineup ?? []).map((name) => {
+      const a = left.get(normalizeName(name)) ?? bySlug.get(slugify(name));
+      if (a) left.delete(a.key);
+      return { name: a?.name ?? name, slug: a?.slug ?? null };
+    });
+    return {
+      id: row.id,
+      options: (row.options ?? []).map((o) => ({ ...o, url: o.url ?? row.url })),
+      // Кого впізнали під іншим написанням, той теж має бути в списку.
+      lineup: [...[...left.values()].map(({ name, slug }) => ({ name, slug })), ...lineup],
+    };
+  }),
+
   implement(endpoints.concerts.mine, async ({ c, deps, query, user }) => {
     const { db } = deps;
     const rows = await db
-      .select()
+      .select(CARD)
       .from(concerts)
       .where(
         and(
-          gte(concerts.day, viewerDay(c)),
+          ahead(viewerDay(c)),
           query.country ? eq(concerts.country, query.country.toUpperCase()) : undefined,
           inArray(
             concerts.id,

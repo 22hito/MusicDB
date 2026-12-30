@@ -37,6 +37,7 @@ export const routes = {
     list: { method: "GET", path: "/v1/concerts" },
     tours: { method: "GET", path: "/v1/concerts/tours" },
     places: { method: "GET", path: "/v1/concerts/places" },
+    detail: { method: "GET", path: "/v1/concerts/:id" },
     mine: { method: "GET", path: "/v1/me/concerts" },
   },
   genres: {

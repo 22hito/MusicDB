@@ -26,6 +26,18 @@ export function dayParts(iso: string, locale: string) {
   };
 }
 
+/** «26–28 черв», «30 черв – 2 лип»; один день — «26 черв». */
+export function daySpan(from: string, to: string | null, locale: string) {
+  const f = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" });
+  return (to ? f.formatRange(localDate(from), localDate(to)) : f.format(localDate(from))).replace(/\./g, "");
+}
+
+/** «сб», «сб–пн». */
+export function weekdaySpan(from: string, to: string | null, locale: string) {
+  const f = new Intl.DateTimeFormat(locale, { weekday: "short" });
+  return [from, ...(to ? [to] : [])].map((d) => f.format(localDate(d)).replace(".", "")).join("–");
+}
+
 export function formatLongDate(iso: string, locale: string, precision: "day" | "month" | "year" = "day") {
   const d = localDate(iso);
   if (precision === "year") return String(d.getFullYear());

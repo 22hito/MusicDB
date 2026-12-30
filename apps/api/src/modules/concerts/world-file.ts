@@ -17,6 +17,8 @@ export type WorldConcert = {
   name: string;
   festival: boolean;
   day: string;
+  /** Останній день, коли ще не сказано, хто якого дня грає. */
+  until?: string | null;
   time: string | null;
   venue: string | null;
   city: string;
@@ -91,21 +93,14 @@ const performers = (e: DumpEvent) =>
     .sort((a, b) => PLAYS.indexOf(a.type) - PLAYS.indexOf(b.type))
     .map((r) => r.artist!);
 
-/** «4–6.06», «30.06–3.07». */
-const dates = (from: string, to: string) => {
-  const [d1, m1] = [Number(from.slice(8)), from.slice(5, 7)];
-  const [d2, m2] = [Number(to.slice(8)), to.slice(5, 7)];
-  return m1 === m2 ? `${d1}–${d2}.${m2}` : `${d1}.${m1}–${d2}.${m2}`;
-};
-
 /** Перша адреса такого виду; незахищені й дивні адреси не беремо. */
 const link = (e: DumpEvent, type: string) =>
   e.relations.find((r) => r.type === type && r.url?.resource.startsWith("https://"))?.url?.resource;
 
 /**
  * Майбутні концерти. Великий фестиваль у MusicBrainz поділений на дні, а дні — на сцени: складаємо його назад так, щоб
- * на кожен день був один запис із тими, хто грає саме того дня. Кого ще не розписали по днях, — в окремому записі, де в
- * назві видно всі дні: «Rock am Ring 2027, 4–6.06».
+ * на кожен день був один запис із тими, хто грає саме того дня. Кого ще не розписали по днях, — в окремому записі на
+ * всі дні.
  */
 export function collect(events: DumpEvent[], areas: Map<string, AreaNode>, today: string) {
   const byId = new Map(events.map((e) => [e.id, e]));
@@ -154,7 +149,9 @@ export function collect(events: DumpEvent[], areas: Map<string, AreaNode>, today
   for (const { e, up } of queue) {
     const root = up.at(-1)!;
     const day = e["life-span"]?.begin ?? "";
-    if (up.some((x) => x.cancelled) || !DAY.test(day) || day < today) continue;
+    const last = e["life-span"]?.end ?? "";
+    const until = DAY.test(last) && last > day ? last : null;
+    if (up.some((x) => x.cancelled) || !DAY.test(day) || (until ?? day) < today) continue;
     const who = performers(e).filter((a) => !placed.has(`${root.id}|${a.id}`));
     if (!who.length) continue;
     // Місце — всього фестивалю, а не окремої сцени.
@@ -165,8 +162,7 @@ export function collect(events: DumpEvent[], areas: Map<string, AreaNode>, today
       people.set(a.id, { name: a.name, country: a.country ?? null });
     }
     const festival = root.type === "Festival";
-    const last = e["life-span"]?.end ?? "";
-    const long = festival && e === root && DAY.test(last) && last > day;
+    const long = festival && e === root && !!until;
     const id = festival && !long ? `${root.id}|${day}` : e.id;
     // Сцени одного дня — один запис.
     const same = concerts.get(id);
@@ -180,9 +176,10 @@ export function collect(events: DumpEvent[], areas: Map<string, AreaNode>, today
       .find(Boolean);
     concerts.set(id, {
       id,
-      name: root.name.slice(0, 180) + (long ? `, ${dates(day, last)}` : ""),
+      name: root.name.slice(0, 200),
       festival,
       day,
+      until: long ? until : null,
       time: !festival && /^\d{2}:\d{2}/.test(e.time ?? "") ? e.time!.slice(0, 5) : null,
       venue: spot.venue?.slice(0, 160) ?? null,
       city: spot.city,
