@@ -2,6 +2,7 @@
 import { createPlayerStore, type PlayerActions, type PlayerState } from "@musicdb/player";
 import { useStore } from "zustand";
 import { api } from "@/lib/api";
+import { isPhone } from "@/lib/phone";
 
 const STORAGE_KEY = "nowl-player";
 
@@ -35,6 +36,8 @@ if (typeof window !== "undefined") {
     playerStore.setState({
       ...(typeof saved.volume === "number" ? { volume: saved.volume } : {}),
       ...(typeof saved.muted === "boolean" ? { muted: saved.muted } : {}),
+      // Повзунка на телефоні немає, тож і збережена колись тиша не має там лишатися: сайт грає на повну.
+      ...(isPhone() ? { volume: 1, muted: false } : {}),
       ...(saved.repeat ? { repeat: saved.repeat } : {}),
       ...(typeof saved.autoplay === "boolean" ? { autoplay: saved.autoplay } : {}),
       ...(typeof saved.normalize === "boolean" ? { normalize: saved.normalize } : {}),

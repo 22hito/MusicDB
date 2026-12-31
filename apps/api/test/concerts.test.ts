@@ -14,7 +14,15 @@ import { billing, isFestival, lineup, sameShow, titleKey } from "../src/modules/
 import { pace } from "../src/modules/concerts/pace";
 import { countryCode, romanize, ukrainianCity, worldCity } from "../src/modules/concerts/places";
 import { runConcertSync } from "../src/modules/concerts/sync";
-import { localTitle, parseEvent, parseMticket } from "../src/modules/concerts/ukraine";
+import {
+  DETAILS,
+  localTitle,
+  parseEvent,
+  parseMticket,
+  priceRange,
+  rangeEnd,
+  settle,
+} from "../src/modules/concerts/ukraine";
 import {
   areaNode,
   collect,
@@ -187,10 +195,10 @@ describe("світовий список із копії MusicBrainz", () => {
       areas,
       "2026-12-30",
     );
-    expect(concerts.map((c) => [c.name, c.day, c.city, c.country, c.venue, c.who])).toEqual([
-      ["ring, 4–6.06", "2027-06-04", "Köln", "DE", "Ринг", ["late"]],
-      ["ring", "2027-06-04", "Köln", "DE", "Ринг", ["a"]],
-      ["ring", "2027-06-05", "Köln", "DE", "Ринг", ["b"]],
+    expect(concerts.map((c) => [c.day, c.until, c.city, c.country, c.venue, c.who])).toEqual([
+      ["2027-06-04", "2027-06-06", "Köln", "DE", "Ринг", ["late"]],
+      ["2027-06-04", null, "Köln", "DE", "Ринг", ["a"]],
+      ["2027-06-05", null, "Köln", "DE", "Ринг", ["b"]],
     ]);
   });
   it("бере квитки, пропускає минуле, скасоване й події без місця", () => {
@@ -279,6 +287,118 @@ describe("сторінка події", () => {
   });
 });
 
+/** Блок квитків mticket: дні, у кожного — підпис і рядки [час, двері, ціна, номер сторінки]. */
+type Show = [time: string, doors: string, price: string, id: number, sold?: boolean];
+const tickets = (groups: [day: string, label: string, shows: Show[]][]) =>
+  `<div class="event-tickets">${groups
+    .map(
+      ([date, label, shows]) =>
+        `<div class="spoiler showDate-${date} event-tickets__item"><div class="d-flex accordion__button"> ${label} <!-- x --></div>${shows
+          .map(
+            ([time, doors, price, id, sold]) =>
+              `<div class="event-tickets__item-inner"><a class="event-tickets__price-item" href="/uk/warszawa/event/storm-${id}.html"><svg><use href="#clock"></use></svg> ${time}</a><span>Відкриття дверей: ${doors}</span><span class="x"><svg class="svgicon coins-icon"><use></use></svg> ${price} </span><a class="button-buy" href="https://widget.test/${id}">${sold ? "Продано" : "Купити квиток"}</a></div>`,
+          )
+          .join("")}</div>`,
+    )
+    .join("")}</div>`;
+const crumbsOf = (name: string) =>
+  `<script type="application/ld+json">{"@type":"BreadcrumbList","itemListElement":[{"item":{"name": "${name}"}}]}</script>`;
+
+/** Сторінка концерту на «Вечорницях». */
+const gigPage = `<script type="application/ld+json">${JSON.stringify({
+  "@type": "MusicEvent",
+  name: "DREVO",
+  startDate: "2027-02-01T19:00:00+02:00",
+  doorTime: "2027-02-01T18:00:00+02:00",
+  location: { address: { streetAddress: "вул. Строкатої, 15" } },
+})}</script><div class="price"><span class="num">від 690 ₴</span> <span class="num">до 1 690 ₴</span></div>`;
+
+describe("усе, що є на афіші", () => {
+  it("ціни від і до", () => {
+    expect(priceRange("899-1599 PLN")).toEqual({ price: 899, priceMax: 1599 });
+    expect(priceRange("1 200 ₴ – 1 700 ₴")).toEqual({ price: 1200, priceMax: 1700 });
+    expect(priceRange("49,90-89,90 EUR")).toEqual({ price: 50, priceMax: 90 });
+    expect(priceRange("250 PLN")).toEqual({ price: 250, priceMax: null });
+    expect(priceRange("скоро")).toEqual({ price: null, priceMax: null });
+  });
+  it("останній день із підпису", () => {
+    expect(rangeEnd("26 - 28 червня", "2027-06-26")).toBe("2027-06-28");
+    expect(rangeEnd("30 червня - 2 липня", "2027-06-30")).toBe("2027-07-02");
+    expect(rangeEnd("31 грудня - 1 січня", "2027-12-31")).toBe("2028-01-01");
+    for (const one of ["27 черв. - 27 черв. неділя", "09 лют. вівторок", "26 червня"])
+      expect(rangeEnd(one, one.startsWith("09") ? "2027-02-09" : "2027-06-27"), one).toBeNull();
+  });
+  it("mticket: кожен сеанс зі своїм часом, дверима й ціною", () => {
+    const at = "https://mticket.pl/uk/warszawa/mur-rebelia-4632.html";
+    const page =
+      html({ name: "MUR", day: "2027-03-04", city: "Warszawa" }) +
+      crumbsOf("КОНЦЕРТИ") +
+      tickets([
+        [
+          "2027-03-04",
+          "04 бер. четвер",
+          [
+            ["15:00 - 17:00", "14:00", "188-300 PLN", 1, true],
+            ["19:30 - 21:30", "18:30", "200-471 PLN", 2],
+          ],
+        ],
+      ]);
+    const event = settle(parseMticket(page, at)!, "2026-12-30")!;
+    // Розпродане в ціну «від» не входить.
+    expect(event).toMatchObject({ day: "2027-03-04", until: null, time: "15:00", price: 200, priceMax: 471 });
+    expect(event.options).toMatchObject([
+      { time: "15:00", doors: "14:00", price: 188, tickets: false },
+      {
+        time: "19:30",
+        doors: "18:30",
+        price: 200,
+        tickets: true,
+        url: "https://mticket.pl/uk/warszawa/event/storm-2.html",
+      },
+    ]);
+  });
+  it("TicketsBox: усі дати програми, минулі відпадають", () => {
+    const row = (iso: string, price: string) =>
+      `<li class="event-session"><time datetime="${iso}">x</time><span class="ticket-price__amount">${price}</span><a href="https://ticketsbox.com/checkout/1">Купити</a></li>`;
+    const page =
+      html({ name: "Новорічний концерт", day: "2026-12-31" }) +
+      row("2026-12-31T14:00:00+02:00", "600–700 ₴") +
+      row("2027-01-02T18:00:00+02:00", "199–950 ₴");
+    const event = parseEvent(page)!;
+    expect(settle(event, "2026-12-30")).toMatchObject({
+      day: "2026-12-31",
+      until: "2027-01-02",
+      price: 199,
+      priceMax: 950,
+    });
+    expect(settle(event, "2027-01-01")).toMatchObject({
+      day: "2027-01-02",
+      until: null,
+      time: "18:00",
+      options: null,
+    });
+    expect(settle(event, "2027-01-03")).toBeNull();
+  });
+  it("зі сторінки події дочитує верхню ціну, двері й адресу", () => {
+    expect(DETAILS.vechornytsi!(gigPage)).toEqual({
+      priceMax: 1690,
+      doors: "18:00",
+      address: "вул. Строкатої, 15",
+    });
+    const cell = 'Ціна:</span> <span class="price">300</span>-<span class="price">750</span> грн';
+    expect(DETAILS.moemisto!(cell)).toEqual({ price: 300, priceMax: 750, currency: "UAH", tickets: true });
+    expect(DETAILS.moemisto!("Вхід вільний")).toEqual({});
+  });
+  it("концерт за північ — ще не два дні", () => {
+    const night = html({ name: "DREVO", day: "2026-12-31" }).replace(
+      '"startDate"',
+      '"endDate":"2027-01-01T00:30:00+02:00","startDate"',
+    );
+    expect(parseEvent(night)?.until).toBeNull();
+    expect(parseEvent(night.replace("2027-01-01T00:30", "2027-01-01T18:00"))?.until).toBe("2027-01-01");
+  });
+});
+
 describe("оновлення концертів", () => {
   let t: TestApp;
   let fan: { cookie: string; id: string };
@@ -311,6 +431,8 @@ describe("оновлення концертів", () => {
   let blocked = false;
   /** Сторінка фестивалю на mticket. */
   let fest = "";
+  /** Сторінки окремих квитків: номер → підпис дня. */
+  let passes: Record<string, string> = {};
   const url = (slug: string) => `https://kyiv.ticketsbox.com/event/${slug}.html`;
 
   const get = async (path: string, opts?: { cookie: string }) =>
@@ -339,6 +461,7 @@ describe("оновлення концертів", () => {
           })}</script>`,
         );
       }
+      if (u.startsWith("https://vechornytsi.org/events/")) return new Response(gigPage);
       if (u.startsWith("https://vechornytsi.org/")) return Response.json({ events: feed });
       if (u.startsWith("https://moemisto.ua/"))
         return new Response(u.includes("/lviv/") ? lviv.map(html).join("") : "");
@@ -347,6 +470,11 @@ describe("оновлення концертів", () => {
         return gig ? new Response(html(gig)) : new Response("", { status: 404 });
       }
       if (u.endsWith("fest-1.html")) return new Response(fest);
+      const pass = u.match(/\/event\/storm-(\d+)\.html$/)?.[1];
+      if (pass)
+        return new Response(
+          `<div class="event-card__date"><span class="red-square">${passes[pass]}</span></div><h1>x</h1>`,
+        );
       if (u.startsWith("https://mticket.eu/uk/sitemap"))
         return new Response(
           fest ? "<loc>https://mticket.pl/uk/warszawa/storm-fest-1.html</loc>" : "<urlset/>",
@@ -539,6 +667,10 @@ describe("оновлення концертів", () => {
       country: "SE",
       price: 44,
       currency: "EUR",
+      // Цього в стрічці немає — дочитано зі сторінки концерту.
+      priceMax: 1690,
+      doors: "18:00",
+      address: "вул. Строкатої, 15",
     });
     expect(await t.db.$count(concerts, eq(concerts.source, "vechornytsi"))).toBe(1);
     const from = async (source: string) =>
@@ -654,6 +786,79 @@ describe("оновлення концертів", () => {
     const { concerts: gigs } = await get("/v1/artists/long");
     expect(gigs.at(-1)).toMatchObject({ title: "STORM FEST", festival: true, city: "Варшава", day: day(90) });
     expect(gigs.at(-1).artists.map((a: { id: string }) => a.id)).toEqual(["long", "by-album", "by-link"]);
+  });
+
+  it("фестиваль: усі дні, кожен вид квитка й усі учасники", async () => {
+    const [first, second, third] = [day(90), day(91), day(92)];
+    const month = new Intl.DateTimeFormat("uk", { day: "numeric", month: "long" });
+    const say = (iso: string) => month.format(new Date(`${iso}T12:00:00`));
+    const all = `${Number(first!.slice(8))} ${say(first!).split(" ")[1]} - ${say(third!)}`;
+    passes = { 1: all, 2: say(first!), 3: say(first!) };
+    fest =
+      `<script type="application/ld+json">${JSON.stringify({
+        ...ld({ name: "STORM FEST", day: first!, type: "Event", city: "Warszawa" }),
+        performer: [],
+        description:
+          "<p>На сцені STORM виступлять Falling In Reverse, Edguy, Jinjer та Pivovarov Metal Band.</p>",
+      })}</script>` +
+      crumbsOf("ФЕСТИВАЛІ") +
+      tickets([
+        [
+          first!,
+          all,
+          [
+            ["14:30 - 22:00", "14:30", "899-1599 PLN", 1],
+            ["14:30 - 22:00", "14:30", "399-400 PLN", 2],
+            ["14:30 - 22:00", "14:30", "699-700 PLN", 3],
+          ],
+        ],
+        [second!, "неділя", [["14:30 - 22:00", "14:30", "399-400 PLN", 4]]],
+        [third!, "понеділок", [["18:00 - 22:00", "17:00", "299-300 PLN", 5]]],
+      ]);
+    await stale();
+    await run();
+    const card = (await get("/v1/artists/long")).concerts.at(-1);
+    expect(card).toMatchObject({
+      title: "STORM FEST",
+      day: first,
+      until: third,
+      time: "14:30",
+      doors: "14:30",
+      price: 299,
+      priceMax: 1599,
+      options: 5,
+      dates: 3,
+      acts: 4,
+    });
+    const detail = await get(`/v1/concerts/${card.id}`);
+    expect(
+      detail.options.map((o: Record<string, unknown>) => [o.day, o.until, o.time, o.price, o.priceMax]),
+    ).toEqual([
+      [first, third, "14:30", 899, 1599],
+      [first, null, "14:30", 399, 400],
+      [first, null, "14:30", 699, 700],
+      [second, null, "14:30", 399, 400],
+      [third, null, "18:00", 299, 300],
+    ]);
+    expect(detail.options[4].url).toBe("https://mticket.pl/uk/warszawa/event/storm-5.html");
+    // Кого немає в каталозі, той теж названий.
+    expect(detail.lineup).toEqual([
+      { name: "Falling In Reverse", slug: "long" },
+      { name: "Edguy", slug: "by-album" },
+      { name: "Jinjer", slug: "by-link" },
+      { name: "Pivovarov Metal Band", slug: null },
+    ]);
+    expect((await t.request("GET", "/v1/concerts/nope")).status).toBe(404);
+  });
+
+  it("другий день фестивалю: перший минув, абонемент ще діє", async () => {
+    const quiet = { deps: t.deps, at: (n: number) => runConcertSync(t.deps, { budgetMs: 1, today: day(n) }) };
+    globalThis.fetch = vi.fn(async () => new Response("", { status: 500 })) as typeof fetch;
+    await quiet.at(92);
+    globalThis.fetch = realFetch;
+    const [row] = await t.db.select().from(concerts).where(eq(concerts.title, "STORM FEST"));
+    expect(row).toMatchObject({ day: day(90), until: day(92), price: 299 });
+    expect(row!.options).toHaveLength(2);
   });
 
   it("гастролі за кордоном: точне ім'я — сам гурт, а вдома так само називають триб'ют", async () => {

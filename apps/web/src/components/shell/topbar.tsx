@@ -128,12 +128,11 @@ export function TopBar({ scrolled }: { scrolled: boolean }) {
 
       <div className="ml-auto flex shrink-0 items-center gap-1">
         <TopVolume />
-        {/* На телефоні місце віддаємо пошуку, доки в ньому пишуть; тому, хто увійшов, — ще й пункт у меню. */}
+        {/* На телефоні місце віддаємо пошуку, доки в ньому пишуть. */}
         <LanguageSwitch
           className={cn(
             "sm:mr-1 @max-[36rem]/page:group-has-[input:focus]/bar:hidden",
             q && "@max-[36rem]/page:hidden",
-            me && "@max-[28rem]/page:hidden",
           )}
         />
         {me ? (
@@ -229,7 +228,7 @@ function BadgeLink({
       href={href}
       aria-label={count ? `${label} (${count})` : label}
       title={label}
-      className="relative inline-flex size-10 items-center justify-center rounded-full text-muted transition hover:scale-105 hover:text-fg"
+      className="relative inline-flex size-10 items-center justify-center rounded-full text-muted transition max-[359px]:w-8 hover:scale-105 hover:text-fg"
     >
       {children}
       {count > 0 ? (

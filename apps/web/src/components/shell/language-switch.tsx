@@ -28,7 +28,7 @@ export function LanguageSwitch({ className }: { className?: string }) {
           aria-pressed={l.locale === locale}
           onClick={() => l.locale !== locale && void change(l.locale)}
           className={cn(
-            "tap w-8 rounded-lg max-[379px]:w-7 text-[12.5px] font-bold transition-colors",
+            "tap w-8 rounded-lg max-[359px]:w-6 min-[360px]:max-[379px]:w-7 text-[12.5px] font-bold transition-colors",
             l.locale === locale ? "bg-surface-3 text-fg" : "text-muted hover:text-fg",
           )}
         >

@@ -196,14 +196,25 @@ export const Concert = z
     artists: z.array(ArtistRef.extend({ imageUrl: z.string().nullable() })),
     /** Дата (YYYY-MM-DD) і година (HH:MM) за місцевим часом концерту. */
     day: z.string(),
+    /** Останній день, якщо їх кілька. */
+    until: z.string().nullable(),
     time: z.string().nullable(),
+    /** Коли відчиняють двері (HH:MM). */
+    doors: z.string().nullable(),
     city: z.string(),
     cityEn: z.string(),
     /** ISO 3166-1 alpha-2. */
     country: z.string().nullable(),
     venue: z.string().nullable(),
+    address: z.string().nullable(),
+    /** Найдешевший і найдорожчий квиток з усіх варіантів. */
     price: z.number().int().nullable(),
+    priceMax: z.number().int().nullable(),
     currency: z.string().nullable(),
+    /** Скільки є сеансів чи видів квитків (0 — один звичайний), на скільки різних днів і скільки всього учасників. */
+    options: z.number().int(),
+    dates: z.number().int(),
+    acts: z.number().int(),
     url: z.string(),
     /** За адресою продають квитки (інакше — сторінка з подробицями). */
     tickets: z.boolean(),
@@ -211,6 +222,34 @@ export const Concert = z
   })
   .meta({ id: "Concert" });
 export type Concert = z.infer<typeof Concert>;
+
+/** Один сеанс або вид квитка. */
+export const ConcertOption = z
+  .object({
+    day: z.string(),
+    /** Останній день, якщо квиток діє на кілька. */
+    until: z.string().nullable(),
+    time: z.string().nullable(),
+    doors: z.string().nullable(),
+    price: z.number().int().nullable(),
+    priceMax: z.number().int().nullable(),
+    /** false — продано. */
+    tickets: z.boolean(),
+    url: z.string(),
+  })
+  .meta({ id: "ConcertOption" });
+export type ConcertOption = z.infer<typeof ConcertOption>;
+
+/** Усе, що сказано на афіші: кожен вид квитка й кожен учасник. */
+export const ConcertDetail = z
+  .object({
+    id: Id,
+    options: z.array(ConcertOption),
+    /** slug — сторінка виконавця, якщо він є в каталозі. */
+    lineup: z.array(z.object({ name: z.string(), slug: z.string().nullable() })),
+  })
+  .meta({ id: "ConcertDetail" });
+export type ConcertDetail = z.infer<typeof ConcertDetail>;
 
 /** Тур: усі концерти одного виконавця разом. */
 export const ConcertTour = z
