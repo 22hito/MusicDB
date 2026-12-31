@@ -128,12 +128,11 @@ export function TopBar({ scrolled }: { scrolled: boolean }) {
 
       <div className="ml-auto flex shrink-0 items-center gap-1">
         <TopVolume />
-        {/* На телефоні місце віддаємо пошуку, доки в ньому пишуть; тому, хто увійшов, — ще й пункт у меню. */}
+        {/* На телефоні місце віддаємо пошуку, доки в ньому пишуть. */}
         <LanguageSwitch
           className={cn(
             "sm:mr-1 @max-[36rem]/page:group-has-[input:focus]/bar:hidden",
             q && "@max-[36rem]/page:hidden",
-            me && "@max-[28rem]/page:hidden",
           )}
         />
         {me ? (

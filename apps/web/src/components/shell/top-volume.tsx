@@ -1,6 +1,6 @@
 "use client";
 /**
- * Гучність, яка завжди на місці — у верхній смузі. Док плеєра з'являється лише з першою піснею, а «Пісня дня»,
+ * Гучність, яка завжди на місці — у верхній смузі (крім телефона: там вистачає кнопок на корпусі). Док плеєра з'являється лише з першою піснею, а «Пісня дня»,
  * квізи й батли грають уривки без нього, тож інакше стишити звук було б нічим.
  */
 import { Volume1, Volume2, VolumeX } from "lucide-react";
@@ -33,7 +33,7 @@ export function TopVolume() {
       <Volume className="mr-1 hidden w-[136px] lg:flex" />
       <Popover.Root>
         <Popover.Trigger asChild>
-          <IconButton label={t("player.volume")} tooltip={false} className="size-10 lg:hidden">
+          <IconButton label={t("player.volume")} tooltip={false} className="size-10 lg:hidden phone:hidden">
             <Icon className="size-5" />
           </IconButton>
         </Popover.Trigger>

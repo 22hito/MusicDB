@@ -363,6 +363,7 @@ export function Progress({ className }: { className?: string }) {
   );
 }
 
+/** На телефоні гучність міняють кнопки на корпусі, тож там повзунка немає. */
 export function Volume({ className }: { className?: string }) {
   const t = useT();
   const volume = usePlayer((s) => s.volume);
@@ -371,7 +372,7 @@ export function Volume({ className }: { className?: string }) {
   const Icon = shown === 0 ? VolumeX : shown < 0.5 ? Volume1 : Volume2;
   return (
     <div
-      className={cn("flex w-[140px] items-center gap-1", className)}
+      className={cn("flex w-[140px] items-center gap-1 phone:hidden", className)}
       onWheel={(e) => {
         const { volume: now, muted: off, setVolume } = playerStore.getState();
         setVolume(Math.max(0, Math.min(1, (off ? 0 : now) - Math.sign(e.deltaY) * 0.05)));

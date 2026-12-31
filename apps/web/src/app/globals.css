@@ -42,6 +42,12 @@
     @slot;
   }
 }
+/* Телефон, як його не поверни; вузьке вікно на комп'ютері — не телефон. Те саме в lib/phone.ts. */
+@custom-variant phone {
+  @media (pointer: coarse) and (max-width: 639.98px), (pointer: coarse) and (max-height: 500px) {
+    @slot;
+  }
+}
 /* Телефон, покладений набік. */
 @custom-variant low {
   @media (max-height: 500px) {
