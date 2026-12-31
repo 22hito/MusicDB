@@ -228,7 +228,7 @@ function BadgeLink({
       href={href}
       aria-label={count ? `${label} (${count})` : label}
       title={label}
-      className="relative inline-flex size-10 items-center justify-center rounded-full text-muted transition hover:scale-105 hover:text-fg"
+      className="relative inline-flex size-10 items-center justify-center rounded-full text-muted transition max-[359px]:w-8 hover:scale-105 hover:text-fg"
     >
       {children}
       {count > 0 ? (
